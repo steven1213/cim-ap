@@ -236,7 +236,8 @@ export default function DynamicViewsPage() {
                       )}
                     </div>
                   ))}
-                  <CimButton type="primary" size="small" onClick={refresh}>
+                  {/* 默认尺寸：.btn 与原生 input/select 同基线（7px padding + fs-sm），并排同高 */}
+                  <CimButton type="primary" onClick={refresh}>
                     {t('mds.common.search')}
                   </CimButton>
                 </div>

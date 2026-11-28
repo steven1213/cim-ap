@@ -251,7 +251,6 @@ function ApplyModal({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   const { t } = useTranslation();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [form, setForm] = useState({
     swapType: 'SWAP' as 'SWAP' | 'SUBSTITUTE',
     myWorkDate: '',
@@ -299,15 +298,14 @@ function ApplyModal({ onClose, onDone }: { onClose: () => void; onDone: () => vo
 
   async function submit() {
     if (!form.myWorkDate || !form.myShiftCode || !form.targetId) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     if (swap && (!form.targetWorkDate || !form.targetShiftCode)) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     const payload: ShiftSwapPayload = {
       swapType: form.swapType,
       targetId: form.targetId,
@@ -323,7 +321,7 @@ function ApplyModal({ onClose, onDone }: { onClose: () => void; onDone: () => vo
       toast.success(t('mds.common.saved'));
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -346,7 +344,6 @@ function ApplyModal({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         columns={2}
       />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }

@@ -320,8 +320,8 @@ function RuleFormModal({
 }) {
   const initial = initialProp ?? null;
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [form, setForm] = useState({
     ruleCode: initial?.ruleCode ?? '',
     ruleName: initial?.ruleName ?? '',
@@ -405,11 +405,10 @@ function RuleFormModal({
 
   async function submit() {
     if (!form.ruleCode.trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     const payload = {
       ruleCode: form.ruleCode.trim(),
       ruleName: form.ruleName.trim() || null,
@@ -431,7 +430,7 @@ function RuleFormModal({
       }
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -455,7 +454,6 @@ function RuleFormModal({
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         columns={2}
       />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
@@ -463,8 +461,8 @@ function RuleFormModal({
 /** evaluate 调试弹窗：模拟运行期入参，看命中规则与最终决策。 */
 function EvaluateModal({ flow, onClose }: { flow: FlowView; onClose: () => void }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [form, setForm] = useState({
     joinPoint: 'BEFORE_DISPATCH',
     stepCode: '',
@@ -478,7 +476,6 @@ function EvaluateModal({ flow, onClose }: { flow: FlowView; onClose: () => void 
 
   const run = async () => {
     setBusy(true);
-    setErr('');
     try {
       const vars: Record<string, string | number | boolean> = {};
       for (const line of form.vars.split('\n')) {
@@ -496,7 +493,7 @@ function EvaluateModal({ flow, onClose }: { flow: FlowView; onClose: () => void 
         vars,
       }));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -545,7 +542,6 @@ function EvaluateModal({ flow, onClose }: { flow: FlowView; onClose: () => void 
           {t('mds.flowRule.eval.run')}
         </CimButton>
       </div>
-      {err ? <p className="cim-field-error">{err}</p> : null}
       {result && (
         <>
           <CimInfoTable

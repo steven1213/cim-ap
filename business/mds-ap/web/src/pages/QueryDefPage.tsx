@@ -142,13 +142,12 @@ export default function QueryDefPage() {
   };
 
   const save = async () => {
-    md.setErr('');
     if (!form.queryName.trim()) {
-      md.setErr(t('mds.common.errNameRequired'));
+      toast.error(t('mds.common.errNameRequired'));
       return;
     }
     if (!form.sqlText.trim()) {
-      md.setErr(t('mds.biz.dq.sqlEmpty'));
+      toast.error(t('mds.biz.dq.sqlEmpty'));
       return;
     }
     md.setBusy(true);
@@ -175,7 +174,7 @@ export default function QueryDefPage() {
       toast.success(t('mds.common.saved'));
       md.saved(ret.id);
     } catch (e) {
-      md.setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       md.setBusy(false);
     }
@@ -372,8 +371,6 @@ export default function QueryDefPage() {
                   )}
                 </div>
               </div>
-
-              {md.err && <p className="op-error">{md.err}</p>}
 
               <FormGrid
                 fields={fields}

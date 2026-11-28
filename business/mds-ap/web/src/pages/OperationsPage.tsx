@@ -131,7 +131,6 @@ export default function OperationsPage() {
   const initialRef = useRef('');
   const [copyCode, setCopyCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
 
   // 下拉数据源（详情表单用；页面级加载一次）
   const techsRes = useResource(({ signal }) => api.listTechnologies(undefined, signal));
@@ -176,11 +175,9 @@ export default function OperationsPage() {
   const enterCreate = () => {
     setForm(formFrom(null));
     initialRef.current = JSON.stringify(form);
-    setErr('');
     setMode('create');
   };
   const enterEdit = async (row: OperationView) => {
-    setErr('');
     setMode('edit');
     const base = formFrom(row);
     try {
@@ -193,11 +190,9 @@ export default function OperationsPage() {
   };
   const enterCopy = () => {
     setCopyCode('');
-    setErr('');
     setMode('copy');
   };
   const backToView = () => {
-    setErr('');
     setMode('view');
   };
 
@@ -213,26 +208,24 @@ export default function OperationsPage() {
     }
     setSelectedId(row.id);
     setMode('view');
-    setErr('');
   };
 
   // ---- 保存 ----
   const save = async () => {
-    setErr('');
     if (!form.opName.trim()) {
-      setErr(t('mds.operation.errNameRequired'));
+      toast.error(t('mds.operation.errNameRequired'));
       return;
     }
     // 可变参数预校验（与后端 saveVarParams 守门同口径）
     const blankRow = form.varParams.find((r) => !r.paramKey.trim());
     if (blankRow) {
-      setErr(t('mds.operation.errVarParamKey'));
+      toast.error(t('mds.operation.errVarParamKey'));
       return;
     }
     const keys = form.varParams.map((r) => r.paramKey.trim());
     const dupKey = keys.find((k, i) => keys.indexOf(k) !== i);
     if (dupKey) {
-      setErr(t('mds.operation.errVarParamDup', { key: dupKey }));
+      toast.error(t('mds.operation.errVarParamDup', { key: dupKey }));
       return;
     }
     setBusy(true);
@@ -280,7 +273,7 @@ export default function OperationsPage() {
       setSelectedId(ret.id);
       backToView();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -289,7 +282,7 @@ export default function OperationsPage() {
   const submitCopy = async () => {
     if (!selected) return;
     if (!copyCode.trim()) {
-      setErr(t('mds.operation.errCodeRequired'));
+      toast.error(t('mds.operation.errCodeRequired'));
       return;
     }
     setBusy(true);
@@ -301,7 +294,7 @@ export default function OperationsPage() {
       setCopyCode('');
       backToView();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -644,8 +637,6 @@ export default function OperationsPage() {
                   />
                 </div>
               )}
-
-              {err && <p className="op-error">{err}</p>}
 
               {mode === 'copy' ? (
                 <p className="dim">{t('mds.operation.copyHint')}</p>

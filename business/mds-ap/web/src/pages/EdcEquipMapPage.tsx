@@ -9,6 +9,7 @@ import {
   FormGrid,
   Page,
   Panel,
+  useToast,
   type DataTableColumn,
   type FormField,
 } from '@cim/ui';
@@ -47,6 +48,7 @@ function formFrom(row: EdcEquipMap | null): MapFormState {
 
 export default function EdcEquipMapPage() {
   const { t } = useTranslation();
+  const toast = useToast();
 
   const tplsRes = useResource(({ signal }) => api.listEdcReportTpls(signal));
   const tplOptions = useMemo(
@@ -87,14 +89,13 @@ export default function EdcEquipMapPage() {
   };
 
   const save = async () => {
-    md.setErr('');
     if (!form.equipmentCode.trim() || !form.tplId) {
-      md.setErr(t('mds.common.errNameRequired'));
+      toast.error(t('mds.common.errNameRequired'));
       return;
     }
     const ceid = Number(form.ceid);
     if (!Number.isInteger(ceid) || ceid <= 0) {
-      md.setErr(t('mds.edc.map.errCeid'));
+      toast.error(t('mds.edc.map.errCeid'));
       return;
     }
     md.setBusy(true);
@@ -111,7 +112,7 @@ export default function EdcEquipMapPage() {
         : await api.updateEdcEquipMap(md.selected!.id, payload);
       md.saved(ret.id);
     } catch (e) {
-      md.setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       md.setBusy(false);
     }
@@ -243,7 +244,6 @@ export default function EdcEquipMapPage() {
                   )}
                 </div>
               </div>
-              {md.err && <p className="op-error">{md.err}</p>}
               <FormGrid
                 fields={fields}
                 value={form}

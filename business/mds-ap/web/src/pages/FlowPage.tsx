@@ -1307,7 +1307,6 @@ function FlowMasterModal({
   const { t } = useTranslation();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [techs, setTechs] = useState<FormOption[]>([]);
   const [form, setForm] = useState({
     flowName: initial?.flowName ?? '',
@@ -1362,11 +1361,10 @@ function FlowMasterModal({
 
   async function submit() {
     if (!form.flowName.trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     try {
       const payload = {
         flowName: form.flowName.trim(),
@@ -1383,7 +1381,7 @@ function FlowMasterModal({
       if (!initial) toast.success(flow.flowCode);
       await onDone(flow);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -1401,7 +1399,6 @@ function FlowMasterModal({
       width={480}
     >
       <FormGrid fields={fields} value={form} onChange={(patch) => setForm((p) => ({ ...p, ...patch }))} columns={2} />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
@@ -1430,7 +1427,7 @@ function NodeFormModal({
   onDone: (patch: Partial<StepNodeData>) => void;
 }) {
   const { t } = useTranslation();
-  const [err, setErr] = useState('');
+  const toast = useToast();
   const d = node.data;
   const structural = d.stepType === 'START' || d.stepType === 'END';
   const isDecision = d.stepType === 'DECISION';
@@ -1637,15 +1634,15 @@ function NodeFormModal({
   function submit() {
     const code = form.stepCode.trim();
     if (!code) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     if (existingCodes.filter(Boolean).includes(code)) {
-      setErr(t('mds.flow.field.stepCode') + ': ' + code);
+      toast.error(t('mds.flow.field.stepCode') + ': ' + code);
       return;
     }
     if (isSubflow && !form.flowRef) {
-      setErr(t('mds.flow.field.flowRef') + ': ' + t('mds.common.required'));
+      toast.error(t('mds.flow.field.flowRef') + ': ' + t('mds.common.required'));
       return;
     }
     // bin 词表语法前端预检（后端仍有同口径守门）
@@ -1653,11 +1650,11 @@ function NodeFormModal({
     for (const b of isDecision ? bins : []) {
       const c = b.code.trim();
       if (!c) {
-        setErr(t('mds.flow.bin.codeRequired'));
+        toast.error(t('mds.flow.bin.codeRequired'));
         return;
       }
       if (seen.has(c)) {
-        setErr(t('mds.flow.bin.codeDuplicate') + ': ' + c);
+        toast.error(t('mds.flow.bin.codeDuplicate') + ': ' + c);
         return;
       }
       seen.add(c);
@@ -1666,7 +1663,7 @@ function NodeFormModal({
     if (isInspect && form.samplingRate !== '') {
       const rate = Number(form.samplingRate);
       if (!Number.isFinite(rate) || rate <= 0 || rate > 100) {
-        setErr(t('mds.flow.field.samplingRate') + ': (0, 100]');
+        toast.error(t('mds.flow.field.samplingRate') + ': (0, 100]');
         return;
       }
     }
@@ -1674,7 +1671,7 @@ function NodeFormModal({
     if (form.npwLimit !== '') {
       const npw = Number(form.npwLimit);
       if (!Number.isInteger(npw) || npw <= 0) {
-        setErr(t('mds.flow.field.npwLimit') + ': ' + t('mds.common.positiveInt'));
+        toast.error(t('mds.flow.field.npwLimit') + ': ' + t('mds.common.positiveInt'));
         return;
       }
     }
@@ -1794,7 +1791,6 @@ function NodeFormModal({
           </div>
         </>
       )}
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
@@ -1917,8 +1913,8 @@ function QtimeModal({
   onDone: (next: QtimeDef[]) => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [rows, setRows] = useState<QtimeDef[]>(qtimes.map((q) => ({ ...q })));
-  const [err, setErr] = useState('');
   const nodeOptions = nodes.map((n) => ({ value: n.id, label: n.name ? `${n.code} · ${n.name}` : n.code }));
   const codeOf = (id: string) => nodes.find((n) => n.id === id)?.code ?? id;
 
@@ -1930,21 +1926,21 @@ function QtimeModal({
     const seen = new Set<string>();
     for (const r of rows) {
       if (!r.from || !r.to) {
-        setErr(t('mds.flow.qtime.nodesRequired'));
+        toast.error(t('mds.flow.qtime.nodesRequired'));
         return;
       }
       if (r.from === r.to) {
-        setErr(t('mds.flow.qtime.sameNode'));
+        toast.error(t('mds.flow.qtime.sameNode'));
         return;
       }
       const minutes = Number(r.maxMinutes);
       if (!Number.isFinite(minutes) || minutes <= 0) {
-        setErr(t('mds.flow.qtime.minutesInvalid'));
+        toast.error(t('mds.flow.qtime.minutesInvalid'));
         return;
       }
       const pair = `${r.from}->${r.to}`;
       if (seen.has(pair)) {
-        setErr(t('mds.flow.qtime.duplicate') + ': ' + `${codeOf(r.from)} → ${codeOf(r.to)}`);
+        toast.error(t('mds.flow.qtime.duplicate') + ': ' + `${codeOf(r.from)} → ${codeOf(r.to)}`);
         return;
       }
       seen.add(pair);
@@ -2020,7 +2016,6 @@ function QtimeModal({
           {t('mds.flow.qtime.add')}
         </CimButton>
         <span className="flow-qtime-hint">{t('mds.flow.qtime.hint')}</span>
-        {err ? <p className="cim-field-error form-err">{err}</p> : null}
       </div>
     </CimModal>
   );

@@ -54,7 +54,12 @@ public class EditLockSupport {
             Map.entry("consumable", "cim_consumable"),
             Map.entry("queryDef", "cim_query_def"),
             Map.entry("viewModel", "cim_view_model"),
-            Map.entry("consBom", "cim_cons_bom"));
+            Map.entry("consBom", "cim_cons_bom"),
+            Map.entry("lotPriority", "cim_lot_priority"),
+            Map.entry("holdType", "cim_hold_type"),
+            Map.entry("batchRule", "cim_batch_rule"),
+            Map.entry("equipQual", "cim_equipment_qual"),
+            Map.entry("samplingPlan", "cim_sampling_plan"));
 
     /** URL 上的位置层类型集合（供控制器校验）。 */
     public static final Set<String> TYPES = TABLES.keySet();

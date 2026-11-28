@@ -292,9 +292,10 @@
   background: var(--c-primary-bg, rgba(59, 130, 246, 0.08));
 }
 
-/* 设备列表页：树是过滤器、列表为主——与拓扑页（树 2fr 为主）反向 */
+/* 设备列表页：树是过滤器、列表为主——与拓扑页（树 2fr 为主）反向。
+   左列 340px：容纳两个 148px 筛选下拉横排（304px + 面板内边距 20px）。 */
 .topo-equipment {
-  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-columns: 340px minmax(0, 1fr);
 }
 /* ============================================================
    状态模型（StateModelPage）：左列表右三块。

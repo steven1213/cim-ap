@@ -331,8 +331,8 @@ function GenerateModal({
   onDone: (n: number) => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const patternsRes = useResource(({ signal }) => api.listEnabledShiftPatterns(signal));
   const patterns = patternsRes.data ?? [];
   const [form, setForm] = useState({
@@ -375,21 +375,20 @@ function GenerateModal({
 
   async function submit() {
     if (!form.patternCode) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     if (!form.userIds.length) {
-      setErr(t('mds.schedule.noUsersPicked'));
+      toast.error(t('mds.schedule.noUsersPicked'));
       return;
     }
     setBusy(true);
-    setErr('');
     try {
       const usernames = Object.fromEntries(users.map((u) => [u.userId, u.username]));
       const n = await api.generateFromPattern({ ...form, usernames });
       onDone(n);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
       setBusy(false);
     }
   }
@@ -426,7 +425,6 @@ function GenerateModal({
           ))}
         </div>
       </div>
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }

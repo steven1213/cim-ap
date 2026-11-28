@@ -81,7 +81,6 @@ export default function ProductFlowPage() {
   const [family, setFamily] = useState('');
   const [version, setVersion] = useState('');
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
 
   useEffect(() => {
     setVersion('');
@@ -111,13 +110,12 @@ export default function ProductFlowPage() {
   }, [flows]);
 
   const doBind = async () => {
-    setErr('');
     if (!selectedCode) {
-      setErr(t('mds.productFlow.errSelectProduct'));
+      toast.error(t('mds.productFlow.errSelectProduct'));
       return;
     }
     if (!family || !version) {
-      setErr(t('mds.productFlow.errParamRequired'));
+      toast.error(t('mds.productFlow.errParamRequired'));
       return;
     }
     setBusy(true);
@@ -126,7 +124,7 @@ export default function ProductFlowPage() {
       toast.success(t('mds.common.saved'));
       bindsRes.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -285,7 +283,6 @@ export default function ProductFlowPage() {
               </div>
 
               <h4 className="ov-section">{t('mds.productFlow.bindTitle')}</h4>
-              {err && <p className="op-error">{err}</p>}
               <div className="op-copy-bar" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <select
                   className="op-search"
@@ -368,7 +365,6 @@ function OverrideModal({
   const { t } = useTranslation();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
 
   // ① 列型覆盖
   const [reticleRef, setReticleRef] = useState(binding.reticleRef ?? '');
@@ -394,11 +390,10 @@ function OverrideModal({
   }, [attrsRes.data, kvLoaded]);
 
   const saveOverrides = async () => {
-    setErr('');
     if (contamForbidden && contamLevel) {
       for (const f of contamForbidden.split(/[,，]/)) {
         if (f.trim() && f.trim() === contamLevel.trim()) {
-          setErr(t('mds.productFlow.errContamSelf'));
+          toast.error(t('mds.productFlow.errContamSelf'));
           return;
         }
       }
@@ -414,16 +409,15 @@ function OverrideModal({
       toast.success(t('mds.common.saved'));
       onSaved();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
   };
 
   const addAssign = async () => {
-    setErr('');
     if (!assignRef.trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
@@ -438,7 +432,7 @@ function OverrideModal({
       assignsRes.refresh();
       toast.success(t('mds.common.saved'));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -454,7 +448,6 @@ function OverrideModal({
   };
 
   const saveKv = async () => {
-    setErr('');
     setBusy(true);
     try {
       const values: Record<string, string> = {};
@@ -465,7 +458,7 @@ function OverrideModal({
       setKvRows(Object.entries(values).map(([key, value]) => ({ key, value })));
       toast.success(t('mds.common.saved'));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -474,7 +467,6 @@ function OverrideModal({
   return (
     <CimModal open onClose={onClose} titleKey="mds.productFlow.overrideTitle" width={720}>
       <p className="dim">{t('mds.productFlow.overrideHint')}</p>
-      {err && <p className="op-error">{err}</p>}
 
       <h4 className="ov-section">{t('mds.productFlow.colTitle')}</h4>
       <div className="op-copy-bar" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

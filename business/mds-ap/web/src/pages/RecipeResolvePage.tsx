@@ -48,7 +48,6 @@ export default function RecipeResolvePage() {
   const [productCode, setProductCode] = useState('');
   const [overrides, setOverrides] = useState<RecipeResolveOverride[]>([]);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
 
   // 节点候选（选中流程后拉详情，取 PROCESS 步；START/END 无工序引用不可解算）
   const [flowDetail, setFlowDetail] = useState<FlowDetail | null>(null);
@@ -86,13 +85,12 @@ export default function RecipeResolvePage() {
     setOverrides((o) => o.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
 
   const run = async () => {
-    setErr('');
     if (!flowId || !nodeId || !equipmentCode.trim()) {
-      setErr(t('mds.recipeResolve.errRequired'));
+      toast.error(t('mds.recipeResolve.errRequired'));
       return;
     }
     if (overrides.some((o) => !o.paramKey.trim())) {
-      setErr(t('mds.recipeResolve.errOverrideKey'));
+      toast.error(t('mds.recipeResolve.errOverrideKey'));
       return;
     }
     setBusy(true);
@@ -162,7 +160,6 @@ export default function RecipeResolvePage() {
       >
         {/* 左：请求表单 */}
         <Panel titleKey="mds.recipeResolve.formTitle">
-          {err && <p className="op-error">{err}</p>}
           <div className="op-detail-body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <label className="dim" htmlFor="rr-flow">{t('mds.recipeResolve.selectFlow')}</label>
             <select

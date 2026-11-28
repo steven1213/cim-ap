@@ -110,7 +110,6 @@ export default function StepParamPage() {
   const [recipeMatch, setRecipeMatch] = useState('');
   const [priority, setPriority] = useState('100');
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
 
   // 下拉数据源（assignRef 候选）
   const toolGroupsRes = useResource(({ signal }) => api.listToolGroups({}, signal));
@@ -130,21 +129,20 @@ export default function StepParamPage() {
   }, [flows, flowKeyword]);
 
   const doCreateAssign = async () => {
-    setErr('');
     if (!assignRef.trim()) {
-      setErr(t('mds.stepParam.errRefRequired'));
+      toast.error(t('mds.stepParam.errRefRequired'));
       return;
     }
     // 前端预校验（与后端 applyFields 守门同口径：FIXED→recipeRef 必填；EXACT_MATCH→合法 JSON）
     if (recipeRule === 'FIXED' && !recipeRef.trim()) {
-      setErr(t('mds.stepParam.errRecipeRefRequired'));
+      toast.error(t('mds.stepParam.errRecipeRefRequired'));
       return;
     }
     if (recipeRule === 'EXACT_MATCH' && recipeMatch.trim()) {
       try {
         JSON.parse(recipeMatch);
       } catch {
-        setErr(t('mds.stepParam.errRecipeMatchJson'));
+        toast.error(t('mds.stepParam.errRecipeMatchJson'));
         return;
       }
     }
@@ -169,7 +167,7 @@ export default function StepParamPage() {
       poolRes.refresh();
       effRes.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -203,7 +201,6 @@ export default function StepParamPage() {
   }, [attrValues]);
 
   const saveKv = async () => {
-    setErr('');
     setBusy(true);
     try {
       if (scope === 'flow') await api.putFlowAttrs(flowId!, kvDraft);
@@ -213,7 +210,7 @@ export default function StepParamPage() {
       attrsRes.refresh();
       effRes.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -400,7 +397,6 @@ export default function StepParamPage() {
             <EmptyState titleKey="mds.stepParam.selectHint" />
           ) : (
             <div className="op-detail-body">
-              {err && <p className="op-error">{err}</p>}
 
               {/* 新增指派内联表单 */}
               {showAssignForm && (

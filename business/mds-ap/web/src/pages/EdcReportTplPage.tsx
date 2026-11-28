@@ -113,13 +113,12 @@ export default function EdcReportTplPage() {
   };
 
   const save = async () => {
-    md.setErr('');
     if (!form.tplName.trim()) {
-      md.setErr(t('mds.common.errNameRequired'));
+      toast.error(t('mds.common.errNameRequired'));
       return;
     }
     if (items.some((i) => !Number.isInteger(i.svid) || i.svid <= 0)) {
-      md.setErr(t('mds.common.positiveInt'));
+      toast.error(t('mds.common.positiveInt'));
       return;
     }
     md.setBusy(true);
@@ -139,7 +138,7 @@ export default function EdcReportTplPage() {
       initialJsonRef.current = JSON.stringify(form) + JSON.stringify(items);
       md.saved(ret.id);
     } catch (e) {
-      md.setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       md.setBusy(false);
     }
@@ -273,8 +272,6 @@ export default function EdcReportTplPage() {
                   )}
                 </div>
               </div>
-
-              {md.err && <p className="op-error">{md.err}</p>}
 
               <FormGrid
                 fields={fields}

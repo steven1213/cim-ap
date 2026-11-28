@@ -284,6 +284,49 @@ public final class MdsConsoleCatalog {
         m.add(button("btn.consBom.delete", "consBoms", "mds.nav.consBoms.action.delete",
                 MdsPermissions.CONS_BOM_DELETE, 30));
 
+        // —— WIP 规则域（V40：派工优先级 / Hold 类型 / 合批对齐规则，MES 执行层的口径源）——
+        m.add(dir("grp.wip", "mds.nav.group.wip", 39));
+        m.add(menu("lotPriorities", "grp.wip", "/lot-priorities", "LotPriorityPage",
+                "mds.nav.lotPriorities", "arrow-up", MdsPermissions.LOTP_VIEW, 10));
+        m.add(button("btn.lotPriority.create", "lotPriorities", "mds.nav.lotPriorities.action.create",
+                MdsPermissions.LOTP_CREATE, 10));
+        m.add(button("btn.lotPriority.update", "lotPriorities", "mds.nav.lotPriorities.action.update",
+                MdsPermissions.LOTP_UPDATE, 20));
+        m.add(button("btn.lotPriority.delete", "lotPriorities", "mds.nav.lotPriorities.action.delete",
+                MdsPermissions.LOTP_DELETE, 30));
+        m.add(menu("holdTypes", "grp.wip", "/hold-types", "HoldTypePage",
+                "mds.nav.holdTypes", "pause", MdsPermissions.HOLD_TYPE_VIEW, 20));
+        m.add(button("btn.holdType.create", "holdTypes", "mds.nav.holdTypes.action.create",
+                MdsPermissions.HOLD_TYPE_CREATE, 10));
+        m.add(button("btn.holdType.update", "holdTypes", "mds.nav.holdTypes.action.update",
+                MdsPermissions.HOLD_TYPE_UPDATE, 20));
+        m.add(button("btn.holdType.delete", "holdTypes", "mds.nav.holdTypes.action.delete",
+                MdsPermissions.HOLD_TYPE_DELETE, 30));
+        m.add(menu("batchRules", "grp.wip", "/batch-rules", "BatchRulePage",
+                "mds.nav.batchRules", "git-merge", MdsPermissions.BATCH_RULE_VIEW, 30));
+        m.add(button("btn.batchRule.create", "batchRules", "mds.nav.batchRules.action.create",
+                MdsPermissions.BATCH_RULE_CREATE, 10));
+        m.add(button("btn.batchRule.update", "batchRules", "mds.nav.batchRules.action.update",
+                MdsPermissions.BATCH_RULE_UPDATE, 20));
+        m.add(button("btn.batchRule.delete", "batchRules", "mds.nav.batchRules.action.delete",
+                MdsPermissions.BATCH_RULE_DELETE, 30));
+        m.add(menu("equipQuals", "grp.wip", "/equip-quals", "EquipQualPage",
+                "mds.nav.equipQuals", "shield-check", MdsPermissions.EQUAL_VIEW, 40));
+        m.add(button("btn.equipQual.create", "equipQuals", "mds.nav.equipQuals.action.create",
+                MdsPermissions.EQUAL_CREATE, 10));
+        m.add(button("btn.equipQual.update", "equipQuals", "mds.nav.equipQuals.action.update",
+                MdsPermissions.EQUAL_UPDATE, 20));
+        m.add(button("btn.equipQual.delete", "equipQuals", "mds.nav.equipQuals.action.delete",
+                MdsPermissions.EQUAL_DELETE, 30));
+        m.add(menu("samplingPlans", "grp.wip", "/sampling-plans", "SamplingPlanPage",
+                "mds.nav.samplingPlans", "flask-conical", MdsPermissions.SAMPLING_VIEW, 50));
+        m.add(button("btn.sampling.create", "samplingPlans", "mds.nav.samplingPlans.action.create",
+                MdsPermissions.SAMPLING_CREATE, 10));
+        m.add(button("btn.sampling.update", "samplingPlans", "mds.nav.samplingPlans.action.update",
+                MdsPermissions.SAMPLING_UPDATE, 20));
+        m.add(button("btn.sampling.delete", "samplingPlans", "mds.nav.samplingPlans.action.delete",
+                MdsPermissions.SAMPLING_DELETE, 30));
+
         // —— 数据字典（平台 sys_dict，系统级参照数据；挂「系统管理」组，与业务域分组分开）——
         // 权限码沿用平台 sys:dict:*（@PreAuthorize 在 cim-system 的字典服务上，另立编码只会 403）
         // shift ops group (V17)
@@ -590,6 +633,27 @@ public final class MdsConsoleCatalog {
         p.add(new PermDef(MdsPermissions.CONS_BOM_CREATE, "消耗品 BOM 新建"));
         p.add(new PermDef(MdsPermissions.CONS_BOM_UPDATE, "消耗品 BOM 编辑/明细维护/激活/停用"));
         p.add(new PermDef(MdsPermissions.CONS_BOM_DELETE, "消耗品 BOM 删除"));
+        // WIP 规则域（V40）
+        p.add(new PermDef(MdsPermissions.LOTP_VIEW, "派工优先级查看"));
+        p.add(new PermDef(MdsPermissions.LOTP_CREATE, "派工优先级新建"));
+        p.add(new PermDef(MdsPermissions.LOTP_UPDATE, "派工优先级编辑/升级规则"));
+        p.add(new PermDef(MdsPermissions.LOTP_DELETE, "派工优先级删除"));
+        p.add(new PermDef(MdsPermissions.HOLD_TYPE_VIEW, "Hold 类型查看"));
+        p.add(new PermDef(MdsPermissions.HOLD_TYPE_CREATE, "Hold 类型新建"));
+        p.add(new PermDef(MdsPermissions.HOLD_TYPE_UPDATE, "Hold 类型编辑/放行条件"));
+        p.add(new PermDef(MdsPermissions.HOLD_TYPE_DELETE, "Hold 类型删除"));
+        p.add(new PermDef(MdsPermissions.BATCH_RULE_VIEW, "合批对齐规则查看"));
+        p.add(new PermDef(MdsPermissions.BATCH_RULE_CREATE, "合批对齐规则新建"));
+        p.add(new PermDef(MdsPermissions.BATCH_RULE_UPDATE, "合批对齐规则编辑"));
+        p.add(new PermDef(MdsPermissions.BATCH_RULE_DELETE, "合批对齐规则删除"));
+        p.add(new PermDef(MdsPermissions.EQUAL_VIEW, "设备资格查看"));
+        p.add(new PermDef(MdsPermissions.EQUAL_CREATE, "设备资格新建"));
+        p.add(new PermDef(MdsPermissions.EQUAL_UPDATE, "设备资格编辑/生效期"));
+        p.add(new PermDef(MdsPermissions.EQUAL_DELETE, "设备资格删除"));
+        p.add(new PermDef(MdsPermissions.SAMPLING_VIEW, "抽检计划查看"));
+        p.add(new PermDef(MdsPermissions.SAMPLING_CREATE, "抽检计划新建"));
+        p.add(new PermDef(MdsPermissions.SAMPLING_UPDATE, "抽检计划编辑/频率抽片口径"));
+        p.add(new PermDef(MdsPermissions.SAMPLING_DELETE, "抽检计划删除"));
         p.add(new PermDef(MdsPermissions.DQ_VIEW, "动态查询 查看"));
         p.add(new PermDef(MdsPermissions.DQ_CREATE, "动态查询 新建"));
         p.add(new PermDef(MdsPermissions.DQ_UPDATE, "动态查询 编辑（保存前三层验证）"));
@@ -686,6 +750,11 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.CONS_VIEW, MdsPermissions.CONS_CREATE, MdsPermissions.CONS_UPDATE,
                 MdsPermissions.CONS_BOM_VIEW, MdsPermissions.CONS_BOM_CREATE, MdsPermissions.CONS_BOM_UPDATE,
                 MdsPermissions.CONS_BOM_DELETE,
+                MdsPermissions.LOTP_VIEW, MdsPermissions.LOTP_CREATE, MdsPermissions.LOTP_UPDATE,
+                MdsPermissions.HOLD_TYPE_VIEW, MdsPermissions.HOLD_TYPE_CREATE, MdsPermissions.HOLD_TYPE_UPDATE,
+                MdsPermissions.BATCH_RULE_VIEW, MdsPermissions.BATCH_RULE_CREATE, MdsPermissions.BATCH_RULE_UPDATE,
+                MdsPermissions.EQUAL_VIEW, MdsPermissions.EQUAL_CREATE, MdsPermissions.EQUAL_UPDATE,
+                MdsPermissions.SAMPLING_VIEW, MdsPermissions.SAMPLING_CREATE, MdsPermissions.SAMPLING_UPDATE,
                 MdsPermissions.DQ_VIEW, MdsPermissions.DQ_CREATE, MdsPermissions.DQ_UPDATE,
                 MdsPermissions.DQ_DELETE,
                 MdsPermissions.VM_VIEW, MdsPermissions.VM_CREATE, MdsPermissions.VM_UPDATE,
@@ -706,6 +775,8 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.CARRIER_VIEW, MdsPermissions.RETICLE_VIEW,
                 MdsPermissions.INSP_VIEW, MdsPermissions.CONS_VIEW,
                 MdsPermissions.CONS_BOM_VIEW,
+                MdsPermissions.LOTP_VIEW, MdsPermissions.HOLD_TYPE_VIEW, MdsPermissions.BATCH_RULE_VIEW,
+                MdsPermissions.EQUAL_VIEW, MdsPermissions.SAMPLING_VIEW,
                 MdsPermissions.DQ_VIEW, MdsPermissions.VM_VIEW, MdsPermissions.DYNAMIC_VIEW,
                 MdsPermissions.STATE_MODEL_VIEW, MdsPermissions.NAMING_RULE_VIEW,
                 MdsPermissions.REASON_VIEW,
@@ -766,6 +837,27 @@ public final class MdsConsoleCatalog {
         t.add(new TextDef("mds.nav.topology.action.stage.update", "Stage·编辑", "Stage · update"));
         t.add(new TextDef("mds.nav.topology.action.stage.delete", "Stage·删除", "Stage · delete"));
         // —— 产品管理 ——
+        t.add(new TextDef("mds.nav.group.wip", "WIP 规则", "WIP rules"));
+        t.add(new TextDef("mds.nav.lotPriorities", "派工优先级", "Lot priorities"));
+        t.add(new TextDef("mds.nav.lotPriorities.action.create", "优先级·新建", "Priority · create"));
+        t.add(new TextDef("mds.nav.lotPriorities.action.update", "优先级·编辑", "Priority · update"));
+        t.add(new TextDef("mds.nav.lotPriorities.action.delete", "优先级·删除", "Priority · delete"));
+        t.add(new TextDef("mds.nav.holdTypes", "Hold 类型", "Hold types"));
+        t.add(new TextDef("mds.nav.holdTypes.action.create", "Hold 类型·新建", "Hold type · create"));
+        t.add(new TextDef("mds.nav.holdTypes.action.update", "Hold 类型·编辑", "Hold type · update"));
+        t.add(new TextDef("mds.nav.holdTypes.action.delete", "Hold 类型·删除", "Hold type · delete"));
+        t.add(new TextDef("mds.nav.batchRules", "合批对齐规则", "Batch rules"));
+        t.add(new TextDef("mds.nav.batchRules.action.create", "合批规则·新建", "Batch rule · create"));
+        t.add(new TextDef("mds.nav.batchRules.action.update", "合批规则·编辑", "Batch rule · update"));
+        t.add(new TextDef("mds.nav.batchRules.action.delete", "合批规则·删除", "Batch rule · delete"));
+        t.add(new TextDef("mds.nav.equipQuals", "设备资格矩阵", "Equipment quals"));
+        t.add(new TextDef("mds.nav.equipQuals.action.create", "资格·新建", "Qual · create"));
+        t.add(new TextDef("mds.nav.equipQuals.action.update", "资格·编辑", "Qual · update"));
+        t.add(new TextDef("mds.nav.equipQuals.action.delete", "资格·删除", "Qual · delete"));
+        t.add(new TextDef("mds.nav.samplingPlans", "抽检计划", "Sampling plans"));
+        t.add(new TextDef("mds.nav.samplingPlans.action.create", "抽检·新建", "Sampling · create"));
+        t.add(new TextDef("mds.nav.samplingPlans.action.update", "抽检·编辑", "Sampling · update"));
+        t.add(new TextDef("mds.nav.samplingPlans.action.delete", "抽检·删除", "Sampling · delete"));
         t.add(new TextDef("mds.nav.group.product", "产品管理", "Products"));
         t.add(new TextDef("mds.nav.group.system", "系统配置", "System settings"));
         t.add(new TextDef("mds.nav.group.shift", "班组排班", "Shift Ops"));

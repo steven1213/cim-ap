@@ -121,6 +121,34 @@ public final class MdsPermissions {
     public static final String CONS_BOM_UPDATE = "mds:consBom:update";
     public static final String CONS_BOM_DELETE = "mds:consBom:delete";
 
+    // ---------------- WIP 规则域（V40：优先级等级 / Hold 类型 / 合批对齐规则） ----------------
+    public static final String LOTP_VIEW = "mds:lotPriority:view";
+    public static final String LOTP_CREATE = "mds:lotPriority:create";
+    public static final String LOTP_UPDATE = "mds:lotPriority:update";
+    public static final String LOTP_DELETE = "mds:lotPriority:delete";
+
+    public static final String HOLD_TYPE_VIEW = "mds:holdType:view";
+    public static final String HOLD_TYPE_CREATE = "mds:holdType:create";
+    public static final String HOLD_TYPE_UPDATE = "mds:holdType:update";
+    public static final String HOLD_TYPE_DELETE = "mds:holdType:delete";
+
+    public static final String BATCH_RULE_VIEW = "mds:batchRule:view";
+    public static final String BATCH_RULE_CREATE = "mds:batchRule:create";
+    public static final String BATCH_RULE_UPDATE = "mds:batchRule:update";
+    public static final String BATCH_RULE_DELETE = "mds:batchRule:delete";
+
+    /** 设备资格矩阵（V41）：capability=静态能跑，qual=时效性许可（过期锁机口径）。 */
+    public static final String EQUAL_VIEW = "mds:equipQual:view";
+    public static final String EQUAL_CREATE = "mds:equipQual:create";
+    public static final String EQUAL_UPDATE = "mds:equipQual:update";
+    public static final String EQUAL_DELETE = "mds:equipQual:delete";
+
+    /** 抽检计划（V41，GAP-08）：检验/量测触发与抽片口径源。 */
+    public static final String SAMPLING_VIEW = "mds:samplingPlan:view";
+    public static final String SAMPLING_CREATE = "mds:samplingPlan:create";
+    public static final String SAMPLING_UPDATE = "mds:samplingPlan:update";
+    public static final String SAMPLING_DELETE = "mds:samplingPlan:delete";
+
     /** 动态查询/视图引擎（V39）：Query 管理四权限 + ViewModel 管理四权限 + 运行时兜底访问权限。 */
     public static final String DQ_VIEW = "mds:queryDef:view";
     public static final String DQ_CREATE = "mds:queryDef:create";
@@ -329,6 +357,26 @@ public final class MdsPermissions {
         codes.add(CONS_BOM_CREATE);
         codes.add(CONS_BOM_UPDATE);
         codes.add(CONS_BOM_DELETE);
+        codes.add(LOTP_VIEW);
+        codes.add(LOTP_CREATE);
+        codes.add(LOTP_UPDATE);
+        codes.add(LOTP_DELETE);
+        codes.add(HOLD_TYPE_VIEW);
+        codes.add(HOLD_TYPE_CREATE);
+        codes.add(HOLD_TYPE_UPDATE);
+        codes.add(HOLD_TYPE_DELETE);
+        codes.add(BATCH_RULE_VIEW);
+        codes.add(BATCH_RULE_CREATE);
+        codes.add(BATCH_RULE_UPDATE);
+        codes.add(BATCH_RULE_DELETE);
+        codes.add(EQUAL_VIEW);
+        codes.add(EQUAL_CREATE);
+        codes.add(EQUAL_UPDATE);
+        codes.add(EQUAL_DELETE);
+        codes.add(SAMPLING_VIEW);
+        codes.add(SAMPLING_CREATE);
+        codes.add(SAMPLING_UPDATE);
+        codes.add(SAMPLING_DELETE);
         codes.add(DQ_VIEW);
         codes.add(DQ_CREATE);
         codes.add(DQ_UPDATE);

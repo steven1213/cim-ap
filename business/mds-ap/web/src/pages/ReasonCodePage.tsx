@@ -318,8 +318,8 @@ function TypeFormModal({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const initial = state.mode === 'edit' ? state.type : null;
   const [form, setForm] = useState({
     typeKey: initial?.typeKey ?? '',
@@ -342,11 +342,10 @@ function TypeFormModal({
 
   async function submit() {
     if (!form.typeName.trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     try {
       if (initial) {
         await api.updateReasonCodeType(initial.id, {
@@ -364,7 +363,7 @@ function TypeFormModal({
       }
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -387,7 +386,6 @@ function TypeFormModal({
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         columns={2}
       />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
@@ -407,8 +405,8 @@ function CodeFormModal({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const initial = state.mode === 'edit' ? state.code : null;
   // 组织树选项（IAM 组织架构全树；仅启用 DEPT 可选）：归属部门下拉用
   const orgRes = useResource(({ signal }) => api.listOrgOptions(signal));
@@ -458,11 +456,10 @@ function CodeFormModal({
 
   async function submit() {
     if (!form.typeKey) {
-      setErr(t('mds.reason.type.required'));
+      toast.error(t('mds.reason.type.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     try {
       if (initial) {
         await api.updateReasonCode(initial.id, {
@@ -487,7 +484,7 @@ function CodeFormModal({
       }
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -510,7 +507,6 @@ function CodeFormModal({
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         columns={2}
       />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }

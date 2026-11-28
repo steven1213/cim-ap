@@ -433,8 +433,8 @@ function AddStateModal({
   onDone: (code: string) => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [form, setForm] = useState<{ code: string }>({ code: '' });
 
   const fields = useMemo<Array<FormField<{ code: string }>>>(
@@ -457,7 +457,7 @@ function AddStateModal({
       titleKey="mds.stateModel.addStateTitle"
       onOk={() => {
         if (!form.code) {
-          setErr(t('mds.common.required'));
+          toast.error(t('mds.common.required'));
           return;
         }
         setBusy(true);
@@ -469,7 +469,6 @@ function AddStateModal({
       width={420}
     >
       <FormGrid fields={fields} value={form} onChange={(patch) => setForm((p) => ({ ...p, ...patch }))} />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
@@ -489,8 +488,8 @@ function ModelFormModal({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [form, setForm] = useState({
     code: initial?.modelCode ?? '',
     name: initial?.modelName ?? '',
@@ -561,11 +560,10 @@ function ModelFormModal({
 
   async function submit() {
     if (!form.name.trim() || (!initial && !form.code.trim())) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     try {
       if (initial) {
         await api.updateStateModel(initial.modelCode, {
@@ -585,7 +583,7 @@ function ModelFormModal({
       }
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -661,7 +659,6 @@ function ModelFormModal({
           )}
         </>
       )}
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }

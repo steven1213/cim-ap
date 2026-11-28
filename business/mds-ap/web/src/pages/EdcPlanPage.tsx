@@ -84,7 +84,6 @@ export default function EdcPlanPage() {
   const [items, setItems] = useState<EdcPlanItemPayload[]>(NO_ITEMS);
   const [memberOp, setMemberOp] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
   const itemsEditable = md.mode === 'view' && detail?.status === 'UNFROZEN';
@@ -92,7 +91,6 @@ export default function EdcPlanPage() {
   useEffect(() => {
     if (md.mode !== 'view') return;
     setForm(formFrom(md.selected));
-    setErr('');
     if (md.selected) {
       api.getEdcPlan(md.selected.id)
         .then((d) => {
@@ -122,20 +120,17 @@ export default function EdcPlanPage() {
     setForm(formFrom(null));
     setItems(NO_ITEMS);
     setDetail(null);
-    setErr('');
     md.enterCreate();
   };
 
   const openEdit = async (row: EdcPlan) => {
     if (!(await md.enterEdit(row))) return;
     setForm(formFrom(row));
-    setErr('');
   };
 
   const savePlan = async () => {
-    setErr('');
     if (!form.planCode.trim() || !form.flowFamilyCode.trim() || !form.opCode) {
-      setErr(t('mds.edc.plan.errRequired'));
+      toast.error(t('mds.edc.plan.errRequired'));
       return;
     }
     setBusy(true);
@@ -153,7 +148,7 @@ export default function EdcPlanPage() {
       toast.success(t('mds.common.saved'));
       md.saved(ret.id);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -161,7 +156,6 @@ export default function EdcPlanPage() {
 
   const saveItems = async () => {
     if (!md.selected) return;
-    setErr('');
     setBusy(true);
     try {
       await api.saveEdcPlanItems(md.selected.id, items);
@@ -169,7 +163,7 @@ export default function EdcPlanPage() {
       const d = await api.getEdcPlan(md.selected.id);
       setDetail(d);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -177,7 +171,6 @@ export default function EdcPlanPage() {
 
   const doLifecycle = async (action: 'freeze' | 'unfreeze' | 'activate' | 'disable') => {
     if (!md.selected) return;
-    setErr('');
     setBusy(true);
     try {
       const fn = {
@@ -192,7 +185,7 @@ export default function EdcPlanPage() {
       setDetail(d);
       md.res.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -200,7 +193,6 @@ export default function EdcPlanPage() {
 
   const applySet = async (setCode: string) => {
     if (!md.selected || !itemsEditable) return;
-    setErr('');
     setBusy(true);
     try {
       const d = await api.applyEdcPlanSet(md.selected.id, setCode);
@@ -219,7 +211,7 @@ export default function EdcPlanPage() {
       })));
       toast.success(t('mds.common.saved'));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -424,8 +416,6 @@ export default function EdcPlanPage() {
                   )}
                 </div>
               </div>
-
-              {(err || md.err) && <p className="op-error">{err || md.err}</p>}
 
               <FormGrid
                 fields={fields}

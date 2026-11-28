@@ -83,9 +83,8 @@ export default function CapabilityPage() {
   };
 
   const save = async () => {
-    md.setErr('');
     if (!form.capabilityName.trim()) {
-      md.setErr(t('mds.common.errNameRequired'));
+      toast.error(t('mds.common.errNameRequired'));
       return;
     }
     md.setBusy(true);
@@ -102,7 +101,7 @@ export default function CapabilityPage() {
       toast.success(t('mds.common.saved'));
       md.saved(ret.id);
     } catch (e) {
-      md.setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       md.setBusy(false);
     }
@@ -227,8 +226,6 @@ export default function CapabilityPage() {
                   )}
                 </div>
               </div>
-
-              {md.err && <p className="op-error">{md.err}</p>}
 
               <FormGrid
                 fields={fields}

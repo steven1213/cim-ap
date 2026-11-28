@@ -343,7 +343,6 @@ function ShiftFormModal({
   const { t } = useTranslation();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const initial = state.mode === 'edit' ? state.shift : null;
   const [form, setForm] = useState({
     shiftCode: initial?.shiftCode ?? '',
@@ -378,11 +377,10 @@ function ShiftFormModal({
 
   async function submit() {
     if (!form.shiftCode.trim() || !form.shiftName.trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     try {
       const payload = { ...form };
       if (initial) {
@@ -393,7 +391,7 @@ function ShiftFormModal({
       toast.success(t('mds.common.saved'));
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -416,7 +414,6 @@ function ShiftFormModal({
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         columns={2}
       />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
@@ -434,7 +431,6 @@ function PatternFormModal({
   const { t } = useTranslation();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const initial = state.mode === 'edit' ? state.pattern : null;
   const [form, setForm] = useState({
     patternCode: initial?.patternCode ?? '',
@@ -467,15 +463,14 @@ function PatternFormModal({
 
   async function submit() {
     if (!form.patternCode.trim() || !form.patternName.trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     if (form.detail.length !== form.cycleDays || form.detail.some((c) => !c)) {
-      setErr(t('mds.shiftPattern.detailInvalid'));
+      toast.error(t('mds.shiftPattern.detailInvalid'));
       return;
     }
     setBusy(true);
-    setErr('');
     try {
       const payload = { ...form };
       if (initial) {
@@ -486,7 +481,7 @@ function PatternFormModal({
       toast.success(t('mds.common.saved'));
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -547,7 +542,6 @@ function PatternFormModal({
           </div>
         ))}
       </div>
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }

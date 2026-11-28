@@ -63,6 +63,11 @@ type Level = Exclude<
   | 'consBom'
   | 'queryDef'
   | 'viewModel'
+  | 'lotPriority'
+  | 'holdType'
+  | 'batchRule'
+  | 'equipQual'
+  | 'samplingPlan'
 >;
 
 /** 每层的直接子层（stage 是位置树叶子）。 */
@@ -602,8 +607,8 @@ function GroupFormModal({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [form, setForm] = useState({
     code: initial?.groupCode ?? '',
     name: initial?.groupName ?? '',
@@ -625,11 +630,10 @@ function GroupFormModal({
 
   async function submit() {
     if (!form.name.trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     try {
       if (initial) {
         await api.updateAreaGroup(initial.id, {
@@ -648,7 +652,7 @@ function GroupFormModal({
       }
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -674,7 +678,6 @@ function GroupFormModal({
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         columns={2}
       />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
@@ -1110,8 +1113,8 @@ function NodeFormModal({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof NodeForm, string>>>({});
 
   // 组织树选项（IAM 组织架构全树；仅启用 DEPT 可选）：Hold 处置部门下拉用
@@ -1264,7 +1267,6 @@ function NodeFormModal({
     if (Object.keys(next).length) return;
 
     setBusy(true);
-    setErr('');
     const enabled = form.enabled;
     try {
       switch (level) {
@@ -1342,7 +1344,7 @@ function NodeFormModal({
       }
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -1366,7 +1368,6 @@ function NodeFormModal({
         errors={fieldErrors}
         columns={2}
       />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }

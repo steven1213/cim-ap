@@ -231,7 +231,6 @@ function LogFormModal({
   const { t } = useTranslation();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const initial = state.mode === 'edit' ? state.log : null;
   const [form, setForm] = useState({
     shiftCode: initial?.shiftCode ?? '',
@@ -261,11 +260,10 @@ function LogFormModal({
 
   async function submit() {
     if (!form.shiftCode) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     try {
       const receiver = users.find((u) => u.userId === form.receiverUser);
       const payload: ShiftLogPayload = {
@@ -282,7 +280,7 @@ function LogFormModal({
       toast.success(t('mds.common.saved'));
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
       setBusy(false);
     }
   }
@@ -304,7 +302,6 @@ function LogFormModal({
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         columns={2}
       />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }

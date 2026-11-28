@@ -84,6 +84,16 @@ import type {
   ControlSwitchView,
   ShiftSwapView,
   ShiftSwapPayload,
+  LotPriority,
+  LotPriorityPayload,
+  HoldType,
+  HoldTypePayload,
+  BatchRule,
+  BatchRulePayload,
+  EquipQual,
+  EquipQualPayload,
+  SamplingPlan,
+  SamplingPlanPayload,
 } from '@/types';
 
 const BASE = '/mds';
@@ -529,6 +539,100 @@ export function deleteCarrier(id: string): Promise<void> {
   return http.del<void>(`${BASE}/carriers/${encodeURIComponent(id)}`);
 }
 
+// ---------- WIP 规则域（V40：优先级等级 / Hold 类型 / 合批对齐规则） ----------
+
+export function listLotPriorities(keyword?: string, signal?: AbortSignal): Promise<LotPriority[]> {
+  return http.get<LotPriority[]>(`${BASE}/lot-priorities`, { keyword }, { signal });
+}
+
+export function createLotPriority(payload: LotPriorityPayload): Promise<LotPriority> {
+  return http.post<LotPriority>(`${BASE}/lot-priorities`, payload);
+}
+
+export function updateLotPriority(id: string, payload: Partial<LotPriorityPayload>): Promise<LotPriority> {
+  return http.put<LotPriority>(`${BASE}/lot-priorities/${encodeURIComponent(id)}`, payload);
+}
+
+export function deleteLotPriority(id: string): Promise<void> {
+  return http.del<void>(`${BASE}/lot-priorities/${encodeURIComponent(id)}`);
+}
+
+// ---------- WIP 规则域（V41：设备资格矩阵 / 抽检计划） ----------
+
+export function listEquipQuals(
+  params?: { equipmentId?: string; keyword?: string },
+  signal?: AbortSignal,
+): Promise<EquipQual[]> {
+  return http.get<EquipQual[]>(`${BASE}/equipment-quals`, params, { signal });
+}
+
+export function createEquipQual(payload: EquipQualPayload): Promise<EquipQual> {
+  return http.post<EquipQual>(`${BASE}/equipment-quals`, payload);
+}
+
+export function updateEquipQual(id: string, payload: Partial<EquipQualPayload>): Promise<EquipQual> {
+  return http.put<EquipQual>(`${BASE}/equipment-quals/${encodeURIComponent(id)}`, payload);
+}
+
+export function deleteEquipQual(id: string): Promise<void> {
+  return http.del<void>(`${BASE}/equipment-quals/${encodeURIComponent(id)}`);
+}
+
+export function listSamplingPlans(keyword?: string, signal?: AbortSignal): Promise<SamplingPlan[]> {
+  return http.get<SamplingPlan[]>(`${BASE}/sampling-plans`, { keyword }, { signal });
+}
+
+export function createSamplingPlan(payload: SamplingPlanPayload): Promise<SamplingPlan> {
+  return http.post<SamplingPlan>(`${BASE}/sampling-plans`, payload);
+}
+
+export function updateSamplingPlan(
+  id: string,
+  payload: Partial<SamplingPlanPayload>,
+): Promise<SamplingPlan> {
+  return http.put<SamplingPlan>(`${BASE}/sampling-plans/${encodeURIComponent(id)}`, payload);
+}
+
+export function deleteSamplingPlan(id: string): Promise<void> {
+  return http.del<void>(`${BASE}/sampling-plans/${encodeURIComponent(id)}`);
+}
+
+export function listHoldTypes(keyword?: string, signal?: AbortSignal): Promise<HoldType[]> {
+  return http.get<HoldType[]>(`${BASE}/hold-types`, { keyword }, { signal });
+}
+
+export function createHoldType(payload: HoldTypePayload): Promise<HoldType> {
+  return http.post<HoldType>(`${BASE}/hold-types`, payload);
+}
+
+export function updateHoldType(id: string, payload: Partial<HoldTypePayload>): Promise<HoldType> {
+  return http.put<HoldType>(`${BASE}/hold-types/${encodeURIComponent(id)}`, payload);
+}
+
+export function deleteHoldType(id: string): Promise<void> {
+  return http.del<void>(`${BASE}/hold-types/${encodeURIComponent(id)}`);
+}
+
+export function listBatchRules(
+  params?: { productId?: string; keyword?: string },
+  signal?: AbortSignal,
+): Promise<BatchRule[]> {
+  return http.get<BatchRule[]>(`${BASE}/batch-rules`, params, { signal });
+}
+
+export function createBatchRule(payload: BatchRulePayload): Promise<BatchRule> {
+  return http.post<BatchRule>(`${BASE}/batch-rules`, payload);
+}
+
+export function updateBatchRule(id: string, payload: Partial<BatchRulePayload>): Promise<BatchRule> {
+  return http.put<BatchRule>(`${BASE}/batch-rules/${encodeURIComponent(id)}`, payload);
+}
+
+export function deleteBatchRule(id: string): Promise<void> {
+  return http.del<void>(`${BASE}/batch-rules/${encodeURIComponent(id)}`);
+}
+
+
 // ---------- 光罩（V32：光刻关键耗材级主数据，工序/流程步骤按 code 引用） ----------
 
 export function listReticles(
@@ -816,7 +920,12 @@ export type LocationType =
   | 'consumable'
   | 'consBom'
   | 'queryDef'
-  | 'viewModel';
+  | 'viewModel'
+  | 'lotPriority'
+  | 'holdType'
+  | 'batchRule'
+  | 'equipQual'
+  | 'samplingPlan';
 
 /** 抢锁：成功返回 claimed=true；失败后端抛「谁正在编辑」。 */
 export function claimLock(type: LocationType, id: string): Promise<{ claimed: boolean }> {

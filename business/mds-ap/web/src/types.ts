@@ -501,6 +501,139 @@ export interface CarrierPayload {
   enabled?: boolean;
 }
 
+/** WIP 规则域（V40）：派工优先级等级（GAP-01）。 */
+export interface LotPriority {
+  id: string;
+  priorityCode: string;
+  priorityName: string;
+  score: number;
+  defaultFlag: boolean;
+  escalateAfterHours: number | null;
+  escalateToCode: string | null;
+  enabled: boolean;
+  occupied: boolean;
+  occupiedBy: string | null;
+}
+
+export interface LotPriorityPayload {
+  priorityCode?: string;
+  priorityName: string;
+  score: number;
+  defaultFlag?: boolean;
+  escalateAfterHours?: number | null;
+  escalateToCode?: string | null;
+  enabled?: boolean;
+}
+
+/** WIP 规则域（V40）：Hold 类型 + 放行条件矩阵（GAP-05）。 */
+export interface HoldType {
+  id: string;
+  typeKey: string;
+  typeName: string;
+  scope: string;
+  releaseRoles: string | null;
+  requiresMrb: boolean;
+  requiresOcapClosed: boolean;
+  sortNo: number;
+  enabled: boolean;
+  occupied: boolean;
+  occupiedBy: string | null;
+}
+
+export interface HoldTypePayload {
+  typeKey?: string;
+  typeName: string;
+  scope: string;
+  releaseRoles?: string | null;
+  requiresMrb?: boolean;
+  requiresOcapClosed?: boolean;
+  sortNo?: number;
+  enabled?: boolean;
+}
+
+/** WIP 规则域（V40）：合批对齐规则（GAP-03）。 */
+export interface BatchRule {
+  id: string;
+  ruleCode: string;
+  productId: string;
+  productCode: string | null;
+  productName: string | null;
+  alignMode: string;
+  keepQtyBalance: boolean;
+  tailendMinQty: number | null;
+  enabled: boolean;
+  occupied: boolean;
+  occupiedBy: string | null;
+}
+
+export interface BatchRulePayload {
+  ruleCode?: string;
+  productId: string;
+  alignMode?: string;
+  keepQtyBalance?: boolean;
+  tailendMinQty?: number | null;
+  enabled?: boolean;
+}
+
+/** WIP 规则域（V41）：设备资格矩阵——capability=静态能跑，qual=时效性许可。 */
+export interface EquipQual {
+  id: string;
+  equipmentId: string;
+  recipeRef: string | null;
+  productId: string | null;
+  qualState: string;
+  effectiveFrom: string;
+  effectiveTo: string;
+  expireAction: string;
+  enabled: boolean;
+  occupied: boolean;
+  occupiedBy: string | null;
+}
+
+export interface EquipQualPayload {
+  equipmentId: string;
+  recipeRef?: string | null;
+  productId?: string | null;
+  qualState?: string;
+  effectiveFrom: string;
+  effectiveTo: string;
+  expireAction?: string;
+  enabled?: boolean;
+}
+
+/** WIP 规则域（V41）：抽检计划（GAP-08）——检验/量测触发与抽片口径源。 */
+export interface SamplingPlan {
+  id: string;
+  planCode: string;
+  planName: string;
+  level: string;
+  frequencyType: string;
+  frequencyValue: number | null;
+  pickRule: string;
+  pickValue: number | null;
+  inspectionStdId: string | null;
+  edcParamSetId: string | null;
+  tightenOnFail: boolean;
+  enabled: boolean;
+  occupied: boolean;
+  occupiedBy: string | null;
+}
+
+export interface SamplingPlanPayload {
+  planCode?: string;
+  planName: string;
+  level?: string;
+  frequencyType?: string;
+  frequencyValue?: number | null;
+  pickRule?: string;
+  pickValue?: number | null;
+  inspectionStdId?: string | null;
+  edcParamSetId?: string | null;
+  tightenOnFail?: boolean;
+  enabled?: boolean;
+}
+
+
 /** 光罩（Reticle）：光刻关键耗材级主数据，工序/流程步骤按 code 引用。 */
 export interface Reticle {
   id: string;

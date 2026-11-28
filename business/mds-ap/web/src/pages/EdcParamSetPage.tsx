@@ -113,9 +113,8 @@ export default function EdcParamSetPage() {
   };
 
   const save = async () => {
-    md.setErr('');
     if (!form.setName.trim()) {
-      md.setErr(t('mds.common.errNameRequired'));
+      toast.error(t('mds.common.errNameRequired'));
       return;
     }
     md.setBusy(true);
@@ -136,7 +135,7 @@ export default function EdcParamSetPage() {
       initialJsonRef.current = JSON.stringify(form) + JSON.stringify(items);
       md.saved(ret.id);
     } catch (e) {
-      md.setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       md.setBusy(false);
     }
@@ -244,8 +243,6 @@ export default function EdcParamSetPage() {
                   )}
                 </div>
               </div>
-
-              {md.err && <p className="op-error">{md.err}</p>}
 
               <FormGrid
                 fields={fields}

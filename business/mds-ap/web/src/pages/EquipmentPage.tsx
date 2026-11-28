@@ -493,6 +493,7 @@ function EquipmentFormModal({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const kindDict = useDict('mds.equip_kind');
   const classDict = useDict('mds.equip_class');
   const stateDict = useDict('mds.equip_state');
@@ -505,7 +506,6 @@ function EquipmentFormModal({
     [orgRes.data],
   );
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [form, setForm] = useState({
     code: initial?.equipmentCode ?? '',
     name: initial?.equipmentName ?? '',
@@ -705,11 +705,10 @@ function EquipmentFormModal({
 
   async function submit() {
     if (!form.name.trim() || !form.classCode || !form.locationType || !form.locationId) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     const payload = {
       equipmentName: form.name.trim(),
       classCode: form.classCode,
@@ -741,7 +740,7 @@ function EquipmentFormModal({
       }
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -793,7 +792,6 @@ function EquipmentFormModal({
           ) : null}
         </p>
       )}
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
@@ -818,7 +816,6 @@ function CapabilityLinkModal({
   const toast = useToast();
   const sizeDict = useDict('mds.wafer_size');
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const capRes = useResource(({ signal }) => api.listCapabilities(undefined, signal));
   const linkRes = useResource(({ signal }) =>
     api.listEquipmentCapabilities(equipment.id, signal),
@@ -849,7 +846,6 @@ function CapabilityLinkModal({
 
   async function submit() {
     setBusy(true);
-    setErr('');
     try {
       await api.setEquipmentCapabilities(
         equipment.id,
@@ -858,7 +854,7 @@ function CapabilityLinkModal({
       onDone();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -928,7 +924,6 @@ function CapabilityLinkModal({
           </CimButton>
         </div>
       )}
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
@@ -1120,9 +1115,9 @@ function UnitFormModal({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const unitStateDict = useDict('mds.unit_state');
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [form, setForm] = useState({
     code: initial?.unitCode ?? '',
     name: initial?.unitName ?? '',
@@ -1235,11 +1230,10 @@ function UnitFormModal({
 
   async function submit() {
     if (!form.name.trim() || (!initial && !form.code.trim())) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     const isLoadPort = form.unitType === 'LOAD_PORT';
     try {
       const payload = {
@@ -1262,7 +1256,7 @@ function UnitFormModal({
       }
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -1296,7 +1290,6 @@ function UnitFormModal({
         }}
         columns={2}
       />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }

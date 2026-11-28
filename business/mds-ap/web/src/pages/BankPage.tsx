@@ -426,11 +426,11 @@ function BankFormModal({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const bankTypeDict = useDict('mds.stocker_bank_type');
   // 所属设备下拉 = MATERIAL 大类设备（与页面过滤同源）
   const eqpRes = useResource(({ signal }) => api.listEquipments({ view: 'amhs' }, signal));
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [form, setForm] = useState({
     equipmentId: initial?.equipmentId ?? '',
     code: initial?.bankCode ?? '',
@@ -492,15 +492,14 @@ function BankFormModal({
 
   async function submit() {
     if (!initial && (!form.equipmentId || !form.code.trim())) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     if (!form.name.trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     const capacity = form.capacity === '' ? null : Number(form.capacity);
     try {
       if (initial) {
@@ -522,7 +521,7 @@ function BankFormModal({
       }
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -545,7 +544,6 @@ function BankFormModal({
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         columns={2}
       />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
@@ -565,8 +563,8 @@ function RuleFormModal({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   // 新建：direction=outbound 表示 本Bank→对端；inbound 表示 对端→本Bank
   const [form, setForm] = useState({
     direction: 'outbound' as 'outbound' | 'inbound',
@@ -622,11 +620,10 @@ function RuleFormModal({
 
   async function submit() {
     if (!initial && !form.peerBankId) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     const priority = form.priority === '' ? null : Number(form.priority);
     try {
       if (initial) {
@@ -641,7 +638,7 @@ function RuleFormModal({
       }
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -665,7 +662,6 @@ function RuleFormModal({
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         columns={2}
       />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }

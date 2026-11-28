@@ -61,8 +61,14 @@ public final class DynamicQuerySqlValidator {
         try {
             statement = CCJSqlParserUtil.parse(body);
         } catch (JSQLParserException e) {
+            // 原始解析器信息（异常类名/期望 token 列表）只进 debug 日志，不回给用户
             log.debug("[dq-validate] 语法解析失败: {}", e.getMessage());
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.dq.syntaxInvalid", rootMessage(e));
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("at line (\\d+), column (\\d+)").matcher(e.getMessage() == null ? "" : e.getMessage());
+            if (m.find()) {
+                throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.dq.syntaxInvalidAt", m.group(1), m.group(2));
+            }
+            throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.dq.syntaxInvalid");
         }
         if (!(statement instanceof Select select)) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.dq.notSelect");
@@ -158,8 +164,11 @@ public final class DynamicQuerySqlValidator {
             // 4.9 API：Select#withFromItem 系列遍历不便，直接借 toString 结构拦截：
             // PlainSelect.intoTables / SetOperationList 子项逐一检查
             collectIntoChecks(select, selectBody);
+        } catch (BizException e) {
+            throw e; // 业务拒绝（intoForbidden 等）原样透出，不得二次包装
         } catch (RuntimeException e) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.dq.syntaxInvalid", e.getMessage());
+            log.debug("[dq-validate] INTO 检查异常: {}", e.getMessage());
+            throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.dq.syntaxInvalid");
         }
     }
 
@@ -183,10 +192,5 @@ public final class DynamicQuerySqlValidator {
         if (select instanceof ParenthesedSelect paren) {
             collectIntoChecks(paren.getSelect(), seen);
         }
-    }
-
-    private static String rootMessage(Exception e) {
-        String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-        return msg.length() > 200 ? msg.substring(0, 200) : msg;
     }
 }

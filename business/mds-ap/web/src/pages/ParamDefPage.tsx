@@ -76,7 +76,6 @@ export default function ParamDefPage() {
   const [mode, setMode] = useState<Mode>('view');
   const [form, setForm] = useState<FormState>(() => formFrom(null));
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
 
   const selected = useMemo(() => defs.find((r) => r.id === selectedId) ?? null, [defs, selectedId]);
 
@@ -89,27 +88,23 @@ export default function ParamDefPage() {
 
   const enterCreate = () => {
     setForm(formFrom(null));
-    setErr('');
     setMode('create');
   };
   const enterEdit = () => {
     setForm(formFrom(selected));
-    setErr('');
     setMode('edit');
   };
   const backToView = () => {
-    setErr('');
     setMode('view');
   };
 
   const save = async () => {
-    setErr('');
     if (!form.attrName.trim()) {
-      setErr(t('mds.paramDef.errNameRequired'));
+      toast.error(t('mds.paramDef.errNameRequired'));
       return;
     }
     if (mode === 'create' && !form.attrKey.trim()) {
-      setErr(t('mds.paramDef.errKeyRequired'));
+      toast.error(t('mds.paramDef.errKeyRequired'));
       return;
     }
     // 空 scopes 合法 = 纯字典参数（仅供 EDC 等域按 key 引用，不作为 KV 层暴露）
@@ -141,7 +136,7 @@ export default function ParamDefPage() {
       setSelectedId(ret.id);
       backToView();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -290,7 +285,6 @@ export default function ParamDefPage() {
                   )}
                 </div>
               </div>
-              {err && <p className="op-error">{err}</p>}
               <FormGrid
                 fields={fields}
                 value={form}

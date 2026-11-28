@@ -152,15 +152,14 @@ export default function InspectionPage() {
   };
 
   const save = async () => {
-    md.setErr('');
     if (!form.stdName.trim()) {
-      md.setErr(t('mds.common.errNameRequired'));
+      toast.error(t('mds.common.errNameRequired'));
       return;
     }
     // 明细行必填校验：编码/名称
     const bad = items.findIndex((it) => !it.itemCode.trim() || !it.itemName.trim());
     if (bad >= 0) {
-      md.setErr(t('mds.inspection.itemRequired'));
+      toast.error(t('mds.inspection.itemRequired'));
       return;
     }
     md.setBusy(true);
@@ -192,7 +191,7 @@ export default function InspectionPage() {
       toast.success(t('mds.common.saved'));
       md.saved(ret.id);
     } catch (e) {
-      md.setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       md.setBusy(false);
     }
@@ -417,8 +416,6 @@ export default function InspectionPage() {
                   )}
                 </div>
               </div>
-
-              {md.err && <p className="op-error">{md.err}</p>}
 
               <FormGrid
                 fields={fields}

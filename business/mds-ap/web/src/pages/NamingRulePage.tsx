@@ -427,20 +427,19 @@ export default function NamingRulePage() {
 /** 试算面板：逐段渲染明细 + 示例码 + 派生正则（缺的变量用 <VAR> 占位），不占号。 */
 function PreviewPanel({ rule }: { rule: NamingRule }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [result, setResult] = useState<NamingRulePreviewRes | null>(null);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
 
   const run = async () => {
     setBusy(true);
-    setErr('');
     try {
       setResult(await api.previewNamingRule({
         objectType: rule.objectType,
         segments: rule.segments,
       }));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -457,7 +456,6 @@ function PreviewPanel({ rule }: { rule: NamingRule }) {
         </Can>
       }
     >
-      {err ? <p className="cim-field-error">{err}</p> : null}
       {!result ? (
         <p className="dim">{t('mds.namingRule.previewHint')}</p>
       ) : (
@@ -666,12 +664,12 @@ function SegmentModal({
   onDone: (seg: NamingSegment) => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [seg, setSeg] = useState<NamingSegment>({ ...initial });
-  const [err, setErr] = useState('');
 
   const submit = () => {
     if (seg.type === 'LITERAL' && !(seg.text ?? '').trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     onDone(seg);
@@ -694,7 +692,6 @@ function SegmentModal({
           onChange={(patch) => setSeg((prev) => ({ ...prev, ...patch }))}
         />
       </div>
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
@@ -715,8 +712,8 @@ function RuleFormModal({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [objectType, setObjectType] = useState(
     initial?.objectType ?? specs[0]?.code ?? 'EQUIPMENT',
   );
@@ -762,15 +759,14 @@ function RuleFormModal({
 
   async function submit() {
     if (!form.ruleName.trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     if (segments.length === 0) {
-      setErr(t('mds.namingRule.segmentsEmpty'));
+      toast.error(t('mds.namingRule.segmentsEmpty'));
       return;
     }
     setBusy(true);
-    setErr('');
     try {
       if (initial) {
         await api.updateNamingRule(initial.id, {
@@ -790,7 +786,7 @@ function RuleFormModal({
       }
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -868,7 +864,6 @@ function RuleFormModal({
         ))}
       </div>
 
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }

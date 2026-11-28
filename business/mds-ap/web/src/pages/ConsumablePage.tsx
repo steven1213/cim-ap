@@ -145,9 +145,8 @@ export default function ConsumablePage() {
   const num = (v: string) => (v === '' ? null : Number(v));
 
   const save = async () => {
-    md.setErr('');
     if (!form.consName.trim()) {
-      md.setErr(t('mds.common.errNameRequired'));
+      toast.error(t('mds.common.errNameRequired'));
       return;
     }
     md.setBusy(true);
@@ -186,7 +185,7 @@ export default function ConsumablePage() {
       toast.success(t('mds.common.saved'));
       md.saved(ret.id);
     } catch (e) {
-      md.setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       md.setBusy(false);
     }
@@ -398,8 +397,6 @@ export default function ConsumablePage() {
                   )}
                 </div>
               </div>
-
-              {md.err && <p className="op-error">{md.err}</p>}
 
               <FormGrid
                 fields={fields}

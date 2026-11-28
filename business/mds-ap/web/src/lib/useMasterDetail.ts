@@ -46,7 +46,6 @@ export function useMasterDetail<T extends { id: string }>(opts: MasterDetailOpti
   // 右详情：view | edit | create
   const [mode, setMode] = useState<DetailMode>('view');
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
 
   /** 编辑中持有锁的行 id（保存清锁在后端事务内，前端只在取消/切换/卸载时显式释放）。 */
   const lockedIdRef = useRef<string | null>(null);
@@ -79,7 +78,6 @@ export function useMasterDetail<T extends { id: string }>(opts: MasterDetailOpti
   const selected = useMemo(() => list.find((r) => r.id === selectedId) ?? null, [list, selectedId]);
 
   const enterCreate = () => {
-    setErr('');
     setMode('create');
   };
 
@@ -95,7 +93,6 @@ export function useMasterDetail<T extends { id: string }>(opts: MasterDetailOpti
       }
     }
     lockedIdRef.current = row.id;
-    setErr('');
     setMode('edit');
     return true;
   };
@@ -106,7 +103,6 @@ export function useMasterDetail<T extends { id: string }>(opts: MasterDetailOpti
       releaseLock(lockedIdRef.current);
       lockedIdRef.current = null;
     }
-    setErr('');
     setMode('view');
   };
 
@@ -126,7 +122,6 @@ export function useMasterDetail<T extends { id: string }>(opts: MasterDetailOpti
     }
     setSelectedId(row.id);
     setMode('view');
-    setErr('');
   };
 
   /** 保存成功后的统一收尾：刷新列表、选中刚保存的行、回查看态（锁已由后端同事务清掉）。 */
@@ -135,7 +130,6 @@ export function useMasterDetail<T extends { id: string }>(opts: MasterDetailOpti
     res.refresh();
     setSelectedId(id);
     setMode('view');
-    setErr('');
   };
 
   const doDelete = async (row: T) => {
@@ -196,8 +190,6 @@ export function useMasterDetail<T extends { id: string }>(opts: MasterDetailOpti
     mode,
     busy,
     setBusy,
-    err,
-    setErr,
     enterCreate,
     enterEdit,
     backToView,

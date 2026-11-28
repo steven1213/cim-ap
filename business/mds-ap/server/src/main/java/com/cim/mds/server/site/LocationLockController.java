@@ -52,7 +52,19 @@ public class LocationLockController {
             Map.entry("capability", MdsPermissions.CAPABILITY_UPDATE),
             Map.entry("edcSet", MdsPermissions.EDC_SET_UPDATE),
             Map.entry("edcReportTpl", MdsPermissions.EDC_TPL_UPDATE),
-            Map.entry("edcPlan", MdsPermissions.EDC_PLAN_UPDATE));
+            Map.entry("edcPlan", MdsPermissions.EDC_PLAN_UPDATE),
+            Map.entry("reticle", MdsPermissions.RETICLE_UPDATE),
+            Map.entry("inspectionStd", MdsPermissions.INSP_UPDATE),
+            Map.entry("consumable", MdsPermissions.CONS_UPDATE),
+            Map.entry("consBom", MdsPermissions.CONS_BOM_UPDATE),
+            Map.entry("carrier", MdsPermissions.CARRIER_UPDATE),
+            Map.entry("queryDef", MdsPermissions.DQ_UPDATE),
+            Map.entry("viewModel", MdsPermissions.VM_UPDATE),
+            Map.entry("lotPriority", MdsPermissions.LOTP_UPDATE),
+            Map.entry("holdType", MdsPermissions.HOLD_TYPE_UPDATE),
+            Map.entry("batchRule", MdsPermissions.BATCH_RULE_UPDATE),
+            Map.entry("equipQual", MdsPermissions.EQUAL_UPDATE),
+            Map.entry("samplingPlan", MdsPermissions.SAMPLING_UPDATE));
 
     /** GET /locations/{type}/{id}/lock —— 锁状态（前端渲染「被谁编辑中」徽标）。 */
     @GetMapping("/{type}/{id}/lock")
@@ -97,6 +109,10 @@ public class LocationLockController {
             return;
         }
         String need = EDIT_PERM.get(type);
+        // 映射缺失属装配缺陷：报「无权限: <type>」而不是 null 占位，且必然拒绝（fail-closed）
+        if (need == null) {
+            throw BizException.of(BizCode.ACCESS_DENIED, "mds.biz.editlock.noPerm", type);
+        }
         boolean granted = auth.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals(need));
         if (!granted) {

@@ -320,8 +320,8 @@ function DictFormModal({
   onDone: (d: DictInfo) => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [form, setForm] = useState({
     code: initial?.code ?? '',
     name: initial?.name ?? '',
@@ -343,15 +343,14 @@ function DictFormModal({
 
   async function submit() {
     if (!initial && !form.code.trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     if (!form.name.trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     try {
       if (initial) {
         const d = await api.updateDict(initial.id, {
@@ -370,7 +369,7 @@ function DictFormModal({
         onDone(d);
       }
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -388,7 +387,6 @@ function DictFormModal({
       width={480}
     >
       <FormGrid fields={fields} value={form} onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} columns={2} />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
@@ -406,8 +404,8 @@ function DictItemFormModal({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [form, setForm] = useState({
     itemKey: initial?.itemKey ?? '',
     itemValue: initial?.itemValue ?? '',
@@ -431,11 +429,10 @@ function DictItemFormModal({
 
   async function submit() {
     if (!form.itemKey.trim()) {
-      setErr(t('mds.common.required'));
+      toast.error(t('mds.common.required'));
       return;
     }
     setBusy(true);
-    setErr('');
     try {
       const payload = {
         itemKey: form.itemKey.trim(),
@@ -452,7 +449,7 @@ function DictItemFormModal({
       }
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -471,7 +468,6 @@ function DictItemFormModal({
     >
       <p className="topo-fab-hint">{t('mds.dict.itemOfDict', { code: dict.code })}</p>
       <FormGrid fields={fields} value={form} onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} columns={2} />
-      {err ? <p className="cim-field-error form-err">{err}</p> : null}
     </CimModal>
   );
 }
