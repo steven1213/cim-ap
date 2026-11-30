@@ -10,9 +10,9 @@
 // 组合件会让每个 ap 重写一遍分组/激活态/权限过滤；而顶栏确实各家不同
 // （IAM 有超管徽标、approval 有身份切换、RMS 有通知铃），那部分用 `topbarExtra`
 // 插槽交还各 ap。判据很简单：<b>结构性差异进模型，内容性差异进插槽</b>。</p>
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { IconCheck, IconChevron, IconLogout, IconPalette, IconShield, IconSidebar } from './icons';
+import { IconCheck, IconChevron, IconLogout, IconPalette, IconSearch, IconShield, IconSidebar, IconX } from './icons';
 import { TabStrip } from './TabStrip';
 import {
   SHELL_THEMES,
@@ -30,6 +30,37 @@ import {
 function containsPath(item: ShellNavItem, path: string): boolean {
   if (item.path === path) return true;
   return (item.children ?? []).some((c) => containsPath(c, path));
+}
+
+/**
+ * 菜单搜索的模糊匹配：子串命中 或 子序列命中（大小写无关）。
+ *
+ * <p>子串覆盖常规输入（"光罩"/"wafer"）；子序列覆盖「记得首字母缩写」的输入
+ * （如 `dq` 命中「数采」，`sp` 命中 "Sampling Plan"）——对 CJK 是逐字顺序匹配，
+ * 同样成立。只做判断不做高亮，菜单总数在几十级，性能无忧。</p>
+ */
+function fuzzyMatch(query: string, text: string): boolean {
+  const q = query.toLowerCase();
+  if (!q) return true;
+  const t = text.toLowerCase();
+  if (t.includes(q)) return true;
+  let i = 0;
+  for (const ch of t) {
+    if (ch === q[i]) i++;
+    if (i === q.length) return true;
+  }
+  return false;
+}
+
+/** 条目自身是否命中（label + searchIndex 双 haystack）。 */
+function itemHit(item: ShellNavItem, q: string): boolean {
+  return fuzzyMatch(q, item.label) || (!!item.searchIndex && fuzzyMatch(q, item.searchIndex));
+}
+
+/** 展平一个条目下的全部可导航叶子。 */
+function collectLeaves(item: ShellNavItem): ShellNavItem[] {
+  if (!item.children?.length) return item.path ? [item] : [];
+  return item.children.flatMap(collectLeaves);
 }
 
 export interface ConsoleShellProps {
@@ -125,6 +156,33 @@ export function ConsoleShell({
       return new Set<string>();
     }
   });
+
+  /** 侧栏菜单搜索词（空串 = 非搜索态）。 */
+  const [navQuery, setNavQuery] = useState('');
+
+  const q = navQuery.trim();
+  const searching = q.length > 0;
+
+  /**
+   * 搜索态的过滤结果：分组按「组内命中」保留，条目展平为叶子列表
+   * （命中上级节点 → 其全部叶子入围；命中叶子 → 自身入围）。
+   *
+   * <p>搜索时分组折叠（hiddenGroups）不生效——搜了还藏一半等于没搜。</p>
+   */
+  const searchResults = useMemo(() => {
+    if (!searching) return [];
+    return groups
+      .map((g) => {
+        const hits = g.items.flatMap((it) => {
+          if (itemHit(it, q)) return collectLeaves(it);
+          if (!it.children?.length) return [];
+          return collectLeaves(it).filter((leaf) => itemHit(leaf, q));
+        });
+        return { group: g, hits };
+      })
+      .filter((r) => r.hits.length > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups, q, searching]);
 
   // 路由切换时收起移动端抽屉
   useEffect(() => {
@@ -304,8 +362,71 @@ export function ConsoleShell({
           </div>
         </div>
 
+        {/* 菜单搜索：仅展开态渲染（图标态没有输入框的空间；抽屉态始终显示） */}
+        {(!collapsed || mobileOpen) && (
+          <div className="side-search" role="search">
+            <span className="side-search-ico" aria-hidden="true">
+              <IconSearch width={14} height={14} />
+            </span>
+            <input
+              className="side-search-input"
+              type="text"
+              value={navQuery}
+              placeholder={labels.searchPlaceholder}
+              aria-label={labels.searchPlaceholder}
+              onChange={(e) => setNavQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setNavQuery('');
+              }}
+            />
+            {navQuery && (
+              <button
+                type="button"
+                className="side-search-clear"
+                aria-label="clear"
+                onClick={() => setNavQuery('')}
+              >
+                <IconX width={11} height={11} />
+              </button>
+            )}
+          </div>
+        )}
+
         <nav className="side-nav">
-          {groups.map((g, gi) => {
+          {searching ? (
+            searchResults.length > 0 ? (
+              searchResults.map(({ group, hits }) => (
+                <div className="side-group" key={`search-${group.key}`}>
+                  {group.cap ? <div className="side-cap static">{group.cap}</div> : null}
+                  {hits.map((leaf) =>
+                    leaf.path ? (
+                      <NavLink
+                        key={leaf.key}
+                        to={leaf.path}
+                        end={leaf.path === '/'}
+                        title={leaf.label}
+                        className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}
+                        onClick={() => {
+                          setMobileOpen(false);
+                          onNavSelect?.(leaf);
+                        }}
+                      >
+                        <span className="side-ico">
+                          <leaf.Icon width={18} height={18} />
+                        </span>
+                        <span className="side-text">
+                          <span className="side-label">{leaf.label}</span>
+                        </span>
+                      </NavLink>
+                    ) : null,
+                  )}
+                </div>
+              ))
+            ) : (
+              <div className="side-search-empty">{labels.searchEmpty}</div>
+            )
+          ) : (
+          groups.map((g, gi) => {
             const hide = collapsibleGroups && !collapsed && !mobileOpen && hiddenGroups.has(g.key);
             return (
               <div className="side-group" key={g.key || `g${gi}`}>
@@ -330,7 +451,8 @@ export function ConsoleShell({
                 {!hide && renderItems(g.items, 0)}
               </div>
             );
-          })}
+          })
+          )}
         </nav>
 
         {/* 没有说明文字时整块不渲染：否则只剩一个 14px 的盾牌图标悬在左下角，

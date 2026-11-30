@@ -106,3 +106,13 @@ export function IconX(p: IconProps) {
     </svg>
   );
 }
+
+/** 搜索（侧栏菜单检索框；路径与各 ap 业务图标集同名组件保持视觉一致） */
+export function IconSearch(p: IconProps) {
+  return (
+    <svg {...base} {...p}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M20 20l-4.4-4.4" />
+    </svg>
+  );
+}

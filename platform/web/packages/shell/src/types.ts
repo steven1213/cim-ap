@@ -49,6 +49,11 @@ export interface ShellNavItem {
   label: string;
   /** 已翻译的副标题（IAM 用，其余 ap 不传即不渲染）。 */
   desc?: string;
+  /**
+   * 侧栏菜单搜索索引（小写、空格分隔）：当前语言 + 其余语言的译文 + i18nCode。
+   * 由 `buildNavGroups` 填充；静态配置菜单（不走接线 Hook）不填则只按 `label` 搜索。
+   */
+  searchIndex?: string;
   Icon: ShellIconCmp;
   /** 子菜单。有值即渲染为可展开节点（二级），其子项为三级。 */
   children?: ShellNavItem[];
@@ -101,6 +106,10 @@ export interface ShellLabels {
   toggleGroup: string;
   /** 顶栏主题按钮的 aria/title 文案。 */
   themePicker: string;
+  /** 侧栏菜单搜索框的 placeholder。 */
+  searchPlaceholder: string;
+  /** 搜索无结果的空态文案。 */
+  searchEmpty: string;
   /** 四个主题的展示名（选择菜单项）。 */
   themeNames: Record<ShellTheme, string>;
   logout: string;

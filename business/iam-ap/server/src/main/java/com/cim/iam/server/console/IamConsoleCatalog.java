@@ -540,6 +540,8 @@ public final class IamConsoleCatalog {
         t.add(new TextDef("iam.shell.toggleNav", "收起 / 展开菜单", "Collapse / expand menu"));
         t.add(new TextDef("iam.shell.toggleGroup", "展开或收起该分组", "Expand or collapse this group"));
         t.add(new TextDef("iam.shell.themePicker", "切换主题", "Switch theme"));
+        t.add(new TextDef("iam.shell.searchPlaceholder", "搜索菜单…", "Search menus…"));
+        t.add(new TextDef("iam.shell.searchEmpty", "没有匹配的菜单", "No matching menus"));
         t.add(new TextDef("iam.shell.theme.light", "浅色", "Light"));
         t.add(new TextDef("iam.shell.theme.dark", "深色", "Dark"));
         t.add(new TextDef("iam.shell.theme.cockpit", "驾驶舱", "Cockpit"));

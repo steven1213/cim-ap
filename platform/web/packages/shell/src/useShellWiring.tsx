@@ -80,6 +80,20 @@ export interface NavBuildOptions {
   itemDesc?: boolean;
   /** 顶级 MENU 自成一档时是否带分组标题。 */
   topMenuCap?: boolean;
+  /**
+   * 取一个 i18n 键在<b>其余语言</b>下的译文列表（侧栏菜单搜索的多语言索引）。
+   * 由接线 Hook 按 `i18n.t(key, { lng })` 逐语言解析；缺键自动跳过。
+   */
+  altLabels?: (key: string) => string[];
+}
+
+/**
+ * 汇聚一个菜单条目的检索索引：当前语言译文 + 其余语言译文 + i18nCode 本身。
+ * 统一小写、空格分隔——搜索侧再做大小写无关匹配。
+ */
+function buildSearchIndex(key: string, label: string, altLabels?: (k: string) => string[]): string {
+  const parts = [label, ...(altLabels?.(key) ?? []), key];
+  return [...new Set(parts.filter((p) => p && p !== key).map((p) => p.toLowerCase()))].join(' ');
 }
 
 /**
@@ -88,7 +102,7 @@ export interface NavBuildOptions {
  * 顶级 MENU（概览/工作台）自成一档。空组（子项全隐/全禁用/无权限）不渲染。
  */
 export function buildNavGroups(menus: CimMenuNode[], opts: NavBuildOptions): ShellNavGroup[] {
-  const { t, resolveIcon, itemDesc = false, topMenuCap = true } = opts;
+  const { t, resolveIcon, itemDesc = false, topMenuCap = true, altLabels } = opts;
 
   const toItem = (m: CimMenuNode): ShellNavItem | null => {
     if (m.type === 'BUTTON' || !m.visible || m.status !== 'ENABLED') return null;
@@ -97,15 +111,24 @@ export function buildNavGroups(menus: CimMenuNode[], opts: NavBuildOptions): She
       .filter((x): x is ShellNavItem => x !== null);
     // 有可用子项 → 上级节点：只展开不导航
     if (kids.length > 0) {
-      return { key: m.id, label: t(m.i18nCode), Icon: resolveIcon(m.icon), children: kids };
+      const label = t(m.i18nCode);
+      return {
+        key: m.id,
+        label,
+        searchIndex: buildSearchIndex(m.i18nCode, label, altLabels),
+        Icon: resolveIcon(m.icon),
+        children: kids,
+      };
     }
     if (m.type === 'MENU' && m.path) {
+      const label = t(m.i18nCode);
       return {
         key: m.id,
         path: m.path,
-        label: t(m.i18nCode),
+        label,
         // 副标题是「页面说明」语义（IAM 菜单库逐页配置），缺键回退空串
         ...(itemDesc ? { desc: t(`${m.i18nCode}.desc`, { defaultValue: '' }) } : {}),
+        searchIndex: buildSearchIndex(m.i18nCode, label, altLabels),
         Icon: resolveIcon(m.icon),
       };
     }
@@ -146,8 +169,30 @@ export function useShellWiring(opts: UseShellWiringOptions): ShellWiring {
     permissions,
   } = opts;
 
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
+
+  /**
+   * 其余语言的译文（菜单搜索多语言索引）。
+   *
+   * <p>当前语言的译文由 `t` 负责；语言清单取 <b>i18n 资源包的键集合</b>
+   * （`store.data`）而不是 `i18n.languages`——后者的 fallbackLng 就是默认语言，
+   * 常态下不含其它语言，拿不到跨语言译文。同键去重后交给 buildNavGroups
+   * 拼索引：中文界面输英文词（如 "reticle"）、英文界面输中文词（如 "光罩"）
+   * 都能命中。缺键时 i18next 返回键本身，过滤掉。</p>
+   */
+  const altLabels = useMemo(
+    () => (key: string): string[] => {
+      const data =
+        (i18n as unknown as { store?: { data?: Record<string, unknown> } }).store?.data ?? {};
+      return Object.keys(data)
+        .filter((lng) => lng && lng !== 'dev')
+        .map((lng) => i18n.t(key, { lng }))
+        .filter((v): v is string => typeof v === 'string' && v !== '' && v !== key);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [i18n],
+  );
 
   const [theme, setTheme] = useState<ShellTheme>(() => themeIo.read());
   useEffect(() => {
@@ -182,8 +227,8 @@ export function useShellWiring(opts: UseShellWiringOptions): ShellWiring {
   }, [pathname, flatMenus, openTab]);
 
   const groups = useMemo<ShellNavGroup[]>(
-    () => buildNavGroups(menus, { t, resolveIcon, itemDesc, topMenuCap }),
-    [menus, t, resolveIcon, itemDesc, topMenuCap],
+    () => buildNavGroups(menus, { t, resolveIcon, itemDesc, topMenuCap, altLabels }),
+    [menus, t, resolveIcon, itemDesc, topMenuCap, altLabels],
   );
 
   const k = (key: string) => (labelNs ? `${labelNs}.${key}` : key);
@@ -192,6 +237,8 @@ export function useShellWiring(opts: UseShellWiringOptions): ShellWiring {
       toggleNav: t(k('shell.toggleNav')),
       toggleGroup: t(k('shell.toggleGroup')),
       themePicker: t(k('shell.themePicker')),
+      searchPlaceholder: t(k('shell.searchPlaceholder')),
+      searchEmpty: t(k('shell.searchEmpty')),
       themeNames: {
         light: t(k('shell.theme.light')),
         dark: t(k('shell.theme.dark')),
