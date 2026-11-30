@@ -71,6 +71,15 @@ public class CimFlowStep extends BaseDefData {
     @Column(name = "step_name", length = 128)
     private String stepName;
 
+    /**
+     * 步骤逻辑名（V43 设计评审；MES 集成面稳定标识，例：LITHO-01）。
+     * flow 内唯一（uk_cim_flow_step_logical）；可空 = 消费侧回退 step_code。
+     * 与 step_code（画布自动生成、随重排变化）解耦——路线改版时本标识保持稳定，
+     * 供派工/追踪/上报/EAP 使用；变更记 flow_event_hist。
+     */
+    @Column(name = "logical_name", length = 128)
+    private String logicalName;
+
     /** 步骤类型：START/PROCESS/INSPECT/REWORK/DECISION/END。 */
     @Column(name = "step_type", length = 16, nullable = false)
     private String stepType;

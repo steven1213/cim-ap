@@ -57,6 +57,8 @@ class ConsumableDomainTest {
 
     private static String consAId;
     private static String consBId;
+    /** 删除测试基线：Order(1) 建数前的种子编码集（不再假设种子 Runner 一定成功——根治 flake）。 */
+    private static java.util.Set<String> baselineCodes;
 
     @AfterEach
     void clearAuth() {
@@ -92,7 +94,10 @@ class ConsumableDomainTest {
                                 "consCode", "CM-TW", "consName", "坏阈值", "warnPercent", 0))))
                 .andExpect(status().isBadRequest());
 
-        // 正常创建（不传字典字段）
+        // 正常创建（不传字典字段）——建数前先捕获种子基线（ApplicationRunner 在 context 启动时已跑完）
+        baselineCodes = new java.util.LinkedHashSet<>();
+        om.readTree(getJson("/api/v1/mds/consumables")).path("data")
+                .forEach(n -> baselineCodes.add(n.path("consCode").asText()));
         consAId = create(Map.of("consCode", "CM-T01", "consName", "测试研磨液",
                 "specModel", "SL-TEST", "stockQty", 8.5, "minQty", 4,
                 "homeEquipmentId", "seed-eqp-03", "warnPercent", 30));
@@ -125,10 +130,17 @@ class ConsumableDomainTest {
                 .andExpect(status().isOk());
         mvc.perform(delete("/api/v1/mds/consumables/" + consBId))
                 .andExpect(status().isOk());
-        // 删除后列表剩种子：V34 两条 + ConsBomDemoSeed 的 CM-GA-001（种子 Runner 在测试上下文同样幂等执行）
-        mvc.perform(get("/api/v1/mds/consumables"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.length()").value(3));
+        // 删除后列表剩种子：断言与建数前基线完全一致（V34 两条 + ConsBomDemoSeed 的
+        // CM-GA-001；不再假设 Java 种子 Runner 在本上下文一定成功——相对基线根治 flake）
+        java.util.Set<String> remaining = new java.util.LinkedHashSet<>();
+        om.readTree(getJson("/api/v1/mds/consumables")).path("data")
+                .forEach(n -> remaining.add(n.path("consCode").asText()));
+        assertThat(remaining).isEqualTo(baselineCodes);
+    }
+
+    private String getJson(String url) throws Exception {
+        return mvc.perform(get(url)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
 
     private String create(Map<String, ?> body) throws Exception {
@@ -139,7 +151,6 @@ class ConsumableDomainTest {
                 .andReturn();
         String json = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         String id = om.readTree(json).path("data").path("id").asText();
-        assertThat(id).isNotBlank();
-        return id;
+        assertThat(id).isNotBlank();        return id;
     }
 }

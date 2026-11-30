@@ -58,7 +58,13 @@ public final class ContextResolver {
      * poolSource = 候选池来源层（无行 = MISSING）。opRefStale = 工序族内有更新的 ACTIVE
      * 版本（OP_REF_STALE WARN 提示「刷新工序引用」）。
      */
+    /**
+     * 生效节点视图。V43 扩展：logicalName（步骤逻辑名，集成面稳定标识）、flowRef（SUBFLOW
+     * 引用目标，MES/展开器消费）、layer/parentStepCode/path（SUBFLOW 运行时展开的层级上下文——
+     * 主层解析恒为 1/null/null；展开视图见 FlowAdminService#effectiveAllExpanded）。
+     */
     public record NodeEffective(String nodeId, String stepCode, String stepName, String stepType,
+                                String logicalName, String flowRef,
                                 String operationCode, String opStatus, boolean opRefStale,
                                 Effective<String> recipeRef,
                                 Effective<String> equipType,
@@ -72,7 +78,8 @@ public final class ContextResolver {
                                 Effective<String> capabilityCode, Effective<String> edcPlanCode,
                                 Effective<Integer> npwLimit,
                                 String poolSource, List<CimEquipAssign> pool,
-                                Map<String, AttrEffective> attrs) {
+                                Map<String, AttrEffective> attrs,
+                                int layer, String parentStepCode, String path) {
     }
 
     /**
@@ -269,6 +276,7 @@ public final class ContextResolver {
         Integer pfNpw = pf == null ? null : pf.getNpwLimit();
         return new NodeEffective(
                 s.getNodeId(), s.getStepCode(), s.getStepName(), s.getStepType(),
+                s.getLogicalName(), s.getFlowRef(),
                 s.getOperationCode(), op == null ? null : op.getStatus(), stale,
                 col(null, s.getRecipeRef(), hasOp ? op.getRecipeRef() : null),
                 col(null, s.getEquipType(), hasOp ? op.getEquipType() : null),
@@ -287,7 +295,25 @@ public final class ContextResolver {
                 col(null, s.getCapabilityCode(), hasOp ? op.getCapabilityCode() : null),
                 col(null, s.getEdcPlanCode(), hasOp ? op.getEdcPlanCode() : null),
                 intg(pfNpw, s.getNpwLimit(), null),
-                poolSource, sortedPool, attrs);
+                poolSource, sortedPool, attrs,
+                1, null, null);
+    }
+
+    /**
+     * 展开视图副本（V43）：仅重写 layer/parentStepCode/path 三个层级上下文字段，
+     * 其余生效值原样。主层解析由 {@link #resolveOne} 恒置 1/null/null。
+     */
+    public static NodeEffective withLayer(NodeEffective b, int layer, String parentStepCode, String path) {
+        return new NodeEffective(
+                b.nodeId(), b.stepCode(), b.stepName(), b.stepType(),
+                b.logicalName(), b.flowRef(),
+                b.operationCode(), b.opStatus(), b.opRefStale(),
+                b.recipeRef(), b.equipType(), b.qtimeMin(), b.qtimeMax(), b.reworkLimit(),
+                b.batchMode(), b.batchSize(), b.holdPoint(), b.holdReason(),
+                b.inspectPlan(), b.samplingRate(), b.reticleRef(),
+                b.contamLevel(), b.contamForbidden(), b.capabilityCode(), b.edcPlanCode(),
+                b.npwLimit(), b.poolSource(), b.pool(), b.attrs(),
+                layer, parentStepCode, path);
     }
 
     // ---------------- 沿链取值原语（override 非空则用，否则回落默认；都空 = MISSING） ----------------

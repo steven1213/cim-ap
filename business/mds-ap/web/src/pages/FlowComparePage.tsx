@@ -24,6 +24,7 @@ interface DiffRow {
 /** 节点生效值扁平为「字段 → 值(来源)」字符串集。 */
 function flatten(n: NodeEff): Map<string, string> {
   const m = new Map<string, string>();
+  m.set('logicalName', `${n.logicalName ?? n.stepCode}〔STEP〕`);
   const put = (k: string, e: { value: unknown; source: string }) => {
     m.set(k, `${e.value ?? '—'}〔${e.source}〕`);
   };
@@ -56,14 +57,16 @@ export default function FlowComparePage() {
 
   const [leftId, setLeftId] = useState('');
   const [rightId, setRightId] = useState('');
+  /** V43：SUBFLOW 运行时展开开关（展开后 diff 按 path 对齐，能看到子流程内部差异）。 */
+  const [expand, setExpand] = useState(false);
 
   const leftRes = useResource(
-    ({ signal }) => (leftId ? api.getEffective(leftId, undefined, signal) : Promise.resolve([] as NodeEff[])),
-    { deps: [leftId] },
+    ({ signal }) => (leftId ? api.getEffective(leftId, undefined, signal, expand ? 'subflow' : undefined) : Promise.resolve([] as NodeEff[])),
+    { deps: [leftId, expand] },
   );
   const rightRes = useResource(
-    ({ signal }) => (rightId ? api.getEffective(rightId, undefined, signal) : Promise.resolve([] as NodeEff[])),
-    { deps: [rightId] },
+    ({ signal }) => (rightId ? api.getEffective(rightId, undefined, signal, expand ? 'subflow' : undefined) : Promise.resolve([] as NodeEff[])),
+    { deps: [rightId, expand] },
   );
 
   const leftLabel = flows.find((f) => f.id === leftId);
@@ -73,13 +76,16 @@ export default function FlowComparePage() {
     if (!leftId || !rightId) return [];
     const L = leftRes.data ?? [];
     const R = rightRes.data ?? [];
-    const lByCode = new Map(L.map((n) => [n.stepCode, n]));
-    const rByCode = new Map(R.map((n) => [n.stepCode, n]));
-    const codes = Array.from(new Set([...lByCode.keys(), ...rByCode.keys()])).sort();
+    // 对齐键：展开模式下按 path 对齐（子流程内部步骤在两条流程里的宿主壳不同，stepCode 会撞）；
+    // 非展开模式保持 stepCode 对齐（兼容旧行为）。键 = [layer/path 前缀]/stepCode。
+    const keyOf = (n: NodeEff) => (expand && n.path ? `${n.path}::${n.stepCode}` : n.stepCode);
+    const lByKey = new Map(L.map((n) => [keyOf(n), n]));
+    const rByKey = new Map(R.map((n) => [keyOf(n), n]));
+    const codes = Array.from(new Set([...lByKey.keys(), ...rByKey.keys()])).sort();
     const rows: DiffRow[] = [];
     for (const code of codes) {
-      const l = lByCode.get(code);
-      const r = rByCode.get(code);
+      const l = lByKey.get(code);
+      const r = rByKey.get(code);
       if (!l || !r) {
         rows.push({ key: code, leftValue: l ? t('mds.compare.nodePresent') : '—', rightValue: r ? t('mds.compare.nodePresent') : '—', same: false });
         continue;
@@ -94,7 +100,7 @@ export default function FlowComparePage() {
       }
     }
     return rows;
-  }, [leftId, rightId, leftRes.data, rightRes.data, t]);
+  }, [leftId, rightId, leftRes.data, rightRes.data, expand, t]);
 
   useEffect(() => {
     // 默认选中前两个不同流程，减少空操作
@@ -145,6 +151,10 @@ export default function FlowComparePage() {
                 <option key={f.id} value={f.id}>{f.flowCode} · {f.flowName}（{t(`mds.flow.status.${f.status}`)}）</option>
               ))}
             </select>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+              <input type="checkbox" checked={expand} onChange={(e) => setExpand(e.target.checked)} />
+              <span>{t('mds.compare.expandSubflow')}</span>
+            </label>
           </div>
           <p className="dim">{t('mds.compare.hint')}</p>
         </Panel>

@@ -48,8 +48,9 @@ public final class CanvasXmlSupport {
     public static final String ROOT = "canvas";
     public static final String VERSION = "1";
 
-    /** 解析出的画布节点（XML 原顺序）。V22 增 ICM 覆盖属性：reticleRef/contamLevel/contamForbidden。 */
+    /** 解析出的画布节点（XML 原顺序）。V22 增 ICM 覆盖属性：reticleRef/contamLevel/contamForbidden。V43 增 logicalName（MES 集成面稳定标识）。 */
     public record CanvasNode(String id, String stepCode, String stepName, String stepType,
+                             String logicalName,
                              String operationCode,
                              String recipeRef, String equipType, String qtimeMin,
                              String qtimeMax, String reworkLimit, String x, String y,
@@ -111,6 +112,7 @@ public final class CanvasXmlSupport {
             String stepCode = attr(el, "stepCode", i, "node");
             String stepType = attr(el, "stepType", i, "node");
             nodes.add(new CanvasNode(id, stepCode, opt(el, "stepName"), stepType,
+                    opt(el, "logicalName"),
                     opt(el, "operationCode"),
                     opt(el, "recipeRef"), opt(el, "equipType"), opt(el, "qtimeMin"),
                     opt(el, "qtimeMax"), opt(el, "reworkLimit"), opt(el, "x"), opt(el, "y"),

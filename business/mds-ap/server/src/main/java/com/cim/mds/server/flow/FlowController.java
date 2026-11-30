@@ -199,12 +199,17 @@ public class FlowController {
         return Result.ok(service.refreshOperations(id, stepIds));
     }
 
-    /** 批量解析：全节点生效值 + 来源层级（V25 L3：product 参数非空时启用 PRODUCT 覆盖层）。 */
+    /** 批量解析：全节点生效值 + 来源层级（V25 L3：product 参数非空时启用 PRODUCT 覆盖层）。
+     *  V43：expand=subflow 时 SUBFLOW 运行时展开（layer/parentStepCode/path 标注，壳保留）。 */
     @PreAuthorize("hasAuthority('mds:flow:view')")
     @GetMapping("/flows/{id}/effective")
     public Result<List<ContextResolver.NodeEffective>> effectiveAll(
             @PathVariable String id,
-            @RequestParam(required = false) String product) {
+            @RequestParam(required = false) String product,
+            @RequestParam(required = false) String expand) {
+        if ("subflow".equals(expand)) {
+            return Result.ok(service.effectiveAllExpanded(id, product));
+        }
         return Result.ok(service.effectiveAll(id, product));
     }
 

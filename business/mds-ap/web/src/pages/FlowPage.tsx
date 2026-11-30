@@ -100,6 +100,8 @@ function genId(prefix: string): string {
 interface StepNodeData extends Record<string, unknown> {
   stepCode: string;
   stepName?: string;
+  /** 步骤逻辑名（V43；MES 集成面稳定标识，可空 = 回退 stepCode）。 */
+  logicalName?: string;
   stepType: string;
   /** 引用工序库编码（V20；可空 = 手工步骤。引用即带出标准值，本节点内可覆盖）。 */
   operationCode?: string;
@@ -180,7 +182,7 @@ function serializeCanvasXml(graph: Graph, qtimes: QtimeDef[]): string {
   for (const n of graph.getNodes()) {
     const d = n.getData() as StepNodeData;
     const pos = n.getPosition();
-    const open = `    <node id="${esc(n.id)}" stepCode="${esc(d.stepCode)}" stepName="${esc(d.stepName)}"`
+    const open = `    <node id="${esc(n.id)}" stepCode="${esc(d.stepCode)}" stepName="${esc(d.stepName)}" logicalName="${esc(d.logicalName)}"`
       + ` stepType="${esc(d.stepType)}" operationCode="${esc(d.operationCode)}" recipeRef="${esc(d.recipeRef)}" equipType="${esc(d.equipType)}"`
       + ` qtimeMin="${esc(d.qtimeMin)}" qtimeMax="${esc(d.qtimeMax)}" reworkLimit="${esc(d.reworkLimit)}"`
       + ` flowRef="${esc(d.flowRef)}" batchMode="${esc(d.batchMode)}" batchSize="${esc(d.batchSize)}"`
@@ -251,6 +253,7 @@ function parseCanvasXml(xml: string): { nodes: ParsedNode[]; edges: ParsedEdge[]
       data: {
         stepCode: get('stepCode') ?? '',
         stepName: get('stepName'),
+        logicalName: get('logicalName'),
         stepType: get('stepType') ?? 'PROCESS',
         operationCode: get('operationCode'),
         recipeRef: get('recipeRef'),
@@ -1471,6 +1474,7 @@ function NodeFormModal({
   const [form, setForm] = useState({
     stepCode: d.stepCode,
     stepName: d.stepName ?? '',
+    logicalName: d.logicalName ?? '',
     stepType: d.stepType,
     operationCode: d.operationCode ?? '',
     recipeRef: d.recipeRef ?? '',
@@ -1557,6 +1561,7 @@ function NodeFormModal({
     () => [
       { kind: 'text' as const, key: 'stepCode' as const, labelKey: 'mds.flow.field.stepCode', required: true, mono: true, disabled: structural },
       { kind: 'text' as const, key: 'stepName' as const, labelKey: 'mds.flow.field.stepName' },
+      { kind: 'text' as const, key: 'logicalName' as const, labelKey: 'mds.flow.field.logicalName', hintKey: 'mds.flow.field.logicalNameHint', mono: true, hidden: structural },
       {
         kind: 'select' as const,
         key: 'stepType' as const,
@@ -1645,8 +1650,7 @@ function NodeFormModal({
   };
 
   // 可加工设备预览（V21）：按能力码反查挂该能力的设备（AMAT 口径——能力匹配找设备）
-  const [capableEqps, setCapableEqps] = useState<string[] | null>(null);
-  useEffect(() => {
+  const [capableEqps, setCapableEqps] = useState<string[] | null>(null);  useEffect(() => {
     if (structural || isDecision || isSubflow || !form.capabilityCode) {
       setCapableEqps(null);
       return;
@@ -1665,6 +1669,23 @@ function NodeFormModal({
       alive = false;
     };
   }, [form.capabilityCode, structural, isDecision, isSubflow]);
+
+  // SUBFLOW 展开预览（V43 拍板④）：调 effective?expand=subflow 过滤本壳子树，只读列表。
+  // path 前缀 = 本壳 stepCode（ancestors 链）；未保存的 flowRef 引用后端返回壳不展开 → 空列表。
+  const [subPreview, setSubPreview] = useState<string[] | null>(null);
+  const loadSubPreview = () => {
+    setSubPreview(null);
+    void api
+      .getEffective(excludeFlowId ?? '', undefined, undefined, 'subflow')
+      .then((nodes) => {
+        setSubPreview(
+          nodes
+            .filter((n) => n.path === d.stepCode || (n.path ?? '').startsWith(d.stepCode + '/'))
+            .map((n) => `${'· '.repeat(Math.max(n.layer - 1, 1))}${n.stepCode} ${n.stepName ?? ''}${n.logicalName ? ` (${n.logicalName})` : ''}`),
+        );
+      })
+      .catch(() => setSubPreview([]));
+  };
 
   function submit() {
     const code = form.stepCode.trim();
@@ -1713,6 +1734,7 @@ function NodeFormModal({
     onDone({
       stepCode: code,
       stepName: form.stepName.trim() || undefined,
+      logicalName: form.logicalName.trim() || undefined,
       stepType: structural ? d.stepType : form.stepType,
       operationCode: structural || isDecision || isSubflow ? undefined : form.operationCode || undefined,
       recipeRef: form.recipeRef.trim() || undefined,
@@ -1787,6 +1809,18 @@ function NodeFormModal({
             codes: capableEqps.slice(0, 6).join(', ') || '—',
           })}
         </p>
+      )}
+      {isSubflow && excludeFlowId && (
+        <div style={{ marginTop: 8 }}>
+          <CimButton size="small" onClick={loadSubPreview}>{t('mds.flow.subflow.preview')}</CimButton>
+          {subPreview !== null && (
+            <div className="dim" style={{ maxHeight: 180, overflowY: 'auto', fontSize: 12, lineHeight: 1.7, marginTop: 6 }}>
+              {subPreview.length
+                ? subPreview.map((line, i) => <div key={i} style={{ whiteSpace: 'pre-wrap' }}>{line}</div>)
+                : t('mds.flow.subflow.previewEmpty')}
+            </div>
+          )}
+        </div>
       )}
       {isDecision && (
         <>

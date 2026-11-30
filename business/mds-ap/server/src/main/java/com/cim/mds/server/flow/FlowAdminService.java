@@ -118,6 +118,7 @@ public class FlowAdminService {
      *  capabilityCode/edcPlanCode = 能力需求/EDC Plan 覆写（V21，可空 = 继承工序默认）；
      *  reticleRef/contamLevel/contamForb（V22 ICM 覆盖列，NULL=继承）。 */
     public record StepView(String id, String nodeId, String stepCode, String stepName,
+                           String logicalName,
                            String stepType, String operationCode, Integer stepNo, String recipeRef, String equipType,
                            Integer qtimeMin, Integer qtimeMax, Integer reworkLimit,
                            String flowRef, String batchMode, Integer batchSize,
@@ -413,6 +414,60 @@ public class FlowAdminService {
         return resolveEffective(flowId, steps, productCode);
     }
 
+    /** SUBFLOW 展开深度封顶（产线实际 ≤3；封顶防配置事故，超深壳不再展开）。 */
+    private static final int MAX_SUBFLOW_DEPTH = 5;
+
+    /**
+     * 批量生效值·SUBFLOW 运行时展开（V43 设计评审）：SUBFLOW 壳保留在原位，其引用流程的
+     * 生效节点递归展开跟在壳后，带 layer/parentStepCode/path 层级上下文。
+     * 口径：目标须存在且 ACTIVE（与发布守门同口径；未就绪壳保留不展开——视图端点不容错中断，
+     * ACTIVE 保障由发布守门兜底）；运行时 DFS 链防环（发布守门已挡，此处兜底 fail-closed）；
+     * 产品轴只作用于主层（跨层细化注入是后续增强，见设计文档 3.2「明确不做」）。
+     */
+    @Transactional(readOnly = true)
+    public List<ContextResolver.NodeEffective> effectiveAllExpanded(String flowId, String productCode) {
+        CimFlow root = requireFlow(flowId);
+        List<ContextResolver.NodeEffective> base = effectiveAll(flowId, productCode);
+        List<ContextResolver.NodeEffective> out = new ArrayList<>();
+        expandLayer(base, 1, new ArrayList<>(), new ArrayDeque<>(List.of(root.getFlowCode())),
+                out, productCode);
+        return out;
+    }
+
+    /** 单层展开（private 递归；ancestors = 外层壳 stepCode 链 → path 字段）。 */
+    private void expandLayer(List<ContextResolver.NodeEffective> nodes, int layer,
+                             List<String> ancestors, Deque<String> chain,
+                             List<ContextResolver.NodeEffective> out, String productCode) {
+        String path = ancestors.isEmpty() ? null : String.join("/", ancestors);
+        for (ContextResolver.NodeEffective n : nodes) {
+            out.add(ContextResolver.withLayer(n, layer, ancestors.isEmpty() ? null
+                    : ancestors.get(ancestors.size() - 1), path));
+            if (!CimFlowStep.TYPE_SUBFLOW.equals(n.stepType())
+                    || n.flowRef() == null || n.flowRef().isBlank()) {
+                continue;
+            }
+            if (layer >= MAX_SUBFLOW_DEPTH) {
+                continue; // 深度封顶：壳保留、不再展开（防配置事故；无异常中断视图）
+            }
+            CimFlow ref = flowRepository.findByFlowCodeAndDeletedFalse(n.flowRef()).orElse(null);
+            if (ref == null || !CimFlow.STATUS_ACTIVE.equals(ref.getStatus())) {
+                continue; // 未就绪：壳保留不展开（发布守门保证 ACTIVE 后自然展开）
+            }
+            if (chain.contains(ref.getFlowCode())) {
+                throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.flow.subflowCycleRuntime",
+                        String.join(" -> ", chain) + " -> " + ref.getFlowCode());
+            }
+            List<CimFlowStep> refSteps = stepRepository
+                    .findByFlowIdAndDeletedFalseOrderByStepNoAsc(ref.getId());
+            List<ContextResolver.NodeEffective> refEff = resolveEffective(ref.getId(), refSteps, null);
+            chain.push(ref.getFlowCode());
+            List<String> nextAncestors = new ArrayList<>(ancestors);
+            nextAncestors.add(n.stepCode());
+            expandLayer(refEff, layer + 1, nextAncestors, chain, out, productCode);
+            chain.pop();
+        }
+    }
+
     /** 组装 ResolveCtx 并解析（校验/flags/effective 共用；纯解析部分在 ContextResolver）。 */
     private List<ContextResolver.NodeEffective> resolveEffective(String flowId, List<CimFlowStep> steps) {
         return resolveEffective(flowId, steps, null);
@@ -501,6 +556,7 @@ public class FlowAdminService {
         // ---- 节点校验：类型白名单 / id 与 stepCode 唯一 / 引用真实 / qtime / SUBFLOW / 批处理 / bin
         Set<String> nodeIds = new HashSet<>();
         Set<String> stepCodes = new HashSet<>();
+        Set<String> logicalNames = new HashSet<>();
         for (int i = 0; i < nodes.size(); i++) {
             CanvasNode n = nodes.get(i);
             if (!VALID_STEP_TYPES.contains(n.stepType())) {
@@ -512,6 +568,13 @@ public class FlowAdminService {
             }
             if (!stepCodes.add(n.stepCode())) {
                 throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.flow.stepCodeDuplicate", n.stepCode());
+            }
+            // 逻辑名 flow 内唯一（V43；空 = 未配置，不参与判重）；DB UK 兜底
+            String logical = n.logicalName() == null || n.logicalName().isBlank()
+                    ? null : n.logicalName().trim();
+            if (logical != null && !logicalNames.add(logical)) {
+                throw BizException.of(BizCode.DATA_DUPLICATE,
+                        "mds.biz.flow.logicalNameDuplicate", n.stepCode(), logical);
             }
             // 工序引用守门（V20）：仅业务工序三类可引用；须存在且 ACTIVE；
             // 带出标准值由前端在「选工序」时回填（后端只存引用，不静默合并覆盖值）
@@ -739,6 +802,8 @@ public class FlowAdminService {
             entity.setNodeId(n.id());
             entity.setStepCode(n.stepCode());
             entity.setStepName(n.stepName());
+            entity.setLogicalName(n.logicalName() == null || n.logicalName().isBlank()
+                    ? null : n.logicalName().trim());
             entity.setStepType(n.stepType());
             entity.setStepNo(i + 1); // XML 原顺序（1..n）
             entity.setOperationCode(n.operationCode() == null || n.operationCode().isBlank()
@@ -1081,6 +1146,7 @@ public class FlowAdminService {
             clone.setNodeId(s.getNodeId());
             clone.setStepCode(s.getStepCode());
             clone.setStepName(s.getStepName());
+            clone.setLogicalName(s.getLogicalName());
             clone.setStepType(s.getStepType());
             clone.setStepNo(s.getStepNo());
             clone.setOperationCode(s.getOperationCode());
@@ -1585,6 +1651,7 @@ public class FlowAdminService {
 
     private static StepView toStepView(CimFlowStep s) {
         return new StepView(s.getId(), s.getNodeId(), s.getStepCode(), s.getStepName(),
+                s.getLogicalName(),
                 s.getStepType(), s.getOperationCode(), s.getStepNo(), s.getRecipeRef(), s.getEquipType(),
                 s.getQtimeMin(), s.getQtimeMax(), s.getReworkLimit(),
                 s.getFlowRef(), s.getBatchMode(), s.getBatchSize(),

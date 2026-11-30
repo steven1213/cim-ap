@@ -1411,6 +1411,10 @@ export interface NodeEffective {
   stepCode: string;
   stepName: string | null;
   stepType: string;
+  /** 步骤逻辑名（V43；可空 = 回退 stepCode）。 */
+  logicalName: string | null;
+  /** SUBFLOW 引用目标流程编码（V43）。 */
+  flowRef: string | null;
   operationCode: string | null;
   opStatus: string | null;
   opRefStale: boolean;
@@ -1434,6 +1438,10 @@ export interface NodeEffective {
   poolSource: string;
   pool: EquipAssign[];
   attrs: Record<string, AttrEffective>;
+  /** SUBFLOW 展开层级上下文（V43；主层 1/null/null）。 */
+  layer: number;
+  parentStepCode: string | null;
+  path: string | null;
 }
 
 /** 工序引用刷新 diff。 */
@@ -1572,10 +1580,15 @@ export function unbindProductFlow(id: string): Promise<void> {
 
 // ---- ICM 解析 / 校验 / 生命周期增强 ----
 
-export function getEffective(flowId: string, product?: string, signal?: AbortSignal): Promise<NodeEffective[]> {
+export function getEffective(
+  flowId: string,
+  product?: string,
+  signal?: AbortSignal,
+  expand?: 'subflow',
+): Promise<NodeEffective[]> {
   return http.get<NodeEffective[]>(
     `${BASE}/flows/${encodeURIComponent(flowId)}/effective`,
-    product ? { product } : {},
+    { product, expand },
     { signal },
   );
 }

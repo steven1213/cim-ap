@@ -1222,6 +1222,8 @@ export interface FlowStepView {
   nodeId: string;
   stepCode: string;
   stepName?: string | null;
+  /** 步骤逻辑名（V43；MES 集成面稳定标识，可空 = 回退 stepCode）。 */
+  logicalName?: string | null;
   stepType: string;
   stepNo: number;
   /** 引用工序编码（START/END/DECISION 为空）。 */
