@@ -1,4 +1,4 @@
-package com.cim.mds.server.site;
+package com.cim.mds.server.editlock;
 
 import com.cim.auth.principal.CimUserPrincipal;
 
@@ -14,6 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Set;
+import com.cim.mds.server.editlock.EditLockProperties;
 
 /**
  * 位置主数据编辑锁的原子抢锁 / 释放（location-design.md §8.1）。

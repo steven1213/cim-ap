@@ -7,8 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -17,6 +15,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 视图模型管理（V39）——UI 渲染契约 CRUD + 列元数据硬校验。

@@ -1,6 +1,5 @@
 package com.cim.mds.server.equipment;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,6 +10,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 机台（Equipment）——设备域的实例主数据（一张表，按机型大类 kind 分页视图）。

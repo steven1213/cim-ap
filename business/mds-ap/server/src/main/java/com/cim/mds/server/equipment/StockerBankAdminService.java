@@ -3,8 +3,6 @@ package com.cim.mds.server.equipment;
 import java.util.List;
 
 import com.cim.mds.server.namingrule.NamingRuleAdminService;
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -12,6 +10,9 @@ import com.cim.system.dict.SysDictService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * Stocker 存储区（Bank）管理——E88 zone 口径的主数据 CRUD。
@@ -50,7 +51,7 @@ public class StockerBankAdminService {
 
     @Transactional(readOnly = true)
     public List<StockerBankView> list(String equipmentId, String keyword) {
-        return bankRepository.search(blankToNull(equipmentId), blankToNull(keyword)).stream()
+        return bankRepository.search(Guards.blankToNull(equipmentId), Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -59,7 +60,7 @@ public class StockerBankAdminService {
 
     @Transactional
     public StockerBankView create(StockerBankReq req) {
-        requireText(req.bankName(), "bankName");
+        Guards.requireText(req.bankName(), "bankName");
         CimEquipment equipment = requireEquipment(req.equipmentId());
         requireDictItem(req.bankType());
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_STOCKER_BANK, req.bankCode(),
@@ -78,7 +79,7 @@ public class StockerBankAdminService {
     @Transactional
     public StockerBankView update(String id, StockerBankReq req) {
         CimStockerBank entity = requireBank(id);
-        requireText(req.bankName(), "bankName");
+        Guards.requireText(req.bankName(), "bankName");
         requireDictItem(req.bankType());
         assertNotLockedByOther(entity);
         // bankCode 是设备内主标识（转运规则按 id 引用，但编码语义上建后不可改，与全库一致）
@@ -165,13 +166,5 @@ public class StockerBankAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

@@ -1,7 +1,6 @@
 package com.cim.mds.server.flow;
 
 import com.cim.core.port.IdGenerator;
-import com.cim.mds.server.site.EditLockSupport;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,6 +10,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.cim.mds.server.editlock.EditLockSupport;
 
 /**
  * 流程域事件历史服务（V24，P3-2 拍板项 D）——动作级事件统一写入口 + 读端点数据源。

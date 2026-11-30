@@ -7,8 +7,6 @@ import java.util.Set;
 
 import com.cim.mds.server.flow.CimParamDef;
 import com.cim.mds.server.flow.CimParamDefRepository;
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
@@ -16,6 +14,9 @@ import com.cim.spring.support.web.BizException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * EDC 基础主数据服务（V28）：参数集（+成员打包）、报告模板（SVID→参数显式化）
@@ -69,7 +70,7 @@ public class EdcAdminService {
 
     @Transactional
     public CimEdcParamSet createSet(SetReq req) {
-        String code = requireText(req.setCode(), "setCode");
+        String code = Guards.requireTrimmed(req.setCode(), "setCode");
         if (setRepository.existsBySetCodeAndDeletedFalse(code)) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.edc.setDuplicate", code);
         }
@@ -111,7 +112,7 @@ public class EdcAdminService {
         int autoSort = 0;
         List<CimEdcParamSetItem> fresh = new ArrayList<>();
         for (SetItemReq r : items == null ? List.<SetItemReq>of() : items) {
-            String key = requireText(r.attrKey(), "attrKey");
+            String key = Guards.requireTrimmed(r.attrKey(), "attrKey");
             requireParam(key);
             if (!seen.add(key)) {
                 throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mds.biz.edc.attrDuplicate", key);
@@ -138,8 +139,8 @@ public class EdcAdminService {
     }
 
     private void applySetFields(CimEdcParamSet entity, SetReq req) {
-        entity.setSetName(requireText(req.setName(), "setName"));
-        entity.setOpCode(blankToNull(req.opCode()));
+        entity.setSetName(Guards.requireTrimmed(req.setName(), "setName"));
+        entity.setOpCode(Guards.trimToNull(req.opCode()));
         entity.setEnabled(req.enabled() == null || req.enabled());
         entity.setDescription(req.description());
     }
@@ -181,7 +182,7 @@ public class EdcAdminService {
 
     @Transactional
     public CimEdcReportTpl createTpl(TplReq req) {
-        String code = requireText(req.tplCode(), "tplCode");
+        String code = Guards.requireTrimmed(req.tplCode(), "tplCode");
         if (tplRepository.existsByTplCodeAndDeletedFalse(code)) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.edc.tplDuplicate", code);
         }
@@ -227,7 +228,7 @@ public class EdcAdminService {
             if (r.svid() == null || r.svid() <= 0) {
                 throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.edc.svidInvalid", r.svid());
             }
-            String key = requireText(r.attrKey(), "attrKey");
+            String key = Guards.requireTrimmed(r.attrKey(), "attrKey");
             requireParam(key);
             if (!seenSvid.add(r.svid())) {
                 throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mds.biz.edc.svidDuplicate", r.svid());
@@ -252,7 +253,7 @@ public class EdcAdminService {
     }
 
     private void applyTplFields(CimEdcReportTpl entity, TplReq req) {
-        entity.setTplName(requireText(req.tplName(), "tplName"));
+        entity.setTplName(Guards.requireTrimmed(req.tplName(), "tplName"));
         entity.setEnabled(req.enabled() == null || req.enabled());
         entity.setDescription(req.description());
     }
@@ -293,12 +294,12 @@ public class EdcAdminService {
 
     @Transactional
     public CimEdcEquipMap createMap(MapReq req) {
-        String equipmentCode = requireText(req.equipmentCode(), "equipmentCode");
+        String equipmentCode = Guards.requireTrimmed(req.equipmentCode(), "equipmentCode");
         requireEquipment(equipmentCode);
         if (req.ceid() == null) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", "ceid");
         }
-        CimEdcReportTpl tpl = requireTpl(requireText(req.tplId(), "tplId"));
+        CimEdcReportTpl tpl = requireTpl(Guards.requireTrimmed(req.tplId(), "tplId"));
         if (!Boolean.TRUE.equals(tpl.getEnabled())) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.edc.tplDisabled", tpl.getTplCode());
         }
@@ -329,7 +330,7 @@ public class EdcAdminService {
         CimEdcEquipMap entity = mapRepository.findById(id)
                 .filter(m -> !Boolean.TRUE.equals(m.getDeleted()))
                 .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.edc.mapNotFound", id));
-        CimEdcReportTpl tpl = requireTpl(requireText(req.tplId(), "tplId"));
+        CimEdcReportTpl tpl = requireTpl(Guards.requireTrimmed(req.tplId(), "tplId"));
         if (!Boolean.TRUE.equals(tpl.getEnabled())) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.edc.tplDisabled", tpl.getTplCode());
         }
@@ -404,14 +405,5 @@ public class EdcAdminService {
         entity.setOccupiedAt(null);
     }
 
-    static String requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-        return value.trim();
-    }
 
-    static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 }

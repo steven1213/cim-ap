@@ -5,8 +5,6 @@ import java.util.List;
 
 import com.cim.mds.server.equipment.CimEquipment;
 import com.cim.mds.server.equipment.CimEquipmentRepository;
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -15,6 +13,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 耗材（Consumable）管理——生产辅助物料台账级主数据 CRUD（V34）。
@@ -68,8 +69,8 @@ public class ConsumableAdminService {
 
     @Transactional(readOnly = true)
     public List<ConsumableView> list(String consType, String equipmentId, String keyword) {
-        return consumableRepository.search(blankToNull(consType), blankToNull(equipmentId),
-                        blankToNull(keyword)).stream()
+        return consumableRepository.search(Guards.blankToNull(consType), Guards.blankToNull(equipmentId),
+                        Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -78,8 +79,8 @@ public class ConsumableAdminService {
 
     @Transactional
     public ConsumableView create(ConsumableReq req) {
-        requireText(req.consCode(), "consCode");
-        requireText(req.consName(), "consName");
+        Guards.requireText(req.consCode(), "consCode");
+        Guards.requireText(req.consName(), "consName");
         String code = req.consCode().trim();
         if (consumableRepository.existsByConsCodeAndDeletedFalse(code)) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.consumable.codeDuplicate", code);
@@ -100,7 +101,7 @@ public class ConsumableAdminService {
     @Transactional
     public ConsumableView update(String id, ConsumableReq req) {
         CimConsumable entity = requireConsumable(id);
-        requireText(req.consName(), "consName");
+        Guards.requireText(req.consName(), "consName");
         requireEquipment(req.homeEquipmentId());
         requireDictItem(DICT_CONSUMABLE_TYPE, req.consType());
         requireDictItem(DICT_MEASURE_UNIT, req.unit());
@@ -126,38 +127,38 @@ public class ConsumableAdminService {
 
     private void apply(CimConsumable entity, ConsumableReq req) {
         entity.setConsName(req.consName().trim());
-        entity.setSpecModel(trimToNull(req.specModel()));
-        entity.setConsType(trimToNull(req.consType()));
-        entity.setUnit(trimToNull(req.unit()));
-        entity.setLifeType(trimToNull(req.lifeType()));
+        entity.setSpecModel(Guards.trimToNull(req.specModel()));
+        entity.setConsType(Guards.trimToNull(req.consType()));
+        entity.setUnit(Guards.trimToNull(req.unit()));
+        entity.setLifeType(Guards.trimToNull(req.lifeType()));
         entity.setLifeLimit(req.lifeLimit());
         entity.setLifeUsed(req.lifeUsed() == null ? BigDecimal.ZERO : req.lifeUsed());
         entity.setWarnPercent(req.warnPercent());
         entity.setStockQty(req.stockQty() == null ? BigDecimal.ZERO : req.stockQty());
         entity.setMinQty(req.minQty());
-        entity.setVendor(trimToNull(req.vendor()));
-        entity.setPartNo(trimToNull(req.partNo()));
+        entity.setVendor(Guards.trimToNull(req.vendor()));
+        entity.setPartNo(Guards.trimToNull(req.partNo()));
         entity.setExpiryDate(req.expiryDate() == null || req.expiryDate().isBlank()
                 ? null : java.time.LocalDate.parse(req.expiryDate()));
-        entity.setHomeEquipmentId(trimToNull(req.homeEquipmentId()));
+        entity.setHomeEquipmentId(Guards.trimToNull(req.homeEquipmentId()));
         entity.setEnabled(req.enabled() == null || req.enabled());
-        entity.setMaterialKind(trimToNull(req.materialKind()) == null
-                ? CimConsumable.KIND_CONSUMABLE : trimToNull(req.materialKind()));
-        entity.setLifecycle(trimToNull(req.lifecycle()) == null
-                ? CimConsumable.LC_ACTIVE : trimToNull(req.lifecycle()));
+        entity.setMaterialKind(Guards.trimToNull(req.materialKind()) == null
+                ? CimConsumable.KIND_CONSUMABLE : Guards.trimToNull(req.materialKind()));
+        entity.setLifecycle(Guards.trimToNull(req.lifecycle()) == null
+                ? CimConsumable.LC_ACTIVE : Guards.trimToNull(req.lifecycle()));
         entity.setShelfLifeDays(req.shelfLifeDays());
         entity.setLduHours(req.lduHours());
-        entity.setStorageTemp(trimToNull(req.storageTemp()));
+        entity.setStorageTemp(Guards.trimToNull(req.storageTemp()));
         entity.setThawTime(req.thawTime());
         entity.setTolerancePct(req.tolerancePct());
         entity.setDensityFactor(req.densityFactor());
-        entity.setSubstituteGroup(trimToNull(req.substituteGroup()));
+        entity.setSubstituteGroup(Guards.trimToNull(req.substituteGroup()));
         entity.setLotControl(Boolean.TRUE.equals(req.lotControl()));
     }
 
     /** 生命周期三态守门（固定枚举，不进字典——治理口径不随站点配置漂移）。 */
     private void checkLifecycle(String lifecycle) {
-        String v = trimToNull(lifecycle);
+        String v = Guards.trimToNull(lifecycle);
         if (v == null || CimConsumable.LC_ACTIVE.equals(v)
                 || CimConsumable.LC_END_OF_SALE.equals(v) || CimConsumable.LC_OBSOLETE.equals(v)) {
             return;
@@ -167,7 +168,7 @@ public class ConsumableAdminService {
 
     /** 物料边界守门：CONSUMABLE / DURABLE。 */
     private void checkKind(String kind) {
-        String v = trimToNull(kind);
+        String v = Guards.trimToNull(kind);
         if (v == null || CimConsumable.BOM_ELIGIBLE_KINDS.contains(v)
                 || CimConsumable.KIND_DURABLE.equals(v)) {
             return;
@@ -202,7 +203,7 @@ public class ConsumableAdminService {
     }
 
     private void requireDictItem(String dictCode, String value) {
-        String v = trimToNull(value);
+        String v = Guards.trimToNull(value);
         if (v == null) {
             return;
         }
@@ -245,17 +246,6 @@ public class ConsumableAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

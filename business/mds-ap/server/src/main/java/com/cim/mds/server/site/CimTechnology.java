@@ -8,6 +8,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 制程技术（Technology）——产品之上的技术节点分类（产品管理域）。

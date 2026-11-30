@@ -11,7 +11,6 @@ import com.cim.mds.server.flow.CimFlow;
 import com.cim.mds.server.flow.CimFlowRepository;
 import com.cim.mds.server.flow.CimOperationRepository;
 import com.cim.mds.server.site.CimProductRepository;
-import com.cim.mds.server.site.EditLockSupport;
 
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
@@ -19,6 +18,8 @@ import com.cim.spring.support.web.BizException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * EDC 方案服务（V28）——版本化生命周期 + 明细（采集项 × Measurement Spec）维护。
@@ -77,10 +78,10 @@ public class EdcPlanService {
 
     @Transactional
     public CimEdcPlan create(PlanReq req) {
-        String planCode = EdcAdminService.requireText(req.planCode(), "planCode");
-        String family = EdcAdminService.requireText(req.flowFamilyCode(), "flowFamilyCode");
+        String planCode = Guards.requireTrimmed(req.planCode(), "planCode");
+        String family = Guards.requireTrimmed(req.flowFamilyCode(), "flowFamilyCode");
         Integer flowVersion = req.flowVersionNo() == null ? 1 : req.flowVersionNo();
-        String opCode = EdcAdminService.requireText(req.opCode(), "opCode");
+        String opCode = Guards.requireTrimmed(req.opCode(), "opCode");
         if (req.productCode() != null && !req.productCode().isBlank()) {
             productRepository.findByProductCodeAndDeletedFalse(req.productCode().trim())
                     .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
@@ -103,11 +104,11 @@ public class EdcPlanService {
         entity.setPlanCode(planCode);
         entity.setVersionNo(versionNo);
         entity.setStatus(CimEdcPlan.STATUS_UNFROZEN);
-        entity.setProductCode(EdcAdminService.blankToNull(req.productCode()));
+        entity.setProductCode(Guards.trimToNull(req.productCode()));
         entity.setFlowFamilyCode(family);
         entity.setFlowVersionNo(flowVersion);
         entity.setOpCode(opCode);
-        entity.setSetCode(EdcAdminService.blankToNull(req.setCode()));
+        entity.setSetCode(Guards.trimToNull(req.setCode()));
         entity.setDescription(req.description());
         return planRepository.save(entity);
     }
@@ -127,11 +128,11 @@ public class EdcPlanService {
                     .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
                             "mds.biz.bind.productNotFound", req.productCode()));
         }
-        entity.setProductCode(EdcAdminService.blankToNull(req.productCode()));
-        entity.setFlowFamilyCode(EdcAdminService.requireText(req.flowFamilyCode(), "flowFamilyCode"));
+        entity.setProductCode(Guards.trimToNull(req.productCode()));
+        entity.setFlowFamilyCode(Guards.requireTrimmed(req.flowFamilyCode(), "flowFamilyCode"));
         entity.setFlowVersionNo(req.flowVersionNo() == null ? entity.getFlowVersionNo() : req.flowVersionNo());
-        entity.setOpCode(EdcAdminService.requireText(req.opCode(), "opCode"));
-        entity.setSetCode(EdcAdminService.blankToNull(req.setCode()));
+        entity.setOpCode(Guards.requireTrimmed(req.opCode(), "opCode"));
+        entity.setSetCode(Guards.trimToNull(req.setCode()));
         entity.setDescription(req.description());
         EdcAdminService.clearLock(entity);
         return planRepository.save(entity);
@@ -267,7 +268,7 @@ public class EdcPlanService {
         List<CimEdcPlanItem> fresh = new ArrayList<>();
         int autoSort = 0;
         for (PlanItemReq r : items == null ? List.<PlanItemReq>of() : items) {
-            String key = EdcAdminService.requireText(r.attrKey(), "attrKey");
+            String key = Guards.requireTrimmed(r.attrKey(), "attrKey");
             adminService.requireParam(key);
             if (!seen.add(key)) {
                 throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mds.biz.edc.attrDuplicate", key);

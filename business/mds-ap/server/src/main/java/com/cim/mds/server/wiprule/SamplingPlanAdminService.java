@@ -4,8 +4,6 @@ import java.util.List;
 
 import com.cim.mds.server.edc.CimEdcParamSetRepository;
 import com.cim.mds.server.inspection.CimInspectionStdRepository;
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -13,6 +11,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 抽检计划管理——检验/量测触发口径 CRUD（V41，GAP-08）。
@@ -51,7 +52,7 @@ public class SamplingPlanAdminService {
 
     @Transactional(readOnly = true)
     public List<SamplingPlanView> list(String keyword) {
-        return repository.search(blankToNull(keyword)).stream()
+        return repository.search(Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -60,8 +61,8 @@ public class SamplingPlanAdminService {
 
     @Transactional
     public SamplingPlanView create(SamplingPlanReq req) {
-        requireText(req.planCode(), "planCode");
-        requireText(req.planName(), "planName");
+        Guards.requireText(req.planCode(), "planCode");
+        Guards.requireText(req.planName(), "planName");
         String code = req.planCode().trim();
         if (repository.existsByPlanCodeAndDeletedFalse(code)) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.sampling.codeDuplicate", code);
@@ -78,7 +79,7 @@ public class SamplingPlanAdminService {
     @Transactional
     public SamplingPlanView update(String id, SamplingPlanReq req) {
         CimSamplingPlan entity = requireOne(id);
-        requireText(req.planName(), "planName");
+        Guards.requireText(req.planName(), "planName");
         validateFrequency(req);
         validatePick(req);
         requireRefs(req);
@@ -108,8 +109,8 @@ public class SamplingPlanAdminService {
         entity.setPickRule(req.pickRule() == null || req.pickRule().isBlank()
                 ? CimSamplingPlan.PICK_FIXED : req.pickRule());
         entity.setPickValue(req.pickValue());
-        entity.setInspectionStdId(trimToNull(req.inspectionStdId()));
-        entity.setEdcParamSetId(trimToNull(req.edcParamSetId()));
+        entity.setInspectionStdId(Guards.trimToNull(req.inspectionStdId()));
+        entity.setEdcParamSetId(Guards.trimToNull(req.edcParamSetId()));
         entity.setTightenOnFail(Boolean.TRUE.equals(req.tightenOnFail()));
         entity.setEnabled(req.enabled() == null || req.enabled());
     }
@@ -140,7 +141,7 @@ public class SamplingPlanAdminService {
     }
 
     private void requireRef(String id, java.util.function.Predicate<String> exists, String key) {
-        String v = trimToNull(id);
+        String v = Guards.trimToNull(id);
         if (v != null && !exists.test(v)) {
             throw BizException.of(BizCode.DATA_NOT_FOUND, key, v);
         }
@@ -175,17 +176,6 @@ public class SamplingPlanAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

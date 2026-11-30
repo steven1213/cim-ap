@@ -1,6 +1,5 @@
 package com.cim.mds.server.equipment;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,6 +9,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 机型模板（EquipmentClass）——设备域的 Class 层主数据（ISA-95 EquipmentClass 口径）。

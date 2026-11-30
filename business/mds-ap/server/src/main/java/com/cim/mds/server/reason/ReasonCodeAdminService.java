@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 原因码主数据（V16）服务——Type / Code CRUD + 树维护 + 治理守门。
@@ -77,8 +78,8 @@ public class ReasonCodeAdminService {
 
     @Transactional
     public TypeView createType(TypeReq req) {
-        String typeKey = requireText(req.typeKey(), "typeKey");
-        String typeName = requireText(req.typeName(), "typeName");
+        String typeKey = Guards.requireTrimmed(req.typeKey(), "typeKey");
+        String typeName = Guards.requireTrimmed(req.typeName(), "typeName");
         if (typeRepository.existsByTypeKeyAndDeletedFalse(typeKey)) {
             throw new BizException(BizCode.DATA_DUPLICATE, "类型键已存在: " + typeKey);
         }
@@ -86,14 +87,14 @@ public class ReasonCodeAdminService {
         type.setTypeKey(typeKey);
         type.setTypeName(typeName);
         type.setSortNo(req.sortNo() == null ? 100 : req.sortNo());
-        type.setDescription(blankToNull(req.description()));
+        type.setDescription(Guards.blankToNull(req.description()));
         return toTypeView(typeRepository.save(type));
     }
 
     @Transactional
     public TypeView updateType(String id, TypeReq req) {
         CimReasonCodeType type = requireType(id);
-        String typeName = requireText(req.typeName(), "typeName");
+        String typeName = Guards.requireTrimmed(req.typeName(), "typeName");
         // typeKey 建后不可改：码表按 type_key 字符串引用，改键=历史码语义漂移
         if (req.typeKey() != null && !req.typeKey().isBlank()
                 && !req.typeKey().trim().equals(type.getTypeKey())) {
@@ -101,7 +102,7 @@ public class ReasonCodeAdminService {
         }
         type.setTypeName(typeName);
         type.setSortNo(req.sortNo() == null ? type.getSortNo() : req.sortNo());
-        type.setDescription(blankToNull(req.description()));
+        type.setDescription(Guards.blankToNull(req.description()));
         return toTypeView(typeRepository.save(type));
     }
 
@@ -146,7 +147,7 @@ public class ReasonCodeAdminService {
 
     @Transactional
     public ReasonView createCode(ReasonCreateReq req) {
-        String typeKey = requireText(req.typeKey(), "typeKey");
+        String typeKey = Guards.requireTrimmed(req.typeKey(), "typeKey");
         CimReasonCodeType type = typeRepository.findByTypeKeyAndDeletedFalse(typeKey)
                 .orElseThrow(() -> new BizException(BizCode.DATA_NOT_FOUND, "原因码类型不存在: " + typeKey));
         // 命名规则 REASON_CODE 守门（无规则/停用 = 手填直通）；ctx.type 供 ENUM/SEQ 段用
@@ -158,10 +159,10 @@ public class ReasonCodeAdminService {
         CimReasonCode reason = new CimReasonCode();
         reason.setReasonCode(code);
         reason.setTypeKey(type.getTypeKey());
-        reason.setShortName(blankToNull(req.shortName()));
+        reason.setShortName(Guards.blankToNull(req.shortName()));
         reason.setOwningDept(directoryClient.requireDeptCode(req.owningDept()));
         reason.setSortNo(req.sortNo() == null ? 100 : req.sortNo());
-        reason.setDescription(blankToNull(req.description()));
+        reason.setDescription(Guards.blankToNull(req.description()));
         reason.setEnabled(req.enabled() == null ? Boolean.TRUE : req.enabled());
         attachParent(reason, req.parentId(), null);
         // 命名规则可能自动生成编码，路径/层级在 code 定稿后统一计算
@@ -173,12 +174,12 @@ public class ReasonCodeAdminService {
     @Transactional
     public ReasonView updateCode(String id, ReasonUpdateReq req) {
         CimReasonCode reason = requireCode(id);
-        reason.setShortName(blankToNull(req.shortName()));
+        reason.setShortName(Guards.blankToNull(req.shortName()));
         reason.setOwningDept(directoryClient.requireDeptCode(req.owningDept()));
         reason.setSortNo(req.sortNo() == null ? reason.getSortNo() : req.sortNo());
-        reason.setDescription(blankToNull(req.description()));
+        reason.setDescription(Guards.blankToNull(req.description()));
         reason.setEnabled(req.enabled() == null ? reason.getEnabled() : req.enabled());
-        String newParentId = blankToNull(req.parentId());
+        String newParentId = Guards.blankToNull(req.parentId());
         boolean parentChanged = !java.util.Objects.equals(newParentId, reason.getParentId());
         if (parentChanged) {
             String oldPath = reason.getNodePath();
@@ -287,14 +288,5 @@ public class ReasonCodeAdminService {
                 .orElseThrow(() -> new BizException(BizCode.DATA_NOT_FOUND, "原因码不存在: " + id));
     }
 
-    private static String requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-        return value.trim();
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 }

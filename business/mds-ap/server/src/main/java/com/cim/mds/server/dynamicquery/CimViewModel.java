@@ -1,11 +1,11 @@
 package com.cim.mds.server.dynamicquery;
 
-import com.cim.mds.server.site.EditLockDefData;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 视图模型（V39）——「UI 渲染契约」：按 query_code 引用查询定义，

@@ -1,6 +1,5 @@
 package com.cim.mds.server.edc;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,6 +7,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * EDC 报告模板（V28）——SECS/GEM 报告结构的显式主数据：一个模板 = 一组

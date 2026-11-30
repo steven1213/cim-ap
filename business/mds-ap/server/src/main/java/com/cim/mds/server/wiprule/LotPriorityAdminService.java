@@ -3,8 +3,6 @@ package com.cim.mds.server.wiprule;
 import java.math.BigDecimal;
 import java.util.List;
 
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -12,6 +10,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 派工优先级等级管理——开批等级字典 + 自动升级规则 CRUD（V40，GAP-01）。
@@ -43,7 +44,7 @@ public class LotPriorityAdminService {
 
     @Transactional(readOnly = true)
     public List<LotPriorityView> list(String keyword) {
-        return repository.search(null, blankToNull(keyword)).stream()
+        return repository.search(null, Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -52,8 +53,8 @@ public class LotPriorityAdminService {
 
     @Transactional
     public LotPriorityView create(LotPriorityReq req) {
-        requireText(req.priorityCode(), "priorityCode");
-        requireText(req.priorityName(), "priorityName");
+        Guards.requireText(req.priorityCode(), "priorityCode");
+        Guards.requireText(req.priorityName(), "priorityName");
         requireScore(req.score());
         String code = req.priorityCode().trim();
         if (repository.existsByPriorityCodeAndDeletedFalse(code)) {
@@ -72,7 +73,7 @@ public class LotPriorityAdminService {
     @Transactional
     public LotPriorityView update(String id, LotPriorityReq req) {
         CimLotPriority entity = requireOne(id);
-        requireText(req.priorityName(), "priorityName");
+        Guards.requireText(req.priorityName(), "priorityName");
         requireScore(req.score());
         validateEscalate(entity.getPriorityCode(), req);
         assertNotLockedByOther(entity);
@@ -99,7 +100,7 @@ public class LotPriorityAdminService {
         entity.setScore(req.score());
         entity.setDefaultFlag(Boolean.TRUE.equals(req.defaultFlag()));
         entity.setEscalateAfterHours(req.escalateAfterHours());
-        entity.setEscalateToCode(trimToNull(req.escalateToCode()));
+        entity.setEscalateToCode(Guards.trimToNull(req.escalateToCode()));
         entity.setEnabled(req.enabled() == null || req.enabled());
     }
 
@@ -113,7 +114,7 @@ public class LotPriorityAdminService {
     private void validateEscalate(String selfCode, LotPriorityReq req) {
         boolean hasHours = req.escalateAfterHours() != null
                 && req.escalateAfterHours().compareTo(BigDecimal.ZERO) > 0;
-        String to = trimToNull(req.escalateToCode());
+        String to = Guards.trimToNull(req.escalateToCode());
         if (!hasHours && to == null) {
             return;
         }
@@ -171,17 +172,6 @@ public class LotPriorityAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

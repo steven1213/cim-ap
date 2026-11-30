@@ -1,6 +1,5 @@
 package com.cim.mds.server.edc;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,6 +7,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * EDC 参数集（V28）——按工序/工艺类型把参数模板打包归类（行业 DCP Template 口径：

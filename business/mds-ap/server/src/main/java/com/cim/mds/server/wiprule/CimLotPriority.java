@@ -1,6 +1,5 @@
 package com.cim.mds.server.wiprule;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,6 +9,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 派工优先级等级（Lot Priority）——开批等级与派工排序口径源（V40，GAP-01）。

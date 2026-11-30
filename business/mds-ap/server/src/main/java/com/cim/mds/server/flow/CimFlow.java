@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockSupport;
 
 /**
  * 制造流程（Flow）——有向图模型主档（SiView：Technology → Product → Route 口径的 Route 落点）。

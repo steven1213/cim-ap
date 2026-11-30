@@ -1,4 +1,4 @@
-package com.cim.mds.server.site;
+package com.cim.mds.server.editlock;
 
 import lombok.Getter;
 import lombok.Setter;

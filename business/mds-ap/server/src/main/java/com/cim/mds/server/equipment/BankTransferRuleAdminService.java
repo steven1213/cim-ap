@@ -8,6 +8,7 @@ import com.cim.spring.support.web.BizException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.support.Guards;
 
 /**
  * Bank 间转运规则管理——「允许从哪个 Bank 搬到哪个 Bank」的 allowlist 路由表。
@@ -37,7 +38,7 @@ public class BankTransferRuleAdminService {
 
     @Transactional(readOnly = true)
     public List<BankTransferRuleView> list(String bankId) {
-        List<CimBankTransferRule> rules = blankToNull(bankId) == null
+        List<CimBankTransferRule> rules = Guards.blankToNull(bankId) == null
                 ? ruleRepository.searchAll()
                 : ruleRepository.findByBank(bankId);
         return rules.stream().map(BankTransferRuleAdminService::toView).toList();
@@ -47,8 +48,8 @@ public class BankTransferRuleAdminService {
 
     @Transactional
     public BankTransferRuleView create(BankTransferRuleReq req) {
-        requireText(req.fromBankId(), "fromBankId");
-        requireText(req.toBankId(), "toBankId");
+        Guards.requireText(req.fromBankId(), "fromBankId");
+        Guards.requireText(req.toBankId(), "toBankId");
         String from = req.fromBankId().trim();
         String to = req.toBankId().trim();
         requireBank(from);
@@ -103,13 +104,5 @@ public class BankTransferRuleAdminService {
                 r.getPriority(), r.getEnabled());
     }
 
-    private static void requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

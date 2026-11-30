@@ -1,6 +1,5 @@
 package com.cim.mds.server.reticle;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,6 +9,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 光罩（Reticle/Photo Mask）——光刻关键耗材级主数据（V32）。

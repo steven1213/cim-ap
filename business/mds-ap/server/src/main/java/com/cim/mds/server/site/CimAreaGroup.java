@@ -8,6 +8,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 区域组（AreaGroup）—— Area 的统计口径分类（location-design.md §9.1）。

@@ -2,8 +2,6 @@ package com.cim.mds.server.wafemap;
 
 import java.util.List;
 
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -12,6 +10,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * Wafer Map 模板管理——E142/E85 最小集 CRUD（V44 收官轮）。
@@ -51,7 +52,7 @@ public class WaferMapAdminService {
 
     @Transactional(readOnly = true)
     public List<WaferMapView> list(String waferSize, String keyword) {
-        return repository.search(blankToNull(waferSize), blankToNull(keyword)).stream()
+        return repository.search(Guards.blankToNull(waferSize), Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -60,8 +61,8 @@ public class WaferMapAdminService {
 
     @Transactional
     public WaferMapView create(WaferMapReq req) {
-        requireText(req.templateCode(), "templateCode");
-        requireText(req.templateName(), "templateName");
+        Guards.requireText(req.templateCode(), "templateCode");
+        Guards.requireText(req.templateName(), "templateName");
         String code = req.templateCode().trim();
         if (repository.existsByTemplateCodeAndDeletedFalse(code)) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.waferMap.codeDuplicate", code);
@@ -77,7 +78,7 @@ public class WaferMapAdminService {
     @Transactional
     public WaferMapView update(String id, WaferMapReq req) {
         CimWaferMapTemplate entity = requireOne(id);
-        requireText(req.templateName(), "templateName");
+        Guards.requireText(req.templateName(), "templateName");
         validateGrid(req.gridRows(), req.gridCols());
         validateDieSize(req.dieWidthUm(), req.dieHeightUm());
         assertNotLockedByOther(entity);
@@ -130,7 +131,7 @@ public class WaferMapAdminService {
 
     /** 固定枚举守门：非空值必须在枚举内（空入空出）。 */
     private String requireEnum(String value, List<String> allowed, String messageKey) {
-        String v = trimToNull(value);
+        String v = Guards.trimToNull(value);
         if (v == null) {
             return null;
         }
@@ -142,7 +143,7 @@ public class WaferMapAdminService {
 
     /** 字典值守门：非空值必须是该字典的启用 itemKey；返回归一化值（空入空出）。 */
     private String requireDictItem(String dictCode, String value) {
-        String v = trimToNull(value);
+        String v = Guards.trimToNull(value);
         if (v == null) {
             return null;
         }
@@ -185,17 +186,6 @@ public class WaferMapAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

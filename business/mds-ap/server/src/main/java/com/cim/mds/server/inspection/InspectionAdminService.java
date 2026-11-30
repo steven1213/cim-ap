@@ -5,8 +5,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -15,6 +13,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 检验标准管理——「检什么/怎么检/判多严」的静态契约 CRUD（V33）。
@@ -62,7 +63,7 @@ public class InspectionAdminService {
 
     @Transactional(readOnly = true)
     public List<StdView> list(String productGroup, String keyword) {
-        return stdRepository.search(blankToNull(productGroup), blankToNull(keyword)).stream()
+        return stdRepository.search(Guards.blankToNull(productGroup), Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -79,8 +80,8 @@ public class InspectionAdminService {
 
     @Transactional
     public StdView create(StdReq req) {
-        requireText(req.stdCode(), "stdCode");
-        requireText(req.stdName(), "stdName");
+        Guards.requireText(req.stdCode(), "stdCode");
+        Guards.requireText(req.stdName(), "stdName");
         String code = req.stdCode().trim();
         if (stdRepository.existsByStdCodeAndDeletedFalse(code)) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.inspection.codeDuplicate", code);
@@ -97,7 +98,7 @@ public class InspectionAdminService {
     @Transactional
     public StdView update(String id, StdReq req) {
         CimInspectionStd entity = requireStd(id);
-        requireText(req.stdName(), "stdName");
+        Guards.requireText(req.stdName(), "stdName");
         requireDictItem(DICT_PRODUCT_GROUP, req.productGroup());
         requireDictItem(DICT_SAMPLING_TYPE, req.samplingType());
         requireDictItem(DICT_AQL_LEVEL, req.aqlLevel());
@@ -127,8 +128,8 @@ public class InspectionAdminService {
         CimInspectionStd std = requireStd(stdId);
         Set<String> codes = new HashSet<>();
         for (ItemReq item : items) {
-            requireText(item.itemCode(), "itemCode");
-            requireText(item.itemName(), "itemName");
+            Guards.requireText(item.itemCode(), "itemCode");
+            Guards.requireText(item.itemName(), "itemName");
             requireDictItem(DICT_DEFECT_LEVEL, item.defectLevel());
             if (!codes.add(item.itemCode().trim())) {
                 throw BizException.of(BizCode.DATA_DUPLICATE,
@@ -145,10 +146,10 @@ public class InspectionAdminService {
             item.setStdId(stdId);
             item.setItemCode(req.itemCode().trim());
             item.setItemName(req.itemName().trim());
-            item.setSpec(trimToNull(req.spec()));
-            item.setMethod(trimToNull(req.method()));
-            item.setInstrument(trimToNull(req.instrument()));
-            item.setDefectLevel(trimToNull(req.defectLevel()));
+            item.setSpec(Guards.trimToNull(req.spec()));
+            item.setMethod(Guards.trimToNull(req.method()));
+            item.setInstrument(Guards.trimToNull(req.instrument()));
+            item.setDefectLevel(Guards.trimToNull(req.defectLevel()));
             item.setSortNo(req.sortNo() == null ? ++sort * 10 : req.sortNo());
             saved.add(itemRepository.save(item));
         }
@@ -166,15 +167,15 @@ public class InspectionAdminService {
 
     private void apply(CimInspectionStd entity, StdReq req) {
         entity.setStdName(req.stdName().trim());
-        entity.setProductGroup(trimToNull(req.productGroup()));
-        entity.setSamplingType(trimToNull(req.samplingType()));
-        entity.setAqlLevel(trimToNull(req.aqlLevel()));
+        entity.setProductGroup(Guards.trimToNull(req.productGroup()));
+        entity.setSamplingType(Guards.trimToNull(req.samplingType()));
+        entity.setAqlLevel(Guards.trimToNull(req.aqlLevel()));
         entity.setSampleQty(req.sampleQty());
         entity.setEnabled(req.enabled() == null || req.enabled());
     }
 
     private void requireDictItem(String dictCode, String value) {
-        String v = trimToNull(value);
+        String v = Guards.trimToNull(value);
         if (v == null) {
             return;
         }
@@ -212,17 +213,6 @@ public class InspectionAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

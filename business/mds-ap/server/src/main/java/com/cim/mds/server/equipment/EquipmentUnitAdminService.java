@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Set;
 
 import com.cim.mds.server.namingrule.NamingRuleAdminService;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.mds.server.statemodel.StateModelAdminService;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
@@ -13,6 +12,8 @@ import com.cim.system.dict.SysDictService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 设备子单元（EquipmentUnit）管理——设备结构树节点 CRUD（SEMI E120 CEM 口径）。
@@ -69,7 +70,7 @@ public class EquipmentUnitAdminService {
     public EquipmentUnitView create(String equipmentId, EquipmentUnitReq req) {
         CimEquipment equipment = requireEquipment(equipmentId);
         assertParentNotLocked(equipment);
-        requireText(req.unitName(), "unitName");
+        Guards.requireText(req.unitName(), "unitName");
         requireUnitClass(req.unitClass());
         requireUnitType(req.unitType());
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_EQUIPMENT_UNIT, req.unitCode(),
@@ -92,7 +93,7 @@ public class EquipmentUnitAdminService {
         CimEquipment equipment = requireEquipment(equipmentId);
         assertParentNotLocked(equipment);
         CimEquipmentUnit entity = requireUnit(equipmentId, unitId);
-        requireText(req.unitName(), "unitName");
+        Guards.requireText(req.unitName(), "unitName");
         requireUnitClass(req.unitClass());
         requireUnitType(req.unitType());
         // unitCode 是设备内主标识（E120 Locator 语义）：建后不可改
@@ -186,11 +187,6 @@ public class EquipmentUnitAdminService {
         }
     }
 
-    private static void requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 
     private static EquipmentUnitView toView(CimEquipmentUnit u) {
         return new EquipmentUnitView(u.getId(), u.getEquipmentId(), u.getUnitCode(), u.getUnitName(),

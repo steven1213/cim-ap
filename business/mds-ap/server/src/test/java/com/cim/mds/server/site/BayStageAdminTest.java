@@ -32,6 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.cim.mds.server.editlock.EditLockSupport;
 
 /**
  * Bay / Stage 集成测试：五层建链、下游引用保护（V1 版 deleteArea 零保护的回归）、

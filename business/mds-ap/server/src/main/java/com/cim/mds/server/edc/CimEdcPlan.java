@@ -2,7 +2,6 @@ package com.cim.mds.server.edc;
 
 import java.time.LocalDateTime;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,6 +9,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * EDC 方案（V28）——面向业务执行的聚合层：把参数/参数集、采集规则与量测规格

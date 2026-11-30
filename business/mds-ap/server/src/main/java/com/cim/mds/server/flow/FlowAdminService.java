@@ -26,6 +26,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 制造流程（Flow）服务——XML 画布为源 + 解析产物表 + 图校验守门 + 生命周期。
@@ -169,7 +171,7 @@ public class FlowAdminService {
 
     @Transactional(readOnly = true)
     public List<FlowView> list(String keyword) {
-        return flowRepository.search(blankToNull(keyword)).stream()
+        return flowRepository.search(Guards.blankToNull(keyword)).stream()
                 .map(f -> toView(f, countSteps(f.getId())))
                 .toList();
     }
@@ -190,11 +192,11 @@ public class FlowAdminService {
 
     @Transactional
     public FlowView create(FlowReq req) {
-        requireText(req.flowName(), "flowName");
+        Guards.requireText(req.flowName(), "flowName");
         String techCode = requireTech(req.techCode());
         Map<String, String> ctx = techCode == null ? Map.of() : Map.of("tech", techCode);
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_FLOW,
-                blankToNull(req.flowCode()), ctx);
+                Guards.blankToNull(req.flowCode()), ctx);
         if (flowRepository.findByFlowCodeAndDeletedFalse(code).isPresent()) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.flow.flowCodeDuplicate", code);
         }
@@ -205,8 +207,8 @@ public class FlowAdminService {
         entity.setRemark(req.remark());
         entity.setDescription(req.description());
         entity.setFlowKind(requireFlowKind(req.flowKind()));
-        entity.setStageCode(blankToNull(req.stageCode()));
-        entity.setReworkOfFamily(blankToNull(req.reworkOfFamily()));
+        entity.setStageCode(Guards.blankToNull(req.stageCode()));
+        entity.setReworkOfFamily(Guards.blankToNull(req.reworkOfFamily()));
         entity.setReworkCountLimit(req.reworkCountLimit());
         entity.setReworkSpecMode(requireReworkSpecMode(req.reworkSpecMode()));
         entity.setStatus(CimFlow.STATUS_UNFROZEN);
@@ -224,14 +226,14 @@ public class FlowAdminService {
         CimFlow entity = requireFlow(id);
         requireDraft(entity);
         requireNotLockedByOther(entity);
-        requireText(req.flowName(), "flowName");
+        Guards.requireText(req.flowName(), "flowName");
         entity.setFlowName(req.flowName().trim());
         entity.setTechCode(requireTech(req.techCode()));
         entity.setRemark(req.remark());
         entity.setDescription(req.description());
         entity.setFlowKind(requireFlowKind(req.flowKind()));
-        entity.setStageCode(blankToNull(req.stageCode()));
-        entity.setReworkOfFamily(blankToNull(req.reworkOfFamily()));
+        entity.setStageCode(Guards.blankToNull(req.stageCode()));
+        entity.setReworkOfFamily(Guards.blankToNull(req.reworkOfFamily()));
         entity.setReworkCountLimit(req.reworkCountLimit());
         entity.setReworkSpecMode(requireReworkSpecMode(req.reworkSpecMode()));
         flowEventService.record(id, entity.getFlowCode(), FlowEventService.T_FLOW,
@@ -264,7 +266,7 @@ public class FlowAdminService {
     private static void requireNotLockedByOther(CimFlow flow) {
         if (Boolean.TRUE.equals(flow.getIsOccupied())
                 && flow.getOccupiedBy() != null
-                && !flow.getOccupiedBy().equals(com.cim.mds.server.site.EditLockSupport.currentUser())) {
+                && !flow.getOccupiedBy().equals(com.cim.mds.server.editlock.EditLockSupport.currentUser())) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED,
                     "mds.biz.flow.lockedByOther", flow.getOccupiedBy());
         }
@@ -276,12 +278,12 @@ public class FlowAdminService {
         CimFlow flow = requireFlow(id);
         requireDraft(flow);
         if (Boolean.TRUE.equals(flow.getIsOccupied())
-                && !flow.getOccupiedBy().equals(com.cim.mds.server.site.EditLockSupport.currentUser())) {
+                && !flow.getOccupiedBy().equals(com.cim.mds.server.editlock.EditLockSupport.currentUser())) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED,
                     "mds.biz.flow.lockedByOther", flow.getOccupiedBy());
         }
         flow.setIsOccupied(Boolean.TRUE);
-        flow.setOccupiedBy(com.cim.mds.server.site.EditLockSupport.currentUser());
+        flow.setOccupiedBy(com.cim.mds.server.editlock.EditLockSupport.currentUser());
         flow.setOccupiedAt(java.time.LocalDateTime.now());
         return toView(flowRepository.save(flow), countSteps(id));
     }
@@ -291,7 +293,7 @@ public class FlowAdminService {
     public FlowView unlock(String id) {
         CimFlow flow = requireFlow(id);
         if (Boolean.TRUE.equals(flow.getIsOccupied())
-                && !flow.getOccupiedBy().equals(com.cim.mds.server.site.EditLockSupport.currentUser())) {
+                && !flow.getOccupiedBy().equals(com.cim.mds.server.editlock.EditLockSupport.currentUser())) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED,
                     "mds.biz.flow.unlockByOther", flow.getOccupiedBy());
         }
@@ -713,7 +715,7 @@ public class FlowAdminService {
                         "mds.biz.flow.qtimeWarnInvalid", i + 1, warnBeforeMin, maxMinutes);
             }
             // V42 设备组变体：非空必须引用真实设备组
-            String toolGroupId = blankToNull(q.toolGroupId());
+            String toolGroupId = Guards.blankToNull(q.toolGroupId());
             if (toolGroupId != null && toolGroupRepository.findById(toolGroupId)
                     .filter(g -> !Boolean.TRUE.equals(g.getDeleted())).isEmpty()) {
                 throw BizException.of(BizCode.DATA_NOT_FOUND,
@@ -856,7 +858,7 @@ public class FlowAdminService {
             entity.setAction(q.action());
             entity.setAlarmCode(q.alarmCode());
             entity.setWarnBeforeMin(parseNullableInt(q.warnBeforeMin(), "warnBeforeMin", nodeCode(nodes, q.from())));
-            entity.setToolGroupId(blankToNull(q.toolGroupId()));
+            entity.setToolGroupId(Guards.blankToNull(q.toolGroupId()));
             qtimeRepository.save(entity);
         }
         // ICM（V22）：本次保存中消失的节点 → 级联删 STEP 级 assign/attr（事务内，防孤儿行）
@@ -1000,13 +1002,13 @@ public class FlowAdminService {
         flow.setValidateState(state);
         flow.setValidateMsg(FlowValidateService.summaryOf(details));
         flow.setValidateTime(java.time.LocalDateTime.now());
-        flow.setValidateUser(com.cim.mds.server.site.EditLockSupport.currentUser());
+        flow.setValidateUser(com.cim.mds.server.editlock.EditLockSupport.currentUser());
         flowRepository.save(flow);
         // P3-3：validate 出 ERROR（INVALID）→ 通知编辑锁占用者（灰度开关默认关）
         if (!CimFlow.VS_VALID.equals(state)) {
             flowNotifyService.validateFailed(flow,
                     details.stream().filter(d -> CimFlowValidateResult.SEVERITY_ERROR.equals(d.severity())).count(),
-                    com.cim.mds.server.site.EditLockSupport.currentUser());
+                    com.cim.mds.server.editlock.EditLockSupport.currentUser());
         }
         return new ValidationResult(CimFlow.VS_VALID.equals(state),
                 details.stream().map(d -> "[" + d.severity() + "/" + d.ruleCode() + "] " + d.message())
@@ -1570,7 +1572,7 @@ public class FlowAdminService {
 
     /** tech_code 引用守门（可空；填了就必须是库内制程技术）。 */
     private String requireTech(String techCode) {
-        String code = blankToNull(techCode);
+        String code = Guards.blankToNull(techCode);
         if (code != null && technologyRepository.findByTechCodeAndDeletedFalse(code).isEmpty()) {
             throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.flow.techNotFound", code);
         }
@@ -1620,7 +1622,7 @@ public class FlowAdminService {
 
     /** flow_kind 守门（可空默认 MAIN）。 */
     private String requireFlowKind(String kind) {
-        String k = blankToNull(kind) == null ? CimFlow.KIND_MAIN : blankToNull(kind);
+        String k = Guards.blankToNull(kind) == null ? CimFlow.KIND_MAIN : Guards.blankToNull(kind);
         if (!VALID_FLOW_KINDS.contains(k)) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.flow.flowKindInvalid", k);
         }
@@ -1629,7 +1631,7 @@ public class FlowAdminService {
 
     /** V42 返工规格继承口径（可空默认 INHERIT）。 */
     private String requireReworkSpecMode(String mode) {
-        String m = blankToNull(mode) == null ? CimFlow.REWORK_INHERIT : blankToNull(mode);
+        String m = Guards.blankToNull(mode) == null ? CimFlow.REWORK_INHERIT : Guards.blankToNull(mode);
         if (!CimFlow.REWORK_INHERIT.equals(m) && !CimFlow.REWORK_OVERRIDE.equals(m)) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.flow.reworkSpecModeInvalid", m);
         }
@@ -1673,13 +1675,5 @@ public class FlowAdminService {
                 e.getEdgeType(), e.getConditionExpr());
     }
 
-    private static void requireText(String v, String field) {
-        if (v == null || v.isBlank()) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String blankToNull(String v) {
-        return v == null || v.isBlank() ? null : v.trim();
-    }
 }

@@ -1,6 +1,5 @@
 package com.cim.mds.server.consumable;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -12,6 +11,7 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 消耗品规格（Consumable Spec）——带过程控制约束的物料静态档案（V34 台账 / V37 规格升级）。

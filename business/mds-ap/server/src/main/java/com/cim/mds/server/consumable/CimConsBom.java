@@ -1,6 +1,5 @@
 package com.cim.mds.server.consumable;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,6 +7,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 消耗品 BOM（Consumable BOM）——「工艺路线 × 消耗品规格」的消耗契约（V38）。

@@ -6,6 +6,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 湾（Bay）—— 层级 {@code Site → Fab → Area → Bay → Stage} 的第四层，物理作业区。

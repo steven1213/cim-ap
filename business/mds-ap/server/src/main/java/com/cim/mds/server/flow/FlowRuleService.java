@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 流程独立规则（V15）服务——CRUD + 守门 + 内置模板 + evaluate 契约。
@@ -112,7 +113,7 @@ public class FlowRuleService {
     @Transactional
     public RuleView create(String flowId, RuleReq req) {
         CimFlow flow = requireEditableFlow(flowId);
-        String ruleCode = requireText(req.ruleCode(), "ruleCode");
+        String ruleCode = Guards.requireTrimmed(req.ruleCode(), "ruleCode");
         if (ruleRepository.existsByFamilyCodeAndVersionNoAndRuleCodeAndDeletedFalse(
                 flow.getFamilyCode(), flow.getVersionNo(), ruleCode)) {
             throw new BizException(BizCode.DATA_DUPLICATE, "规则编码已存在: " + ruleCode);
@@ -127,7 +128,7 @@ public class FlowRuleService {
     public RuleView update(String id, RuleReq req) {
         CimFlowRule rule = requireRule(id);
         CimFlow flow = requireEditableFlowByFamily(rule.getFamilyCode(), rule.getVersionNo());
-        String newCode = requireText(req.ruleCode(), "ruleCode");
+        String newCode = Guards.requireTrimmed(req.ruleCode(), "ruleCode");
         if (!newCode.equals(rule.getRuleCode())
                 && ruleRepository.existsByFamilyCodeAndVersionNoAndRuleCodeAndDeletedFalse(
                         rule.getFamilyCode(), rule.getVersionNo(), newCode)) {
@@ -161,7 +162,7 @@ public class FlowRuleService {
      */
     @Transactional
     public List<RuleView> applyTemplate(TemplateReq req) {
-        String templateKey = requireText(req.templateKey(), "templateKey");
+        String templateKey = Guards.requireTrimmed(req.templateKey(), "templateKey");
         if (!VALID_TEMPLATES.contains(templateKey)) {
             throw new BizException(BizCode.PARAM_INVALID, "未知模板: " + templateKey);
         }
@@ -254,7 +255,7 @@ public class FlowRuleService {
      */
     @Transactional(readOnly = true)
     public EvaluateResult evaluate(EvaluateReq req) {
-        String joinPoint = requireText(req.joinPoint(), "joinPoint");
+        String joinPoint = Guards.requireTrimmed(req.joinPoint(), "joinPoint");
         CimFlow flow = requireFlow(req.flowId());
         Map<String, Object> vars = req.vars() == null ? Map.of() : req.vars();
 
@@ -312,39 +313,39 @@ public class FlowRuleService {
     // ---------------------------------------------------------------- 内部
 
     private void applyFields(CimFlowRule rule, CimFlow flow, RuleReq req) {
-        String joinPoint = requireText(req.joinPoint(), "joinPoint");
+        String joinPoint = Guards.requireTrimmed(req.joinPoint(), "joinPoint");
         if (!VALID_JOIN_POINTS.contains(joinPoint)) {
             throw new BizException(BizCode.PARAM_INVALID, "非法挂接点: " + joinPoint);
         }
-        String effect = requireText(req.effect(), "effect");
+        String effect = Guards.requireTrimmed(req.effect(), "effect");
         if (!VALID_EFFECTS.contains(effect)) {
             throw new BizException(BizCode.PARAM_INVALID, "非法处置: " + effect);
         }
-        String edgeType = blankToNull(req.edgeType());
+        String edgeType = Guards.blankToNull(req.edgeType());
         if (edgeType != null && !VALID_EDGE_TYPES.contains(edgeType)) {
             throw new BizException(BizCode.PARAM_INVALID, "非法边语义: " + edgeType);
         }
         if (req.priority() != null && req.priority() < MIN_PRIORITY) {
             throw new BizException(BizCode.PARAM_INVALID, "优先级不能为负数");
         }
-        String condition = blankToNull(req.conditionExpr());
+        String condition = Guards.blankToNull(req.conditionExpr());
         try {
             FlowRuleConditionEvaluator.validate(condition);
         } catch (IllegalArgumentException e) {
             throw new BizException(BizCode.PARAM_INVALID, "条件表达式语法错误: " + e.getMessage());
         }
         // 步骤/节点锚点须存在于当前版本；ROUTE/INSERT 的参数须指向真实目标
-        String stepCode = blankToNull(req.stepCode());
+        String stepCode = Guards.blankToNull(req.stepCode());
         if (stepCode != null && stepRepository.findByFlowIdAndDeletedFalseOrderByStepNoAsc(flow.getId())
                 .stream().noneMatch(s -> stepCode.equals(s.getStepCode()))) {
             throw new BizException(BizCode.DATA_NOT_FOUND, "步骤不存在: " + stepCode);
         }
-        String nodeId = blankToNull(req.nodeId());
+        String nodeId = Guards.blankToNull(req.nodeId());
         if (nodeId != null && stepRepository.findByFlowIdAndDeletedFalseOrderByStepNoAsc(flow.getId())
                 .stream().noneMatch(s -> nodeId.equals(s.getNodeId()))) {
             throw new BizException(BizCode.DATA_NOT_FOUND, "节点不存在: " + nodeId);
         }
-        String effectParam = blankToNull(req.effectParam());
+        String effectParam = Guards.blankToNull(req.effectParam());
         if (CimFlowRule.EFFECT_ROUTE_OVERRIDE.equals(effect)) {
             if (effectParam == null) {
                 throw new BizException(BizCode.PARAM_INVALID, "改派处置必须指定目标节点");
@@ -425,14 +426,5 @@ public class FlowRuleService {
                 .orElseThrow(() -> new BizException(BizCode.DATA_NOT_FOUND, "规则不存在: " + id));
     }
 
-    private static String requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-        return value.trim();
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 }

@@ -1,4 +1,4 @@
-package com.cim.mds.server.site;
+package com.cim.mds.server.editlock;
 
 import com.cim.mds.server.security.MdsPermissions;
 import com.cim.spring.support.web.BizCode;
@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
+import com.cim.mds.server.editlock.EditLockSupport;
 
 /**
  * 位置主数据编辑锁 API（五层统一：site / fab / area / bay / stage）。

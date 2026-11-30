@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 工序库（Operation）服务——独立主数据 CRUD + 版本生命周期 + 引用守门。
@@ -83,7 +84,7 @@ public class OperationAdminService {
 
     @Transactional(readOnly = true)
     public List<OpView> list(String keyword) {
-        return operationRepository.search(blankToNull(keyword)).stream()
+        return operationRepository.search(Guards.trimToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -106,8 +107,8 @@ public class OperationAdminService {
 
     @Transactional
     public OpView create(OpReq req) {
-        requireText(req.opCode(), "opCode");
-        requireText(req.opName(), "opName");
+        Guards.requireText(req.opCode(), "opCode");
+        Guards.requireText(req.opName(), "opName");
         String opType = requireOpType(req.opType());
         String techCode = requireTech(req.techCode());
         String equipType = requireEquipType(req.equipType());
@@ -154,7 +155,7 @@ public class OperationAdminService {
     public OpView update(String id, OpReq req) {
         CimOperation entity = requireOperation(id);
         requireDraft(entity);
-        requireText(req.opName(), "opName");
+        Guards.requireText(req.opName(), "opName");
         String techCode = requireTech(req.techCode());
         String equipType = requireEquipType(req.equipType());
         String capabilityCode = requireCapability(req.capabilityCode());
@@ -271,7 +272,7 @@ public class OperationAdminService {
     @Transactional
     public OpView copy(String id, String newOpCode) {
         CimOperation source = requireOperation(id);
-        requireText(newOpCode, "newOpCode");
+        Guards.requireText(newOpCode, "newOpCode");
         String code = newOpCode.trim();
         if (operationRepository.findByOpCodeAndDeletedFalse(code).isPresent()) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.operation.opCodeDuplicate", code);
@@ -431,16 +432,6 @@ public class OperationAdminService {
                 .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.operation.notFound", id));
     }
 
-    private void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
-
-    private String blankToNull(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
-    }
-
     private OpView toView(CimOperation o) {
         return new OpView(o.getId(), o.getOpCode(), o.getOpName(), o.getOpType(),
                 o.getTechCode(), o.getStatus(), o.getOpFamilyCode(), o.getVersionNo(),
@@ -517,9 +508,9 @@ public class OperationAdminService {
             CimOperationVariableParam p = new CimOperationVariableParam();
             p.setOpId(opId);
             p.setParamKey(key);
-            p.setDefaultValue(blankToNull(r.defaultValue()));
-            p.setMinValue(blankToNull(r.minValue()));
-            p.setMaxValue(blankToNull(r.maxValue()));
+            p.setDefaultValue(Guards.trimToNull(r.defaultValue()));
+            p.setMinValue(Guards.trimToNull(r.minValue()));
+            p.setMaxValue(Guards.trimToNull(r.maxValue()));
             p.setOverrideLevel(level);
             p.setSortNo(r.sortNo() == null ? autoSort : r.sortNo());
             fresh.add(p);

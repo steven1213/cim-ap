@@ -1,6 +1,5 @@
 package com.cim.mds.server.wiprule;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,6 +7,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 合批对齐规则（Batch Rule）——MES 拆合批判定口径源（V40，GAP-03）。

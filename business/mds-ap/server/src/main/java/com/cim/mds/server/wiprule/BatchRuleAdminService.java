@@ -5,8 +5,6 @@ import java.util.Set;
 
 import com.cim.mds.server.site.CimProduct;
 import com.cim.mds.server.site.CimProductRepository;
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -14,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 合批对齐规则管理——产品维规则 CRUD（V40，GAP-03）。
@@ -49,7 +50,7 @@ public class BatchRuleAdminService {
 
     @Transactional(readOnly = true)
     public List<BatchRuleView> list(String productId, String keyword) {
-        return repository.search(null, blankToNull(productId), blankToNull(keyword)).stream()
+        return repository.search(null, Guards.blankToNull(productId), Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -58,8 +59,8 @@ public class BatchRuleAdminService {
 
     @Transactional
     public BatchRuleView create(BatchRuleReq req) {
-        requireText(req.ruleCode(), "ruleCode");
-        requireText(req.productId(), "productId");
+        Guards.requireText(req.ruleCode(), "ruleCode");
+        Guards.requireText(req.productId(), "productId");
         String code = req.ruleCode().trim();
         if (repository.existsByRuleCodeAndDeletedFalse(code)) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.batchRule.codeDuplicate", code);
@@ -79,7 +80,7 @@ public class BatchRuleAdminService {
     @Transactional
     public BatchRuleView update(String id, BatchRuleReq req) {
         CimBatchRule entity = requireOne(id);
-        requireText(req.productId(), "productId");
+        Guards.requireText(req.productId(), "productId");
         requireProduct(req.productId());
         if (!entity.getProductId().equals(req.productId())
                 && repository.existsByProductIdAndDeletedFalse(req.productId())) {
@@ -164,13 +165,5 @@ public class BatchRuleAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

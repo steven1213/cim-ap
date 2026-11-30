@@ -5,7 +5,6 @@ import java.util.List;
 
 import com.cim.mds.server.site.CimProduct;
 import com.cim.mds.server.site.CimProductRepository;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -13,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.editlock.EditLockSupport;
 
 /**
  * 产品↔流程绑定服务（P1：绑定/解绑/换版；先用「绑不同流程版本」表达产品差异）。

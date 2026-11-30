@@ -12,8 +12,6 @@ import com.cim.mds.server.site.CimAreaRepository;
 import com.cim.mds.server.site.CimBayRepository;
 import com.cim.mds.server.site.CimFabRepository;
 import com.cim.mds.server.site.CimStageRepository;
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.mds.server.statemodel.StateModelAdminService;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
@@ -23,6 +21,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 机台（Equipment）管理——实例主数据 CRUD + 能力关联维护（v2，2026-11-24 定稿）。
@@ -116,8 +117,8 @@ public class EquipmentAdminService {
         Map<String, CimEquipmentClass> classes = classRepository.findAll().stream()
                 .filter(t -> !Boolean.TRUE.equals(t.getDeleted()))
                 .collect(Collectors.toMap(CimEquipmentClass::getClassCode, Function.identity()));
-        return equipmentRepository.search(blankToNull(keyword), blankToNull(classCode),
-                        blankToNull(ownerUser), processOnly, amhsOnly).stream()
+        return equipmentRepository.search(Guards.blankToNull(keyword), Guards.blankToNull(classCode),
+                        Guards.blankToNull(ownerUser), processOnly, amhsOnly).stream()
                 .map(e -> toView(e, classes.get(e.getClassCode())))
                 .toList();
     }
@@ -161,7 +162,7 @@ public class EquipmentAdminService {
      */
     @Transactional
     public EquipmentView create(EquipmentReq req) {
-        requireText(req.equipmentName(), "equipmentName");
+        Guards.requireText(req.equipmentName(), "equipmentName");
         CimEquipmentClass cls = requireClassByCode(req.classCode());
         validateLocation(cls, req.locationType(), req.locationId());
         // 命名规则守门：ctx 带全位置链 + kind/class（EQUIPMENT 变量白名单最全）
@@ -183,7 +184,7 @@ public class EquipmentAdminService {
     @Transactional
     public EquipmentView update(String id, EquipmentReq req) {
         CimEquipment entity = requireEquipment(id);
-        requireText(req.equipmentName(), "equipmentName");
+        Guards.requireText(req.equipmentName(), "equipmentName");
         assertNotLockedByOther(entity);
         // equipmentCode 全局唯一主标识：建后不可改
         CimEquipmentClass cls = requireClassByCode(req.classCode());
@@ -196,14 +197,14 @@ public class EquipmentAdminService {
         entity.setClassCode(req.classCode());
         entity.setLocationType(req.locationType());
         entity.setLocationId(req.locationId());
-        entity.setOwnerUser(blankToNull(req.ownerUser()));
+        entity.setOwnerUser(Guards.blankToNull(req.ownerUser()));
         entity.setOwningDept(directoryClient.requireDeptCode(req.owningDept()));
         entity.setControlMode(requireDictItem(DICT_EQUIP_CONTROL_MODE, req.controlMode(), "controlMode"));
         entity.setProductionMode(requireProductionMode(req.productionMode()));
-        entity.setVendor(blankToNull(req.vendor()));
-        entity.setModelNo(blankToNull(req.modelNo()));
-        entity.setSerialNo(blankToNull(req.serialNo()));
-        entity.setAssetNo(blankToNull(req.assetNo()));
+        entity.setVendor(Guards.blankToNull(req.vendor()));
+        entity.setModelNo(Guards.blankToNull(req.modelNo()));
+        entity.setSerialNo(Guards.blankToNull(req.serialNo()));
+        entity.setAssetNo(Guards.blankToNull(req.assetNo()));
         entity.setInstallDate(req.installDate());
         entity.setWaferSizes(normalizeCsvStatic(req.waferSizes(), 64));
         entity.setCarrierTypes(normalizeCsvStatic(req.carrierTypes(), 128));
@@ -296,7 +297,7 @@ public class EquipmentAdminService {
     }
 
     private CimEquipmentClass requireClassByCode(String classCode) {
-        requireText(classCode, "classCode");
+        Guards.requireText(classCode, "classCode");
         return classRepository.findByClassCodeAndDeletedFalse(classCode.trim())
                 .orElseThrow(() -> new BizException(BizCode.DATA_NOT_FOUND, "机型不存在: " + classCode));
     }
@@ -350,8 +351,8 @@ public class EquipmentAdminService {
 
     /** 位置校验：类型合法 + kind 规则（MATERIAL→FAB/AREA/BAY，其余→STAGE）+ 记录真实存在。 */
     private void validateLocation(CimEquipmentClass cls, String locationType, String locationId) {
-        requireText(locationType, "locationType");
-        requireText(locationId, "locationId");
+        Guards.requireText(locationType, "locationType");
+        Guards.requireText(locationId, "locationId");
         if (!LOCATION_TYPES.contains(locationType)) {
             throw new BizException(BizCode.PARAM_INVALID,
                     "locationType 必须是 " + LOCATION_TYPES + " 之一: " + locationType);
@@ -389,7 +390,7 @@ public class EquipmentAdminService {
         entity.setClassCode(req.classCode());
         entity.setLocationType(req.locationType());
         entity.setLocationId(req.locationId());
-        entity.setOwnerUser(blankToNull(req.ownerUser()));
+        entity.setOwnerUser(Guards.blankToNull(req.ownerUser()));
         entity.setWaferSizes(firstNonBlank(normalizeCsvStatic(req.waferSizes(), 64),
                 cls.getDefaultWaferSizes()));
         entity.setCarrierTypes(firstNonBlank(normalizeCsvStatic(req.carrierTypes(), 128),
@@ -397,10 +398,10 @@ public class EquipmentAdminService {
         entity.setBatchMin(req.batchMin() != null ? req.batchMin() : cls.getDefaultBatchMin());
         entity.setBatchMax(req.batchMax() != null ? req.batchMax() : cls.getDefaultBatchMax());
         entity.setStandardWph(req.standardWph() != null ? req.standardWph() : cls.getDefaultStandardWph());
-        entity.setVendor(blankToNull(req.vendor()));
-        entity.setModelNo(blankToNull(req.modelNo()));
-        entity.setSerialNo(blankToNull(req.serialNo()));
-        entity.setAssetNo(blankToNull(req.assetNo()));
+        entity.setVendor(Guards.blankToNull(req.vendor()));
+        entity.setModelNo(Guards.blankToNull(req.modelNo()));
+        entity.setSerialNo(Guards.blankToNull(req.serialNo()));
+        entity.setAssetNo(Guards.blankToNull(req.assetNo()));
         entity.setInstallDate(req.installDate());
         // stateCode/controlMode/productionMode 在 create 里走实例方法（字典校验）
         entity.setRemark(req.remark());
@@ -471,13 +472,5 @@ public class EquipmentAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

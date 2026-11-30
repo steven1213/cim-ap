@@ -4,8 +4,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.cim.mds.server.namingrule.NamingRuleAdminService;
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -13,6 +11,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 机型模板（EquipmentClass）管理——Class 层主数据 CRUD（v2，2026-11-24 定稿）。
@@ -78,7 +79,7 @@ public class EquipmentClassAdminService {
 
     @Transactional(readOnly = true)
     public List<EquipmentClassView> list(String keyword) {
-        return classRepository.search(blankToNull(keyword)).stream()
+        return classRepository.search(Guards.blankToNull(keyword)).stream()
                 .map(EquipmentClassAdminService::toView)
                 .toList();
     }
@@ -87,7 +88,7 @@ public class EquipmentClassAdminService {
 
     @Transactional
     public EquipmentClassView create(EquipmentClassReq req) {
-        requireText(req.className(), "className");
+        Guards.requireText(req.className(), "className");
         requireKind(req.kindCode());
         requireClassBelongsToKind(req.kindCode(), req.equipClassCode());
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_EQUIPMENT_TYPE, req.classCode(),
@@ -105,7 +106,7 @@ public class EquipmentClassAdminService {
     @Transactional
     public EquipmentClassView update(String id, EquipmentClassReq req) {
         CimEquipmentClass entity = requireClass(id);
-        requireText(req.className(), "className");
+        Guards.requireText(req.className(), "className");
         requireKind(req.kindCode());
         requireClassBelongsToKind(req.kindCode(), req.equipClassCode());
         assertNotLockedByOther(entity);
@@ -229,13 +230,5 @@ public class EquipmentClassAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

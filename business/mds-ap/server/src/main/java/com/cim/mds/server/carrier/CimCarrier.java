@@ -1,6 +1,5 @@
 package com.cim.mds.server.carrier;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,6 +7,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 载具（Carrier/Cassette）——晶圆/光罩在 AMHS 全链中的物理载体主数据（V31）。

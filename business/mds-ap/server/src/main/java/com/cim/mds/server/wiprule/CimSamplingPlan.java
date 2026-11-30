@@ -1,6 +1,5 @@
 package com.cim.mds.server.wiprule;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,6 +7,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 抽检计划（Sampling Plan）——检验/量测的触发与抽片口径源（V41，GAP-08）。

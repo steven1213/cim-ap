@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 参数定义字典服务（ICM 长尾 KV 的一等公民定义层）。
@@ -80,9 +81,6 @@ public class ParamDefAdminService {
         defRepository.delete(entity);
     }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 
     private void applyFields(CimParamDef entity, ParamDefReq req) {
         if (req.attrName() == null || req.attrName().isBlank()) {
@@ -109,7 +107,7 @@ public class ParamDefAdminService {
         entity.setGroupCode(req.groupCode().trim());
         entity.setValueType(vt);
         entity.setEnumDict(req.enumDict());
-        entity.setUnit(ParamDefAdminService.blankToNull(req.unit()));
+        entity.setUnit(Guards.blankToNull(req.unit()));
         entity.setRequired(Boolean.TRUE.equals(req.required()));
         // 空 scopes = 纯字典参数（仅供 EDC 等域按 key 引用，不作为 ContextChain KV 暴露）
         entity.setScopes(String.join(",", scopes));

@@ -1,6 +1,5 @@
 package com.cim.mds.server.wafemap;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,6 +7,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * Wafer Map 模板（V44 收官轮，评审 D1②）——E142/E85 口径裁剪的最小集。

@@ -13,6 +13,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.editlock.LocationLockController;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 场地主数据服务（Site / Fab / Area）。
@@ -80,12 +84,12 @@ public class SiteAdminService {
 
     @Transactional(readOnly = true)
     public List<SiteView> listSites(String keyword) {
-        return siteRepository.search(blankToNull(keyword)).stream().map(SiteAdminService::toView).toList();
+        return siteRepository.search(Guards.blankToNull(keyword)).stream().map(SiteAdminService::toView).toList();
     }
 
     @Transactional
     public SiteView createSite(SiteReq req) {
-        requireText(req.siteName(), "siteName");
+        Guards.requireText(req.siteName(), "siteName");
         // 命名规则守门：留空+启用规则=自动占号；手填=校验模板形态；无规则=必须手填
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_SITE, req.siteCode(), Map.of());
         if (siteRepository.findBySiteCodeAndDeletedFalse(code).isPresent()) {
@@ -100,7 +104,7 @@ public class SiteAdminService {
     @Transactional
     public SiteView updateSite(String id, SiteReq req) {
         CimSite entity = requireSite(id);
-        requireText(req.siteName(), "siteName");
+        Guards.requireText(req.siteName(), "siteName");
         // 编码是主标识：不允许改（下游 site_code 引用会断），故忽略请求里的 siteCode
         assertNotLockedByOther(entity.getOccupied(), entity.getOccupiedBy());
         applySite(entity, req);
@@ -126,7 +130,7 @@ public class SiteAdminService {
     @Transactional(readOnly = true)
     public List<FabView> listFabs(String siteCode, String keyword) {
         Map<String, String> siteNames = siteNameMap();
-        return fabRepository.search(blankToNull(siteCode), blankToNull(keyword)).stream()
+        return fabRepository.search(Guards.blankToNull(siteCode), Guards.blankToNull(keyword)).stream()
                 .map(f -> new FabView(f.getId(), f.getFabCode(), f.getSiteCode(),
                         siteNames.get(f.getSiteCode()), f.getFabName(), f.getFabType(), f.getAmhsType(),
                         f.getCleanGrade(), f.getRemark(), f.getEnabled(), f.getDescription(),
@@ -136,8 +140,8 @@ public class SiteAdminService {
 
     @Transactional
     public FabView createFab(FabReq req) {
-        requireText(req.fabName(), "fabName");
-        requireText(req.siteCode(), "siteCode");
+        Guards.requireText(req.fabName(), "fabName");
+        Guards.requireText(req.siteCode(), "siteCode");
         requireActiveSiteByCode(req.siteCode());
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_FAB, req.fabCode(),
                 Map.of("site", req.siteCode().trim()));
@@ -153,7 +157,7 @@ public class SiteAdminService {
     @Transactional
     public FabView updateFab(String id, FabReq req) {
         CimFab entity = requireFab(id);
-        requireText(req.fabName(), "fabName");
+        Guards.requireText(req.fabName(), "fabName");
         assertNotLockedByOther(entity.getOccupied(), entity.getOccupiedBy());
         // 编码不可改；归属可改，但①新基地必须存在且启用②Fab 下仍有 Area 时禁止搬迁（下游悬空）
         if (req.siteCode() != null && !req.siteCode().isBlank()
@@ -189,7 +193,7 @@ public class SiteAdminService {
     @Transactional(readOnly = true)
     public List<AreaView> listAreas(String fabCode, String keyword) {
         Map<String, String> fabNames = fabNameMap();
-        return areaRepository.search(blankToNull(fabCode), blankToNull(keyword)).stream()
+        return areaRepository.search(Guards.blankToNull(fabCode), Guards.blankToNull(keyword)).stream()
                 .map(a -> new AreaView(a.getId(), a.getAreaCode(), a.getFabCode(),
                         fabNames.get(a.getFabCode()), a.getAreaName(), a.getAreaType(),
                         a.getAreaGroupId(), a.getHoldDept(), a.getRemark(), a.getEnabled(),
@@ -199,8 +203,8 @@ public class SiteAdminService {
 
     @Transactional
     public AreaView createArea(AreaReq req) {
-        requireText(req.areaName(), "areaName");
-        requireText(req.fabCode(), "fabCode");
+        Guards.requireText(req.areaName(), "areaName");
+        Guards.requireText(req.fabCode(), "fabCode");
         requireActiveFabByCode(req.fabCode());
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_AREA, req.areaCode(),
                 Map.of("fab", req.fabCode().trim()));
@@ -219,7 +223,7 @@ public class SiteAdminService {
     @Transactional
     public AreaView updateArea(String id, AreaReq req) {
         CimArea entity = requireArea(id);
-        requireText(req.areaName(), "areaName");
+        Guards.requireText(req.areaName(), "areaName");
         assertNotLockedByOther(entity.getOccupied(), entity.getOccupiedBy());
         // 归属可改，但①新 Fab 必须存在且启用②Area 下仍有 Bay 时禁止搬迁
         if (req.fabCode() != null && !req.fabCode().isBlank()
@@ -379,13 +383,5 @@ public class SiteAdminService {
                 a.getEnabled(), a.getDescription(), a.getOccupied(), a.getOccupiedBy());
     }
 
-    private static String blankToNull(String v) {
-        return v == null || v.isBlank() ? null : v.trim();
-    }
 
-    private static void requireText(String v, String field) {
-        if (v == null || v.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 }

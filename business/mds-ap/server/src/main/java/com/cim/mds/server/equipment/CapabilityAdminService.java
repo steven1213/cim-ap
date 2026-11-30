@@ -3,14 +3,15 @@ package com.cim.mds.server.equipment;
 import java.util.List;
 
 import com.cim.mds.server.namingrule.NamingRuleAdminService;
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 设备能力（Capability）管理——能力字典 CRUD。
@@ -40,7 +41,7 @@ public class CapabilityAdminService {
 
     @Transactional(readOnly = true)
     public List<CapabilityView> list(String keyword) {
-        return capabilityRepository.search(blankToNull(keyword)).stream()
+        return capabilityRepository.search(Guards.blankToNull(keyword)).stream()
                 .map(CapabilityAdminService::toView)
                 .toList();
     }
@@ -49,7 +50,7 @@ public class CapabilityAdminService {
 
     @Transactional
     public CapabilityView create(CapabilityReq req) {
-        requireText(req.capabilityName(), "capabilityName");
+        Guards.requireText(req.capabilityName(), "capabilityName");
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_CAPABILITY,
                 req.capabilityCode(), java.util.Map.of());
         if (capabilityRepository.findByCapabilityCodeAndDeletedFalse(code).isPresent()) {
@@ -64,7 +65,7 @@ public class CapabilityAdminService {
     @Transactional
     public CapabilityView update(String id, CapabilityReq req) {
         CimCapability entity = requireCapability(id);
-        requireText(req.capabilityName(), "capabilityName");
+        Guards.requireText(req.capabilityName(), "capabilityName");
         assertNotLockedByOther(entity);
         // capabilityCode 全局唯一主标识（关联表按 code 引用）：建后不可改
         entity.setCapabilityName(req.capabilityName().trim());
@@ -125,13 +126,5 @@ public class CapabilityAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

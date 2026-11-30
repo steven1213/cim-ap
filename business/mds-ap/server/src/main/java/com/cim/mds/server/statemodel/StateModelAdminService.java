@@ -11,6 +11,7 @@ import com.cim.system.dict.SysDictService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 状态模型管理——「一类对象的状态机」注册表 + 状态转换 allowlist 的统一守门。
@@ -99,7 +100,7 @@ public class StateModelAdminService {
                 .filter(m -> !Boolean.TRUE.equals(m.getDeleted()))
                 .filter(m -> m.getObjectType().equals(objectType))
                 .toList();
-        String form = blankToNull(unitForm);
+        String form = Guards.blankToNull(unitForm);
         CimStateModel hit = models.stream()
                 .filter(m -> form != null && form.equals(m.getUnitForm()))
                 .findFirst()
@@ -115,10 +116,10 @@ public class StateModelAdminService {
 
     @Transactional
     public StateModelView create(StateModelReq req) {
-        requireText(req.modelCode(), "modelCode");
-        requireText(req.modelName(), "modelName");
-        requireText(req.dictCode(), "dictCode");
-        requireText(req.objectType(), "objectType");
+        Guards.requireText(req.modelCode(), "modelCode");
+        Guards.requireText(req.modelName(), "modelName");
+        Guards.requireText(req.dictCode(), "dictCode");
+        Guards.requireText(req.objectType(), "objectType");
         List<String> states = normalizeStates(req.stateCodes(), req.dictCode().trim());
         if (modelRepository.findByModelCodeAndDeletedFalse(req.modelCode().trim()).isPresent()) {
             throw new BizException(BizCode.DATA_DUPLICATE, "状态模型编码已存在: " + req.modelCode());
@@ -128,7 +129,7 @@ public class StateModelAdminService {
         entity.setModelName(req.modelName().trim());
         entity.setDictCode(req.dictCode().trim());
         entity.setObjectType(req.objectType().trim());
-        entity.setUnitForm(blankToNull(req.unitForm()));
+        entity.setUnitForm(Guards.blankToNull(req.unitForm()));
         entity.setStateCodes(String.join(",", states));
         return toView(modelRepository.save(entity));
     }
@@ -140,7 +141,7 @@ public class StateModelAdminService {
     @Transactional
     public StateModelView update(String modelCode, StateModelReq req) {
         CimStateModel entity = requireModel(modelCode);
-        requireText(req.modelName(), "modelName");
+        Guards.requireText(req.modelName(), "modelName");
         List<String> states = normalizeStates(req.stateCodes(), entity.getDictCode());
         Set<String> removed = new LinkedHashSet<>(statesOf(entity));
         states.forEach(removed::remove);
@@ -156,7 +157,7 @@ public class StateModelAdminService {
             }
         }
         entity.setModelName(req.modelName().trim());
-        entity.setUnitForm(blankToNull(req.unitForm()));
+        entity.setUnitForm(Guards.blankToNull(req.unitForm()));
         entity.setStateCodes(String.join(",", states));
         return toView(modelRepository.save(entity));
     }
@@ -201,7 +202,7 @@ public class StateModelAdminService {
                     t.setToState(to);
                     return t;
                 });
-        entity.setTriggerNote(blankToNull(req.triggerNote()));
+        entity.setTriggerNote(Guards.blankToNull(req.triggerNote()));
         return toView(transitionRepository.save(entity));
     }
 
@@ -213,7 +214,7 @@ public class StateModelAdminService {
      */
     @Transactional(readOnly = true)
     public void validateTransition(String modelCode, String fromState, String toState) {
-        if (blankToNull(fromState) == null || blankToNull(toState) == null) {
+        if (Guards.blankToNull(fromState) == null || Guards.blankToNull(toState) == null) {
             return;
         }
         if (fromState.equals(toState)) {
@@ -241,7 +242,7 @@ public class StateModelAdminService {
     }
 
     private String requireStateIn(CimStateModel model, String value, String field) {
-        String v = blankToNull(value);
+        String v = Guards.blankToNull(value);
         if (v == null) {
             throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
         }
@@ -261,15 +262,7 @@ public class StateModelAdminService {
         return new TransitionView(t.getId(), t.getFromState(), t.getToState(), t.getTriggerNote());
     }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 
-    private static void requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 
     /**
      * 状态集归一：去空白、保序去重、非空；每个状态必须是挂载词表的字典项
@@ -285,7 +278,7 @@ public class StateModelAdminService {
         }
         LinkedHashSet<String> normalized = new LinkedHashSet<>();
         for (String raw : stateCodes) {
-            String s = blankToNull(raw);
+            String s = Guards.blankToNull(raw);
             if (s == null) {
                 throw new BizException(BizCode.PARAM_INVALID, "stateCodes 含空白项");
             }

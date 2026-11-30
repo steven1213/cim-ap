@@ -1,4 +1,4 @@
-package com.cim.mds.server.site;
+package com.cim.mds.server.editlock;
 
 import com.cim.core.model.BaseDefData;
 
@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import com.cim.mds.server.editlock.EditLockProperties;
 
 /**
  * 位置主数据编辑锁基类——五层位置表（Site/Fab/Area/Bay/Stage）统一继承。

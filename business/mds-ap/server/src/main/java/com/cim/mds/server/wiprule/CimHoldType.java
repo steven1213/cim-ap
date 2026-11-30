@@ -1,6 +1,5 @@
 package com.cim.mds.server.wiprule;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,6 +7,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * Hold 类型 + 放行条件矩阵——WIP 挂起治理的规则源（V40，GAP-05）。

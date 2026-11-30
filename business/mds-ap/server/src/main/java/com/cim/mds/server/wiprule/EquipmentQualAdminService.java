@@ -5,8 +5,6 @@ import java.util.Comparator;
 import java.util.List;
 
 import com.cim.mds.server.equipment.CimEquipmentRepository;
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -14,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 设备资格矩阵管理——机台时效性许可 CRUD + 运行时资格判定（V41）。
@@ -56,7 +57,7 @@ public class EquipmentQualAdminService {
 
     @Transactional(readOnly = true)
     public List<EquipmentQualView> list(String equipmentId, String keyword) {
-        return repository.search(blankToNull(equipmentId), blankToNull(keyword)).stream()
+        return repository.search(Guards.blankToNull(equipmentId), Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -67,8 +68,8 @@ public class EquipmentQualAdminService {
      */
     @Transactional(readOnly = true)
     public QualCheckView check(String equipmentId, String recipeRef, String productId) {
-        String recipe = trimToNull(recipeRef);
-        String product = trimToNull(productId);
+        String recipe = Guards.trimToNull(recipeRef);
+        String product = Guards.trimToNull(productId);
         List<CimEquipmentQual> matched = repository
                 .findAllByEquipmentIdAndDeletedFalseAndEnabledTrue(equipmentId).stream()
                 .filter(q -> q.getRecipeRef() == null || q.getRecipeRef().equals(recipe))
@@ -93,13 +94,13 @@ public class EquipmentQualAdminService {
 
     @Transactional
     public EquipmentQualView create(EquipmentQualReq req) {
-        requireText(req.equipmentId(), "equipmentId");
+        Guards.requireText(req.equipmentId(), "equipmentId");
         requireTimePair(req.effectiveFrom(), req.effectiveTo());
         String state = validateState(req.qualState());
         String action = validateAction(req.expireAction());
         requireEquipment(req.equipmentId());
-        String recipe = trimToNull(req.recipeRef());
-        String product = trimToNull(req.productId());
+        String recipe = Guards.trimToNull(req.recipeRef());
+        String product = Guards.trimToNull(req.productId());
         if (repository.countDimension(req.equipmentId().trim(), recipe, product) > 0) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.equipQual.dimensionDuplicate");
         }
@@ -114,13 +115,13 @@ public class EquipmentQualAdminService {
     @Transactional
     public EquipmentQualView update(String id, EquipmentQualReq req) {
         CimEquipmentQual entity = requireOne(id);
-        requireText(req.equipmentId(), "equipmentId");
+        Guards.requireText(req.equipmentId(), "equipmentId");
         requireTimePair(req.effectiveFrom(), req.effectiveTo());
         String state = validateState(req.qualState());
         String action = validateAction(req.expireAction());
         requireEquipment(req.equipmentId());
-        String recipe = trimToNull(req.recipeRef());
-        String product = trimToNull(req.productId());
+        String recipe = Guards.trimToNull(req.recipeRef());
+        String product = Guards.trimToNull(req.productId());
         boolean dimensionChanged = !entity.getEquipmentId().equals(req.equipmentId().trim())
                 || !java.util.Objects.equals(entity.getRecipeRef(), recipe)
                 || !java.util.Objects.equals(entity.getProductId(), product);
@@ -242,17 +243,6 @@ public class EquipmentQualAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

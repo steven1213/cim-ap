@@ -13,6 +13,7 @@ import com.cim.spring.support.web.BizException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 编码规则（NamingRule）服务——配置化 Key Generation：有序段列表 + 段类型解析器 + 分桶计数器。
@@ -376,7 +377,7 @@ public class NamingRuleAdminService {
             throw new BizException(BizCode.PARAM_INVALID, "objectType 不能为空");
         }
         requireSpec(req.objectType());
-        requireText(req.ruleName(), "ruleName");
+        Guards.requireText(req.ruleName(), "ruleName");
         if (req.segments() == null || req.segments().isEmpty()) {
             throw SegmentResolverRegistry.badSegment(null, -1, "段列表不能为空");
         }
@@ -398,7 +399,7 @@ public class NamingRuleAdminService {
     @Transactional
     public NamingRuleView update(String id, NamingRuleReq req) {
         CimNamingRule entity = requireRule(id);
-        requireText(req.ruleName(), "ruleName");
+        Guards.requireText(req.ruleName(), "ruleName");
         if (req.segments() == null || req.segments().isEmpty()) {
             throw SegmentResolverRegistry.badSegment(null, -1, "段列表不能为空");
         }
@@ -434,11 +435,6 @@ public class NamingRuleAdminService {
         entity.setDescription(req.description());
     }
 
-    private static void requireText(String v, String field) {
-        if (v == null || v.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 
     private NamingRuleView toView(CimNamingRule r) {
         List<SegmentSpec> segments;

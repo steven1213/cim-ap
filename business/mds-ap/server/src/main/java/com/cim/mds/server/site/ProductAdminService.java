@@ -12,6 +12,9 @@ import com.cim.system.dict.SysDictService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 产品（Product）管理——产品管理域主数据。
@@ -61,7 +64,7 @@ public class ProductAdminService {
 
     @Transactional(readOnly = true)
     public List<ProductView> list(String keyword) {
-        return productRepository.search(blankToNull(keyword)).stream()
+        return productRepository.search(Guards.blankToNull(keyword)).stream()
                 .map(ProductAdminService::toView)
                 .toList();
     }
@@ -70,7 +73,7 @@ public class ProductAdminService {
 
     @Transactional
     public ProductView create(ProductReq req) {
-        requireText(req.productName(), "productName");
+        Guards.requireText(req.productName(), "productName");
         Map<String, String> ctx = req.techCode() == null || req.techCode().isBlank()
                 ? Map.of() : Map.of("tech", req.techCode().trim());
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_PRODUCT,
@@ -87,7 +90,7 @@ public class ProductAdminService {
     @Transactional
     public ProductView update(String id, ProductReq req) {
         CimProduct entity = requireProduct(id);
-        requireText(req.productName(), "productName");
+        Guards.requireText(req.productName(), "productName");
         assertNotLockedByOther(entity.getOccupied(), entity.getOccupiedBy());
         // productCode 是全局唯一主标识（MES 按 code 引用）：建后不可改
         entity.setProductName(req.productName().trim());
@@ -136,7 +139,7 @@ public class ProductAdminService {
                     "usageType 只支持 PRODUCTION/ENGINEERING/EXPERIMENT/TEST/NPW: " + usage);
         }
         // NPW 二级细分守门：NPW 必填且在词表内；非 NPW 必须为空
-        String npw = blankToNull(req.npwType());
+        String npw = Guards.blankToNull(req.npwType());
         if ("NPW".equals(usage)) {
             if (npw == null) {
                 throw new BizException(BizCode.PARAM_INVALID, "NPW 产品必须指定 npwType");
@@ -151,7 +154,7 @@ public class ProductAdminService {
         entity.setUsageType(usage);
         entity.setNpwType(npw);
         // tech_code 引用守门：填了就必须是库内有效制程技术
-        String techCode = blankToNull(req.techCode());
+        String techCode = Guards.blankToNull(req.techCode());
         if (techCode != null && technologyRepository.findByTechCodeAndDeletedFalse(techCode).isEmpty()) {
             throw new BizException(BizCode.DATA_NOT_FOUND, "制程技术不存在: " + techCode);
         }
@@ -163,7 +166,7 @@ public class ProductAdminService {
         entity.setDieSizeX(req.dieSizeX());
         entity.setDieSizeY(req.dieSizeY());
         applyWipCaliber(entity, req);
-        entity.setOwner(blankToNull(req.owner()));
+        entity.setOwner(Guards.blankToNull(req.owner()));
     }
 
     /** V42 数量口径 + Pilot 配对（成对守门：pilotEveryN 有值必须 pilotQty 有值，反之亦然，且均 >0）。 */
@@ -193,7 +196,7 @@ public class ProductAdminService {
 
     /** 字典值守门：非空值必须是该字典的启用 itemKey（防自由文本把分类打散）。 */
     private String requireDictItem(String dictCode, String value, String field) {
-        String v = blankToNull(value);
+        String v = Guards.blankToNull(value);
         if (v == null) {
             return null;
         }
@@ -229,13 +232,5 @@ public class ProductAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

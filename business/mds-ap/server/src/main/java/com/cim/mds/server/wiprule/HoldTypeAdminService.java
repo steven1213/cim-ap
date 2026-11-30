@@ -4,8 +4,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -13,6 +11,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * Hold 类型管理——类型/作用范围/放行条件矩阵 CRUD（V40，GAP-05）。
@@ -52,7 +53,7 @@ public class HoldTypeAdminService {
 
     @Transactional(readOnly = true)
     public List<HoldTypeView> list(String keyword) {
-        return repository.search(null, blankToNull(keyword)).stream()
+        return repository.search(null, Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -61,8 +62,8 @@ public class HoldTypeAdminService {
 
     @Transactional
     public HoldTypeView create(HoldTypeReq req) {
-        requireText(req.typeKey(), "typeKey");
-        requireText(req.typeName(), "typeName");
+        Guards.requireText(req.typeKey(), "typeKey");
+        Guards.requireText(req.typeName(), "typeName");
         String key = req.typeKey().trim();
         if (!TYPE_KEYS.contains(key)) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.holdType.keyInvalid", key);
@@ -81,7 +82,7 @@ public class HoldTypeAdminService {
     @Transactional
     public HoldTypeView update(String id, HoldTypeReq req) {
         CimHoldType entity = requireOne(id);
-        requireText(req.typeName(), "typeName");
+        Guards.requireText(req.typeName(), "typeName");
         String scope = validateScope(req.scope());
         assertNotLockedByOther(entity);
         apply(entity, req, scope);
@@ -102,7 +103,7 @@ public class HoldTypeAdminService {
     private void apply(CimHoldType entity, HoldTypeReq req, String scope) {
         entity.setTypeName(req.typeName().trim());
         entity.setScope(scope);
-        entity.setReleaseRoles(trimToNull(req.releaseRoles()));
+        entity.setReleaseRoles(Guards.trimToNull(req.releaseRoles()));
         entity.setRequiresMrb(Boolean.TRUE.equals(req.requiresMrb()));
         entity.setRequiresOcapClosed(Boolean.TRUE.equals(req.requiresOcapClosed()));
         entity.setSortNo(req.sortNo() == null ? Integer.valueOf(100) : req.sortNo());
@@ -159,17 +160,6 @@ public class HoldTypeAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

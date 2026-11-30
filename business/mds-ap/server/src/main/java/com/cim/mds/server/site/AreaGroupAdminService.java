@@ -11,6 +11,9 @@ import com.cim.spring.support.web.BizException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 区域组（AreaGroup）管理——Area 的统计口径分类（location-design.md §9.1）。
@@ -43,7 +46,7 @@ public class AreaGroupAdminService {
 
     @Transactional(readOnly = true)
     public List<AreaGroupView> list(String fabCode, String keyword) {
-        return areaGroupRepository.search(blankToNull(fabCode), blankToNull(keyword)).stream()
+        return areaGroupRepository.search(Guards.blankToNull(fabCode), Guards.blankToNull(keyword)).stream()
                 .map(AreaGroupAdminService::toView)
                 .toList();
     }
@@ -52,8 +55,8 @@ public class AreaGroupAdminService {
 
     @Transactional
     public AreaGroupView create(AreaGroupReq req) {
-        requireText(req.groupName(), "groupName");
-        requireText(req.fabCode(), "fabCode");
+        Guards.requireText(req.groupName(), "groupName");
+        Guards.requireText(req.fabCode(), "fabCode");
         requireActiveFabByCode(req.fabCode());
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_AREA_GROUP, req.groupCode(),
                 Map.of("fab", req.fabCode().trim()));
@@ -70,7 +73,7 @@ public class AreaGroupAdminService {
     @Transactional
     public AreaGroupView update(String id, AreaGroupReq req) {
         CimAreaGroup entity = requireGroup(id);
-        requireText(req.groupName(), "groupName");
+        Guards.requireText(req.groupName(), "groupName");
         assertNotLockedByOther(entity.getOccupied(), entity.getOccupiedBy());
         // groupCode / fabCode 是主标识与归属：不可改（成员按 id 引用，改名会造成两套口径）
         entity.setGroupName(req.groupName().trim());
@@ -164,13 +167,5 @@ public class AreaGroupAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

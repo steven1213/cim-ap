@@ -3,8 +3,6 @@ package com.cim.mds.server.equipment;
 import java.util.List;
 import java.util.Map;
 
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.mds.server.namingrule.NamingRuleAdminService;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
@@ -13,6 +11,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 机台组（ToolGroup）管理——派工候选池（ISA-95 Work Center 口径，v2 新增）。
@@ -54,7 +55,7 @@ public class ToolGroupAdminService {
 
     @Transactional(readOnly = true)
     public List<ToolGroupView> list(String keyword, String classCode) {
-        List<CimToolGroup> groups = groupRepository.search(blankToNull(keyword), blankToNull(classCode));
+        List<CimToolGroup> groups = groupRepository.search(Guards.blankToNull(keyword), Guards.blankToNull(classCode));
         return groups.stream().map(this::toView).toList();
     }
 
@@ -62,7 +63,7 @@ public class ToolGroupAdminService {
 
     @Transactional
     public ToolGroupView create(ToolGroupReq req) {
-        requireText(req.groupName(), "groupName");
+        Guards.requireText(req.groupName(), "groupName");
         CimEquipmentClass cls = requireClassByCode(req.classCode());
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_TOOL_GROUP, req.groupCode(),
                 Map.of("kind", cls.getKindCode(), "type", cls.getClassCode()));
@@ -78,7 +79,7 @@ public class ToolGroupAdminService {
     @Transactional
     public ToolGroupView update(String id, ToolGroupReq req) {
         CimToolGroup entity = requireGroup(id);
-        requireText(req.groupName(), "groupName");
+        Guards.requireText(req.groupName(), "groupName");
         assertNotLockedByOther(entity);
         CimEquipmentClass cls = requireClassByCode(req.classCode());
         // groupCode 建后不可改；换绑机型时若已有异机型成员则拒绝（先移出成员）
@@ -166,7 +167,7 @@ public class ToolGroupAdminService {
     }
 
     private CimEquipmentClass requireClassByCode(String classCode) {
-        requireText(classCode, "classCode");
+        Guards.requireText(classCode, "classCode");
         CimEquipmentClass cls = classRepository.findByClassCodeAndDeletedFalse(classCode.trim())
                 .orElseThrow(() -> new BizException(BizCode.DATA_NOT_FOUND, "机型不存在: " + classCode));
         if (!Boolean.TRUE.equals(cls.getEnabled())) {
@@ -219,13 +220,5 @@ public class ToolGroupAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

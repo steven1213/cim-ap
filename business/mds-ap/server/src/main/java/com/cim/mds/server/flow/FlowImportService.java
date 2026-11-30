@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.cim.mds.server.editlock.EditLockSupport;
 
 /**
  * 流程三段式 Excel 导入（P2，P07 导入向导后端；对标 myCIM importExcelWithFod 的
@@ -608,7 +609,7 @@ public class FlowImportService {
         }
         if (Boolean.TRUE.equals(flow.getIsOccupied())
                 && flow.getOccupiedBy() != null
-                && !flow.getOccupiedBy().equals(com.cim.mds.server.site.EditLockSupport.currentUser())) {
+                && !flow.getOccupiedBy().equals(com.cim.mds.server.editlock.EditLockSupport.currentUser())) {
             return "流程 " + flow.getFlowCode() + " 正被 " + flow.getOccupiedBy() + " 锁定编辑";
         }
         return null;
@@ -622,7 +623,7 @@ public class FlowImportService {
         }
         if (Boolean.TRUE.equals(flow.getIsOccupied())
                 && flow.getOccupiedBy() != null
-                && !flow.getOccupiedBy().equals(com.cim.mds.server.site.EditLockSupport.currentUser())) {
+                && !flow.getOccupiedBy().equals(com.cim.mds.server.editlock.EditLockSupport.currentUser())) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED,
                     "mds.biz.flow.importLockedByOther", code, flow.getOccupiedBy());
         }

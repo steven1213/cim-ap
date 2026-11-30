@@ -15,8 +15,6 @@ import com.cim.mds.server.flow.CimParamDef;
 import com.cim.mds.server.flow.CimParamDefRepository;
 import com.cim.mds.server.site.CimProduct;
 import com.cim.mds.server.site.CimProductRepository;
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -25,6 +23,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 消耗品 BOM 管理——「在哪里、消耗多少」的消耗契约 CRUD（V38）。
@@ -91,8 +92,8 @@ public class ConsBomAdminService {
     @Transactional(readOnly = true)
     public List<BomView> list(String productId, String flowId, String operationId,
                               String status, String keyword) {
-        return bomRepository.search(blankToNull(productId), blankToNull(flowId),
-                blankToNull(operationId), blankToNull(status), blankToNull(keyword)).stream()
+        return bomRepository.search(Guards.blankToNull(productId), Guards.blankToNull(flowId),
+                Guards.blankToNull(operationId), Guards.blankToNull(status), Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -107,8 +108,8 @@ public class ConsBomAdminService {
 
     @Transactional
     public BomView create(BomReq req) {
-        requireText(req.bomCode(), "bomCode");
-        requireText(req.bomName(), "bomName");
+        Guards.requireText(req.bomCode(), "bomCode");
+        Guards.requireText(req.bomName(), "bomName");
         String code = req.bomCode().trim();
         if (bomRepository.existsByBomCodeAndDeletedFalse(code)) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.consBom.codeDuplicate", code);
@@ -128,7 +129,7 @@ public class ConsBomAdminService {
     @Transactional
     public BomView update(String id, BomReq req) {
         CimConsBom entity = requireBom(id);
-        requireText(req.bomName(), "bomName");
+        Guards.requireText(req.bomName(), "bomName");
         if (!CimConsBom.STATUS_DRAFT.equals(entity.getStatus())) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED,
                     "mds.biz.consBom.statusEditNotAllowed", entity.getStatus());
@@ -216,8 +217,8 @@ public class ConsBomAdminService {
         Set<String> specIds = new HashSet<>();
         for (LineReq line : lines) {
             CimConsumable spec = requireSpec(line.specId());
-            requireText(line.consumeType(), "consumeType");
-            requireText(line.basis(), "basis");
+            Guards.requireText(line.consumeType(), "consumeType");
+            Guards.requireText(line.basis(), "basis");
             requireDictItem(DICT_CONSUME_TYPE, line.consumeType());
             requireDictItem(DICT_CONS_BASIS, line.basis());
             requireDictItem(DICT_EXPIRY_POLICY, line.expiryPolicy());
@@ -231,8 +232,8 @@ public class ConsBomAdminService {
                 throw BizException.of(BizCode.PARAM_INVALID,
                         "mds.biz.consBom.toleranceInvalid", spec.getConsCode());
             }
-            if (CimConsBomLine.CT_VARIABLE.equals(trimToNull(line.consumeType()))) {
-                String paramKey = trimToNull(line.paramKey());
+            if (CimConsBomLine.CT_VARIABLE.equals(Guards.trimToNull(line.consumeType()))) {
+                String paramKey = Guards.trimToNull(line.paramKey());
                 if (paramKey == null) {
                     throw BizException.of(BizCode.PARAM_INVALID,
                             "mds.biz.consBom.paramRequired", spec.getConsCode());
@@ -248,7 +249,7 @@ public class ConsBomAdminService {
                     throw BizException.of(BizCode.PARAM_INVALID,
                             "mds.biz.consBom.paramQtyInvalid", paramKey);
                 }
-            } else if (CimConsBomLine.CT_FIXED.equals(trimToNull(line.consumeType()))
+            } else if (CimConsBomLine.CT_FIXED.equals(Guards.trimToNull(line.consumeType()))
                     && line.paramKey() != null) {
                 throw BizException.of(BizCode.PARAM_INVALID,
                         "mds.biz.consBom.fixedNoParam", spec.getConsCode());
@@ -267,18 +268,18 @@ public class ConsBomAdminService {
             CimConsBomLine line = new CimConsBomLine();
             line.setBomId(bomId);
             line.setSpecId(req.specId().trim());
-            line.setConsumeType(trimToNull(req.consumeType()));
-            line.setBasis(trimToNull(req.basis()));
+            line.setConsumeType(Guards.trimToNull(req.consumeType()));
+            line.setBasis(Guards.trimToNull(req.basis()));
             line.setStdQty(req.stdQty());
             line.setTolerancePct(req.tolerancePct());
             line.setLossFactor(req.lossFactor());
-            line.setParamKey(trimToNull(req.paramKey()));
+            line.setParamKey(Guards.trimToNull(req.paramKey()));
             line.setParamQtyPerUnit(req.paramQtyPerUnit());
-            line.setSubstituteGroup(trimToNull(req.substituteGroup()));
+            line.setSubstituteGroup(Guards.trimToNull(req.substituteGroup()));
             line.setSubPriority(req.subPriority());
-            line.setExpiryPolicy(trimToNull(req.expiryPolicy()));
+            line.setExpiryPolicy(Guards.trimToNull(req.expiryPolicy()));
             line.setSortNo(req.sortNo() == null ? ++sort * 10 : req.sortNo());
-            line.setNote(trimToNull(req.note()));
+            line.setNote(Guards.trimToNull(req.note()));
             saved.add(lineRepository.save(line));
         }
         return toLineViews(saved);
@@ -291,9 +292,9 @@ public class ConsBomAdminService {
 
     /** 绑定上下文引用校验：产品/流程/工序必填且存在；机台可空非空须存在。返回工序当前版本。 */
     private OpRef requireContext(BomReq req) {
-        requireText(req.productId(), "productId");
-        requireText(req.flowId(), "flowId");
-        requireText(req.operationId(), "operationId");
+        Guards.requireText(req.productId(), "productId");
+        Guards.requireText(req.flowId(), "flowId");
+        Guards.requireText(req.operationId(), "operationId");
         if (productRepository.findById(req.productId()).filter(p -> !Boolean.TRUE.equals(p.getDeleted())).isEmpty()) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.consBom.refMissing", "productId");
         }
@@ -301,7 +302,7 @@ public class ConsBomAdminService {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.consBom.refMissing", "flowId");
         }
         Integer opVersion = requireOperation(req.operationId()).getVersionNo();
-        if (trimToNull(req.equipmentId()) != null
+        if (Guards.trimToNull(req.equipmentId()) != null
                 && equipmentRepository.findById(req.equipmentId())
                         .filter(e -> !Boolean.TRUE.equals(e.getDeleted())).isEmpty()) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.consBom.refMissing", "equipmentId");
@@ -314,12 +315,12 @@ public class ConsBomAdminService {
         entity.setProductId(req.productId().trim());
         entity.setFlowId(req.flowId().trim());
         entity.setOperationId(req.operationId().trim());
-        entity.setEquipmentId(trimToNull(req.equipmentId()));
+        entity.setEquipmentId(Guards.trimToNull(req.equipmentId()));
     }
 
     /** 规格守门：存在、未删、ACTIVE、material_kind=CONSUMABLE。 */
     private CimConsumable requireSpec(String specId) {
-        requireText(specId, "specId");
+        Guards.requireText(specId, "specId");
         CimConsumable spec = specRepository.findById(specId)
                 .filter(s -> !Boolean.TRUE.equals(s.getDeleted()))
                 .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
@@ -387,7 +388,7 @@ public class ConsBomAdminService {
     }
 
     private void requireDictItem(String dictCode, String value) {
-        String v = trimToNull(value);
+        String v = Guards.trimToNull(value);
         if (v == null) {
             return;
         }
@@ -413,17 +414,6 @@ public class ConsBomAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

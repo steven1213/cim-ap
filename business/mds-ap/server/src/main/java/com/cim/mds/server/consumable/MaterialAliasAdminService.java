@@ -2,8 +2,6 @@ package com.cim.mds.server.consumable;
 
 import java.util.List;
 
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -11,6 +9,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 物料别名管理——三套料号映射 CRUD（V42 评审 P2）。
@@ -40,8 +41,8 @@ public class MaterialAliasAdminService {
 
     @Transactional(readOnly = true)
     public List<MaterialAliasView> list(String consumableId, String aliasType, String keyword) {
-        return repository.search(blankToNull(consumableId), blankToNull(aliasType),
-                        blankToNull(keyword)).stream()
+        return repository.search(Guards.blankToNull(consumableId), Guards.blankToNull(aliasType),
+                        Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -50,8 +51,8 @@ public class MaterialAliasAdminService {
 
     @Transactional
     public MaterialAliasView create(MaterialAliasReq req) {
-        requireText(req.consumableId(), "consumableId");
-        requireText(req.aliasCode(), "aliasCode");
+        Guards.requireText(req.consumableId(), "consumableId");
+        Guards.requireText(req.aliasCode(), "aliasCode");
         String type = requireType(req.aliasType());
         requireConsumable(req.consumableId());
         if (repository.existsByConsumableIdAndAliasTypeAndAliasCodeAndDeletedFalse(
@@ -69,7 +70,7 @@ public class MaterialAliasAdminService {
     @Transactional
     public MaterialAliasView update(String id, MaterialAliasReq req) {
         CimMaterialAlias entity = requireOne(id);
-        requireText(req.aliasCode(), "aliasCode");
+        Guards.requireText(req.aliasCode(), "aliasCode");
         String type = requireType(req.aliasType());
         requireConsumable(req.consumableId());
         // alias_code 建后不可改（外部体系引用锚点）；类型/耗材可改但三元判重
@@ -144,13 +145,5 @@ public class MaterialAliasAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

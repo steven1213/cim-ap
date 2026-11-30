@@ -5,10 +5,6 @@ import java.util.List;
 
 import com.cim.mds.server.equipment.CimEquipment;
 import com.cim.mds.server.equipment.CimEquipmentRepository;
-import com.cim.mds.server.flow.CimFlowStepRepository;
-import com.cim.mds.server.flow.CimOperationRepository;
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -17,6 +13,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 光罩（Reticle）管理——光刻关键耗材级主数据 CRUD（V32）。
@@ -37,8 +36,7 @@ public class ReticleAdminService {
 
     private final CimReticleRepository reticleRepository;
     private final CimEquipmentRepository equipmentRepository;
-    private final CimOperationRepository operationRepository;
-    private final CimFlowStepRepository stepRepository;
+    private final ReticleReferenceChecker referenceChecker;
     private final com.cim.mds.server.site.CimTechnologyRepository technologyRepository;
     private final SysDictService dictService;
 
@@ -66,8 +64,8 @@ public class ReticleAdminService {
 
     @Transactional(readOnly = true)
     public List<ReticleView> list(String status, String equipmentId, String keyword) {
-        return reticleRepository.search(blankToNull(status), blankToNull(equipmentId),
-                        blankToNull(keyword)).stream()
+        return reticleRepository.search(Guards.blankToNull(status), Guards.blankToNull(equipmentId),
+                        Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -76,8 +74,8 @@ public class ReticleAdminService {
 
     @Transactional
     public ReticleView create(ReticleReq req) {
-        requireText(req.reticleCode(), "reticleCode");
-        requireText(req.reticleName(), "reticleName");
+        Guards.requireText(req.reticleCode(), "reticleCode");
+        Guards.requireText(req.reticleName(), "reticleName");
         String code = req.reticleCode().trim();
         if (reticleRepository.existsByReticleCodeAndDeletedFalse(code)) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.reticle.codeDuplicate", code);
@@ -93,7 +91,7 @@ public class ReticleAdminService {
     @Transactional
     public ReticleView update(String id, ReticleReq req) {
         CimReticle entity = requireReticle(id);
-        requireText(req.reticleName(), "reticleName");
+        Guards.requireText(req.reticleName(), "reticleName");
         requireEquipment(req.homeEquipmentId());
         requireDictItem(DICT_RETICLE_STATUS, req.status());
         assertNotLockedByOther(entity);
@@ -106,9 +104,8 @@ public class ReticleAdminService {
     public void delete(String id) {
         CimReticle entity = requireReticle(id);
         assertNotLockedByOther(entity);
-        // 守门：被工序或流程步骤按 code 引用不可删
-        if (operationRepository.existsByReticleRefAndDeletedFalse(entity.getReticleCode())
-                || stepRepository.existsByReticleRefAndDeletedFalse(entity.getReticleCode())) {
+        // 守门：被工序或流程步骤按 code 引用不可删（引用事实经防腐接口问 flow 域）
+        if (referenceChecker.isReferencedByFlow(entity.getReticleCode())) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED,
                     "mds.biz.reticle.referencedNoDelete", entity.getReticleCode());
         }
@@ -120,19 +117,19 @@ public class ReticleAdminService {
 
     private void apply(CimReticle entity, ReticleReq req) {
         entity.setReticleName(req.reticleName().trim());
-        entity.setLayer(trimToNull(req.layer()));
+        entity.setLayer(Guards.trimToNull(req.layer()));
         entity.setWaferSize(requireDictItem(DICT_WAFER_SIZE, req.waferSize()));
         entity.setPlateSize(requireDictItem(DICT_RETICLE_PLATE_SIZE, req.plateSize()));
         // tech_code 引用守门（与产品 tech_code 同口径：填了必须是库内有效制程技术）
-        String tech = trimToNull(req.techCode());
+        String tech = Guards.trimToNull(req.techCode());
         if (tech != null && technologyRepository.findByTechCodeAndDeletedFalse(tech).isEmpty()) {
             throw new BizException(BizCode.DATA_NOT_FOUND, "制程技术不存在: " + tech);
         }
         entity.setTechCode(tech);
-        entity.setStatus(trimToNull(req.status()));
-        entity.setHomeEquipmentId(trimToNull(req.homeEquipmentId()));
-        entity.setShelf(trimToNull(req.shelf()));
-        entity.setSlot(trimToNull(req.slot()));
+        entity.setStatus(Guards.trimToNull(req.status()));
+        entity.setHomeEquipmentId(Guards.trimToNull(req.homeEquipmentId()));
+        entity.setShelf(Guards.trimToNull(req.shelf()));
+        entity.setSlot(Guards.trimToNull(req.slot()));
         entity.setUsageCount(req.usageCount() == null ? 0 : req.usageCount());
         entity.setUsageLimit(req.usageLimit());
         entity.setExpiryDate(req.expiryDate() == null || req.expiryDate().isBlank()
@@ -161,7 +158,7 @@ public class ReticleAdminService {
 
     /** 字典值守门：非空值必须是该字典的启用 itemKey；返回归一化值（trim 后，空入空出）。 */
     private String requireDictItem(String dictCode, String value) {
-        String v = trimToNull(value);
+        String v = Guards.trimToNull(value);
         if (v == null) {
             return null;
         }
@@ -202,17 +199,6 @@ public class ReticleAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

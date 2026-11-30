@@ -10,6 +10,9 @@ import com.cim.spring.support.web.BizException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 制程技术（Technology）管理——产品管理域（技术节点分类）。
@@ -41,7 +44,7 @@ public class TechnologyAdminService {
 
     @Transactional(readOnly = true)
     public List<TechnologyView> list(String keyword) {
-        return technologyRepository.search(blankToNull(keyword)).stream()
+        return technologyRepository.search(Guards.blankToNull(keyword)).stream()
                 .map(TechnologyAdminService::toView)
                 .toList();
     }
@@ -50,7 +53,7 @@ public class TechnologyAdminService {
 
     @Transactional
     public TechnologyView create(TechnologyReq req) {
-        requireText(req.techName(), "techName");
+        Guards.requireText(req.techName(), "techName");
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_TECHNOLOGY,
                 req.techCode(), Map.of());
         if (technologyRepository.findByTechCodeAndDeletedFalse(code).isPresent()) {
@@ -65,7 +68,7 @@ public class TechnologyAdminService {
     @Transactional
     public TechnologyView update(String id, TechnologyReq req) {
         CimTechnology entity = requireTechnology(id);
-        requireText(req.techName(), "techName");
+        Guards.requireText(req.techName(), "techName");
         assertNotLockedByOther(entity.getOccupied(), entity.getOccupiedBy());
         // techCode 是全局唯一主标识（将来 Product 按 code 引用）：建后不可改
         entity.setTechName(req.techName().trim());
@@ -127,13 +130,5 @@ public class TechnologyAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

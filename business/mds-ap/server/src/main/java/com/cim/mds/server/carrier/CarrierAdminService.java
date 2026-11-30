@@ -4,8 +4,6 @@ import java.util.List;
 
 import com.cim.mds.server.equipment.CimEquipment;
 import com.cim.mds.server.equipment.CimEquipmentRepository;
-import com.cim.mds.server.site.EditLockDefData;
-import com.cim.mds.server.site.EditLockSupport;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -14,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 载具（Carrier/Cassette）管理——E87 Carrier 口径的台账主数据 CRUD（V31）。
@@ -58,8 +59,8 @@ public class CarrierAdminService {
 
     @Transactional(readOnly = true)
     public List<CarrierView> list(String status, String equipmentId, String keyword) {
-        return carrierRepository.search(blankToNull(status), blankToNull(equipmentId),
-                        blankToNull(keyword)).stream()
+        return carrierRepository.search(Guards.blankToNull(status), Guards.blankToNull(equipmentId),
+                        Guards.blankToNull(keyword)).stream()
                 .map(this::toView)
                 .toList();
     }
@@ -68,8 +69,8 @@ public class CarrierAdminService {
 
     @Transactional
     public CarrierView create(CarrierReq req) {
-        requireText(req.carrierCode(), "carrierCode");
-        requireText(req.carrierName(), "carrierName");
+        Guards.requireText(req.carrierCode(), "carrierCode");
+        Guards.requireText(req.carrierName(), "carrierName");
         String code = req.carrierCode().trim();
         if (carrierRepository.existsByCarrierCodeAndDeletedFalse(code)) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.carrier.codeDuplicate", code);
@@ -86,7 +87,7 @@ public class CarrierAdminService {
     @Transactional
     public CarrierView update(String id, CarrierReq req) {
         CimCarrier entity = requireCarrier(id);
-        requireText(req.carrierName(), "carrierName");
+        Guards.requireText(req.carrierName(), "carrierName");
         requireEquipment(req.homeEquipmentId());
         requireDictItem(DICT_CARRIER_TYPE, req.carrierType());
         requireDictItem(DICT_CARRIER_STATUS, req.status());
@@ -108,12 +109,12 @@ public class CarrierAdminService {
 
     private void apply(CimCarrier entity, CarrierReq req) {
         entity.setCarrierName(req.carrierName().trim());
-        entity.setCarrierType(trimToNull(req.carrierType()));
+        entity.setCarrierType(Guards.trimToNull(req.carrierType()));
         entity.setWaferSize(requireDictItem(DICT_WAFER_SIZE, req.waferSize()));
         entity.setCapacity(req.capacity());
-        entity.setStatus(trimToNull(req.status()));
-        entity.setHomeEquipmentId(trimToNull(req.homeEquipmentId()));
-        entity.setCurrentLotId(trimToNull(req.currentLotId()));
+        entity.setStatus(Guards.trimToNull(req.status()));
+        entity.setHomeEquipmentId(Guards.trimToNull(req.homeEquipmentId()));
+        entity.setCurrentLotId(Guards.trimToNull(req.currentLotId()));
         entity.setWaferQty(req.waferQty());
         entity.setEnabled(req.enabled() == null || req.enabled());
     }
@@ -139,7 +140,7 @@ public class CarrierAdminService {
 
     /** 字典值守门：非空值必须是该字典的启用 itemKey；返回归一化值（trim 后，空入空出）。 */
     private String requireDictItem(String dictCode, String value) {
-        String v = trimToNull(value);
+        String v = Guards.trimToNull(value);
         if (v == null) {
             return null;
         }
@@ -177,17 +178,6 @@ public class CarrierAdminService {
         entity.setOccupiedAt(null);
     }
 
-    private static void requireText(String value, String field) {
-        if (!StringUtils.hasText(value)) {
-            throw BizException.of(BizCode.PARAM_INVALID, "mds.common.fieldRequired", field);
-        }
-    }
 
-    private static String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
 }

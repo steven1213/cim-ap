@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import com.cim.mds.server.editlock.EditLockSupport;
 
 /**
  * 流程域事件历史行（V24，P3-2 拍板项 D）——动作级事件，一张通用表承载 flow 域全部动作。

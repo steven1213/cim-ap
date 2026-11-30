@@ -12,6 +12,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import com.cim.mds.server.editlock.EditLockDefData;
+import com.cim.mds.server.editlock.EditLockSupport;
+import com.cim.mds.server.editlock.LocationLockController;
+import com.cim.mds.server.support.Guards;
 
 /**
  * 湾 / 设备位主数据服务（Bay / Stage，层级第四、五层）。
@@ -62,7 +66,7 @@ public class BayStageAdminService {
     public List<BayView> listBays(String fabCode, String areaCode, String keyword) {
         Map<String, String> fabNames = fabNameMap();
         Map<String, String> areaNames = areaNameMap();
-        return bayRepository.search(blankToNull(fabCode), blankToNull(areaCode), blankToNull(keyword)).stream()
+        return bayRepository.search(Guards.blankToNull(fabCode), Guards.blankToNull(areaCode), Guards.blankToNull(keyword)).stream()
                 .map(b -> new BayView(b.getId(), b.getBayCode(), b.getFabCode(),
                         fabNames.get(b.getFabCode()), b.getAreaCode(),
                         areaNames.get(b.getFabCode() + "/" + b.getAreaCode()),
@@ -73,9 +77,9 @@ public class BayStageAdminService {
 
     @Transactional
     public BayView createBay(BayReq req) {
-        requireText(req.fabCode(), "fabCode");
-        requireText(req.areaCode(), "areaCode");
-        requireText(req.bayName(), "bayName");
+        Guards.requireText(req.fabCode(), "fabCode");
+        Guards.requireText(req.areaCode(), "areaCode");
+        Guards.requireText(req.bayName(), "bayName");
         requireActiveFabByCode(req.fabCode());
         requireActiveAreaInFab(req.fabCode(), req.areaCode());
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_BAY, req.bayCode(),
@@ -93,7 +97,7 @@ public class BayStageAdminService {
     @Transactional
     public BayView updateBay(String id, BayReq req) {
         CimBay entity = requireBay(id);
-        requireText(req.bayName(), "bayName");
+        Guards.requireText(req.bayName(), "bayName");
         assertNotLockedByOther(entity.getOccupied(), entity.getOccupiedBy());
         // 编码不可改；换 Area 属搬迁：①新 Area 必须启用且仍属本 Fab②Bay 下仍有 Stage 时禁止
         if (req.areaCode() != null && !req.areaCode().isBlank()
@@ -131,7 +135,7 @@ public class BayStageAdminService {
     @Transactional(readOnly = true)
     public List<StageView> listStages(String fabCode, String bayCode, String keyword) {
         Map<String, String> bayNames = bayNameMap();
-        return stageRepository.search(blankToNull(fabCode), blankToNull(bayCode), blankToNull(keyword)).stream()
+        return stageRepository.search(Guards.blankToNull(fabCode), Guards.blankToNull(bayCode), Guards.blankToNull(keyword)).stream()
                 .map(s -> new StageView(s.getId(), s.getStageCode(), s.getFabCode(), s.getBayCode(),
                         bayNames.get(s.getFabCode() + "/" + s.getBayCode()), s.getStageName(), s.getRemark(),
                         s.getEnabled(), s.getDescription(), s.getOccupied(), s.getOccupiedBy()))
@@ -140,9 +144,9 @@ public class BayStageAdminService {
 
     @Transactional
     public StageView createStage(StageReq req) {
-        requireText(req.fabCode(), "fabCode");
-        requireText(req.bayCode(), "bayCode");
-        requireText(req.stageName(), "stageName");
+        Guards.requireText(req.fabCode(), "fabCode");
+        Guards.requireText(req.bayCode(), "bayCode");
+        Guards.requireText(req.stageName(), "stageName");
         requireActiveBayInFab(req.fabCode(), req.bayCode());
         String code = namingRuleService.apply(NamingRuleAdminService.OBJ_STAGE, req.stageCode(),
                 Map.of("fab", req.fabCode().trim(), "bay", req.bayCode().trim()));
@@ -159,7 +163,7 @@ public class BayStageAdminService {
     @Transactional
     public StageView updateStage(String id, StageReq req) {
         CimStage entity = requireStage(id);
-        requireText(req.stageName(), "stageName");
+        Guards.requireText(req.stageName(), "stageName");
         assertNotLockedByOther(entity.getOccupied(), entity.getOccupiedBy());
         // 换 Bay 属搬迁：新 Bay 必须启用且属本 Fab。Stage 是位置树叶子——
         // 将来设备以 location_id 落 Stage 后，搬迁守门需叠加设备占用检查（设备域接入时补）。
@@ -299,13 +303,5 @@ public class BayStageAdminService {
                 s.getOccupied(), s.getOccupiedBy());
     }
 
-    private static String blankToNull(String v) {
-        return v == null || v.isBlank() ? null : v.trim();
-    }
 
-    private static void requireText(String v, String field) {
-        if (v == null || v.isBlank()) {
-            throw new BizException(BizCode.PARAM_INVALID, field + " 不能为空");
-        }
-    }
 }

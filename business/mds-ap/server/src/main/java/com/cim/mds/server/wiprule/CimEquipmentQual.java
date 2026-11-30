@@ -1,6 +1,5 @@
 package com.cim.mds.server.wiprule;
 
-import com.cim.mds.server.site.EditLockDefData;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,6 +9,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 设备资格矩阵（Equipment Qualification）——机台的时效性运行许可（V41）。

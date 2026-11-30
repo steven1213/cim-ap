@@ -1,6 +1,5 @@
 package com.cim.mds.server.dynamicquery;
 
-import com.cim.mds.server.site.EditLockDefData;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -8,6 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import com.cim.mds.server.editlock.EditLockDefData;
 
 /**
  * 动态查询定义（V39）——「取数契约」：sql_text + 声明参数 + 分页上限。
