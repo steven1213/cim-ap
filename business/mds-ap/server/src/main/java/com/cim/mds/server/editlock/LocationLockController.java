@@ -58,10 +58,8 @@ public class LocationLockController {
         merged.put("edcSet", MdsPermissions.EDC_SET_UPDATE);
         merged.put("edcReportTpl", MdsPermissions.EDC_TPL_UPDATE);
         merged.put("edcPlan", MdsPermissions.EDC_PLAN_UPDATE);
-        merged.put("inspectionStd", MdsPermissions.INSP_UPDATE);
         merged.put("consumable", MdsPermissions.CONS_UPDATE);
         merged.put("consBom", MdsPermissions.CONS_BOM_UPDATE);
-        merged.put("carrier", MdsPermissions.CARRIER_UPDATE);
         merged.put("queryDef", MdsPermissions.DQ_UPDATE);
         merged.put("viewModel", MdsPermissions.VM_UPDATE);
         merged.put("lotPriority", MdsPermissions.LOTP_UPDATE);

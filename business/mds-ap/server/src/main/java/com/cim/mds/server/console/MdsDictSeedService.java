@@ -155,32 +155,7 @@ public class MdsDictSeedService {
             // 原因码归属部门（V16 → V36 改版）：部门真源已迁移到 IAM 组织架构
             // （nodeType=DEPT），静态字典 mds.owning_dept 废弃删除（不留双轨）；
             // 业务取数走 DirectoryClient.orgOptions()。
-            // 载具类型（V31，SEMI E87 Carrier 口径）：AMHS 全链物理载体分类
-            new DictDef("mds.carrier_type", "载具类型", List.of(
-                    new ItemDef("CASSETTE", "花篮（Cassette）", 10),
-                    new ItemDef("FOUP", "FOUP（300mm 真空载具）", 20),
-                    new ItemDef("RETICLE_BOX", "光罩盒", 30),
-                    new ItemDef("WAFER_BOX", "晶圆盒", 40),
-                    new ItemDef("OTHER", "其他", 90))),
-            // 光罩版尺寸（V35：曝光机兼容性判断依据；6 寸线常用 5/6 寸版，12 寸线 6/9 寸版）
-            new DictDef("mds.reticle_plate_size", "光罩版尺寸", List.of(
-                    new ItemDef("5", "5 英寸版", 10),
-                    new ItemDef("6", "6 英寸版", 20),
-                    new ItemDef("9", "9 英寸版", 30))),
-            // 载具台账状态（V31）：运行时状态机归 MCS，主数据只存台账级状态
-            new DictDef("mds.carrier_status", "载具状态", List.of(
-                    new ItemDef("IN_STOCK", "空闲在库", 10),
-                    new ItemDef("IN_USE", "使用中", 20),
-                    new ItemDef("IN_CLEANING", "清洗中", 30),
-                    new ItemDef("MAINTENANCE", "维护中", 40),
-                    new ItemDef("SCRAPPED", "报废", 90))),
-            // 光罩状态（V32）：寿命双轨（次数/有效期），判定归运行域
-            new DictDef("mds.reticle_status", "光罩状态", List.of(
-                    new ItemDef("IN_STOCK", "在库", 10),
-                    new ItemDef("ACTIVE", "在用", 20),
-                    new ItemDef("DAMAGED", "损伤", 30),
-                    new ItemDef("EXPIRED", "过期", 40),
-                    new ItemDef("SCRAPPED", "报废", 90))),
+            // 载具（迁 CarrierModule）/ 检验标准（迁 InspectionModule）的字典随模块声明
             // Sorter Job 类型（V44，GAP-04 备案）：行业八类（转移/分离/合并/组合/分类/翻转），
             // 分类含四子模式（随机化/压缩/倒置/指定分布）；6 寸手动机台为主，Sorter
             // 自动化后置——本轮仅字典备案，不建域表，执行域按 itemKey 引用
@@ -194,28 +169,6 @@ public class MdsDictSeedService {
                     new ItemDef("INVERT", "倒置（分类）", 70),
                     new ItemDef("ASSIGN_DIST", "指定分布（分类）", 80),
                     new ItemDef("FLIP", "翻转", 90))),
-            // 抽样方案（V33，检验标准头）
-            new DictDef("mds.sampling_type", "抽样方案", List.of(
-                    new ItemDef("FULL", "全检", 10),
-                    new ItemDef("SAMPLING", "抽检", 20),
-                    new ItemDef("FIRST_ARTICLE", "首件检验", 30),
-                    new ItemDef("PERIODIC", "周期抽检", 40))),
-            // AQL 允收水准（V33，GB/T 2828.1 / ANSI/ASQ Z1.4 特殊检验水准常用值）
-            new DictDef("mds.aql_level", "AQL 允收水准", List.of(
-                    new ItemDef("0.065", "AQL 0.065", 10),
-                    new ItemDef("0.10", "AQL 0.10", 20),
-                    new ItemDef("0.15", "AQL 0.15", 30),
-                    new ItemDef("0.25", "AQL 0.25", 40),
-                    new ItemDef("0.40", "AQL 0.40", 50),
-                    new ItemDef("0.65", "AQL 0.65", 60),
-                    new ItemDef("1.0", "AQL 1.0", 70),
-                    new ItemDef("1.5", "AQL 1.5", 80),
-                    new ItemDef("2.5", "AQL 2.5", 90))),
-            // 缺陷等级（V33，检验项明细）
-            new DictDef("mds.defect_level", "缺陷等级", List.of(
-                    new ItemDef("CRITICAL", "致命缺陷（CRITICAL）", 10),
-                    new ItemDef("MAJOR", "主要缺陷（MAJOR）", 20),
-                    new ItemDef("MINOR", "次要缺陷（MINOR）", 30))),
             // 耗材类别（V34/V37：TOOL 移除——耐用工具归 equipment 域）
             new DictDef("mds.consumable_type", "耗材类别", List.of(
                     new ItemDef("CHEMICAL", "化学品", 10),

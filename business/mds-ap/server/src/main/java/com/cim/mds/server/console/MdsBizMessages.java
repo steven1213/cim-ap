@@ -41,9 +41,7 @@ public final class MdsBizMessages {
             // ---- 位置（Area，V36 Hold Setting）----
             Map.entry("mds.biz.dept.notFound", "部门编码不在组织架构中: {0}"),
             Map.entry("mds.biz.dept.directoryDown", "部门目录服务不可达，暂不能保存部门引用: {0}"),
-            // ---- 载具（Carrier，V31）----
-            Map.entry("mds.biz.carrier.codeDuplicate", "载具编码 {0} 已存在"),
-            Map.entry("mds.biz.carrier.notFound", "载具不存在: {0}"),
+            // ---- WIP 规则域（V40：派工优先级/Hold 类型/合批规则/设备资格/抽检计划）----
             Map.entry("mds.biz.lotp.codeDuplicate", "优先级编码 {0} 已存在"),
             Map.entry("mds.biz.lotp.notFound", "优先级等级不存在: {0}"),
             Map.entry("mds.biz.lotp.scoreRequired", "派工分值必填"),
@@ -81,14 +79,7 @@ public final class MdsBizMessages {
             Map.entry("mds.biz.flow.reworkSpecModeInvalid", "返工规格口径 {0} 无效（INHERIT/OVERRIDE）"),
             Map.entry("mds.biz.flow.qtimeWarnInvalid", "Q-time 预警提前量 {0} 无效（必须大于 0 且小于上限 {1} 分钟）"),
             Map.entry("mds.biz.flow.qtimeToolGroupNotFound", "Q-time 引用的设备组不存在: {1}（第 {0} 条）"),
-            Map.entry("mds.biz.carrier.equipmentNotFound", "归属设备不存在: {0}"),
-            Map.entry("mds.biz.carrier.dictInvalid", "{0} 取值不在数据字典内: {1}"),
-            // ---- 光罩（Reticle，V32）----
-            // ---- 检验标准（Inspection，V33）----
-            Map.entry("mds.biz.inspection.codeDuplicate", "检验标准编码 {0} 已存在"),
-            Map.entry("mds.biz.inspection.notFound", "检验标准不存在: {0}"),
-            Map.entry("mds.biz.inspection.dictInvalid", "{0} 取值不在数据字典内: {1}"),
-            Map.entry("mds.biz.inspection.itemCodeDuplicate", "检验项编码 {0} 在同一标准内重复"),
+            // 光罩（迁 ReticleModule）/ 检验标准（迁 InspectionModule）
             // ---- 耗材（Consumable，V34）----
             Map.entry("mds.biz.consumable.codeDuplicate", "耗材编码 {0} 已存在"),
             Map.entry("mds.biz.consumable.notFound", "耗材不存在: {0}"),
@@ -320,9 +311,7 @@ public final class MdsBizMessages {
             // ---- Location (Area, V36 Hold Setting) ----
             Map.entry("mds.biz.dept.notFound", "Department code not found in organization: {0}"),
             Map.entry("mds.biz.dept.directoryDown", "Department directory is unreachable, cannot save department reference now: {0}"),
-            // ---- Carrier (V31) ----
-            Map.entry("mds.biz.carrier.codeDuplicate", "Carrier code {0} already exists"),
-            Map.entry("mds.biz.carrier.notFound", "Carrier not found: {0}"),
+            // ---- WIP rules (V40: lot priority / hold type / batch rule / equip qual / sampling) ----
             Map.entry("mds.biz.lotp.codeDuplicate", "Priority code {0} already exists"),
             Map.entry("mds.biz.lotp.notFound", "Lot priority not found: {0}"),
             Map.entry("mds.biz.lotp.scoreRequired", "Dispatch score is required"),
@@ -360,14 +349,7 @@ public final class MdsBizMessages {
             Map.entry("mds.biz.flow.reworkSpecModeInvalid", "Rework spec mode {0} is invalid (INHERIT/OVERRIDE)"),
             Map.entry("mds.biz.flow.qtimeWarnInvalid", "Q-time warn-before {0} is invalid (must be > 0 and < limit {1} minutes)"),
             Map.entry("mds.biz.flow.qtimeToolGroupNotFound", "Q-time tool group not found: {1} (entry {0})"),
-            Map.entry("mds.biz.carrier.equipmentNotFound", "Home equipment does not exist: {0}"),
-            Map.entry("mds.biz.carrier.dictInvalid", "{0} is not in dictionary: {1}"),
-            // ---- Inspection (V33) ----
-            Map.entry("mds.biz.inspection.codeDuplicate", "Inspection standard code {0} already exists"),
-            Map.entry("mds.biz.inspection.notFound", "Inspection standard not found: {0}"),
-            Map.entry("mds.biz.inspection.dictInvalid", "{0} is not in dictionary: {1}"),
-            Map.entry("mds.biz.inspection.itemCodeDuplicate",
-                    "Item code {0} is duplicated within the same standard"),
+            // Reticle (CarrierModule/InspectionModule migrated)
             // ---- Consumable (V34) ----
             Map.entry("mds.biz.consumable.codeDuplicate", "Consumable code {0} already exists"),
             Map.entry("mds.biz.consumable.notFound", "Consumable not found: {0}"),

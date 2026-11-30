@@ -47,8 +47,6 @@ public class EditLockSupport {
             Map.entry("edcSet", "cim_edc_param_set"),
             Map.entry("edcReportTpl", "cim_edc_report_tpl"),
             Map.entry("edcPlan", "cim_edc_plan"),
-            Map.entry("carrier", "cim_carrier"),
-            Map.entry("inspectionStd", "cim_inspection_std"),
             Map.entry("consumable", "cim_consumable"),
             Map.entry("queryDef", "cim_query_def"),
             Map.entry("viewModel", "cim_view_model"),

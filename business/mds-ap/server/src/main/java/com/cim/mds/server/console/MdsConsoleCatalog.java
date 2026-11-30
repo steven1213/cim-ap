@@ -237,26 +237,8 @@ public final class MdsConsoleCatalog {
         m.add(button("btn.bank.delete", "banks", "mds.nav.banks.action.delete",
                 MdsPermissions.BANK_DELETE, 30));
 
-        // —— 载具（V31：SEMI E87 Carrier 口径，AMHS 全链物理载体台账）——
-        m.add(menu("carriers", "grp.equipment", "/carriers", "CarrierPage",
-                "mds.nav.carriers", "box", MdsPermissions.CARRIER_VIEW, 60));
-        m.add(button("btn.carrier.create", "carriers", "mds.nav.carriers.action.create",
-                MdsPermissions.CARRIER_CREATE, 10));
-        m.add(button("btn.carrier.update", "carriers", "mds.nav.carriers.action.update",
-                MdsPermissions.CARRIER_UPDATE, 20));
-        m.add(button("btn.carrier.delete", "carriers", "mds.nav.carriers.action.delete",
-                MdsPermissions.CARRIER_DELETE, 30));
-
-        // —— 质量与耗材（V33/V34：检验标准 + 耗材台账）——
+        // —— 质量与耗材（V34：耗材台账；检验标准已迁 InspectionModule）——
         m.add(dir("grp.quality", "mds.nav.group.quality", 36));
-        m.add(menu("inspectionStds", "grp.quality", "/inspection-stds", "InspectionPage",
-                "mds.nav.inspectionStds", "check", MdsPermissions.INSP_VIEW, 10));
-        m.add(button("btn.inspection.create", "inspectionStds", "mds.nav.inspectionStds.action.create",
-                MdsPermissions.INSP_CREATE, 10));
-        m.add(button("btn.inspection.update", "inspectionStds", "mds.nav.inspectionStds.action.update",
-                MdsPermissions.INSP_UPDATE, 20));
-        m.add(button("btn.inspection.delete", "inspectionStds", "mds.nav.inspectionStds.action.delete",
-                MdsPermissions.INSP_DELETE, 30));
         m.add(menu("consumables", "grp.quality", "/consumables", "ConsumablePage",
                 "mds.nav.consumables", "box", MdsPermissions.CONS_VIEW, 20));
         m.add(button("btn.consumable.create", "consumables", "mds.nav.consumables.action.create",
@@ -389,37 +371,8 @@ public final class MdsConsoleCatalog {
         m.add(button("btn.dict.delete", "dicts", "mds.nav.dicts.action.delete",
                 PermissionCodes.DICT_REMOVE, 20));
 
-        // —— 状态模型（SEMI E30 状态机口径：状态集合 + 转换 allowlist；
-        //    模型/状态/矩阵均可页面维护，规则表轻量不走编辑锁）——
-        m.add(menu("stateModels", "grp.system", "/state-models", "StateModelPage",
-                "mds.nav.stateModels", "check", MdsPermissions.STATE_MODEL_VIEW, 20));
-        m.add(button("btn.stateModel.create", "stateModels", "mds.nav.stateModels.action.create",
-                MdsPermissions.STATE_MODEL_CREATE, 10));
-        m.add(button("btn.stateModel.save", "stateModels", "mds.nav.stateModels.action.save",
-                MdsPermissions.STATE_MODEL_UPDATE, 20));
-        m.add(button("btn.stateModel.delete", "stateModels", "mds.nav.stateModels.action.delete",
-                MdsPermissions.STATE_MODEL_DELETE, 30));
-
-        // —— 编码规则（配置化 Key Generation：模板段 + 分桶计数器；
-        //    各域 create 同事务占号/校验，规则表轻量不走编辑锁）——
-        m.add(menu("namingRules", "grp.system", "/naming-rules", "NamingRulePage",
-                "mds.nav.namingRules", "hash", MdsPermissions.NAMING_RULE_VIEW, 30));
-        m.add(button("btn.namingRule.create", "namingRules", "mds.nav.namingRules.action.create",
-                MdsPermissions.NAMING_RULE_CREATE, 10));
-        m.add(button("btn.namingRule.save", "namingRules", "mds.nav.namingRules.action.save",
-                MdsPermissions.NAMING_RULE_UPDATE, 20));
-        m.add(button("btn.namingRule.delete", "namingRules", "mds.nav.namingRules.action.delete",
-                MdsPermissions.NAMING_RULE_DELETE, 30));
-
-        // —— 原因码（V16：WIP 事件归因主数据；树即码 + 事件快照治理演示）——
-        m.add(menu("reasonCodes", "grp.system", "/reason-codes", "ReasonCodePage",
-                "mds.nav.reasonCodes", "list", MdsPermissions.REASON_VIEW, 40));
-        m.add(button("btn.reason.create", "reasonCodes", "mds.nav.reasonCodes.action.create",
-                MdsPermissions.REASON_CREATE, 10));
-        m.add(button("btn.reason.save", "reasonCodes", "mds.nav.reasonCodes.action.save",
-                MdsPermissions.REASON_UPDATE, 20));
-        m.add(button("btn.reason.delete", "reasonCodes", "mds.nav.reasonCodes.action.delete",
-                MdsPermissions.REASON_DELETE, 30));
+        // —— 状态模型（迁 StateModelModule）/ 编码规则（迁 NamingRuleModule）/
+        //    原因码（迁 ReasonCodeModule）：域模块经 SPI 并入，本文件不再持有 ——
 
         // —— 菜单管理（sys_menu 在线维护 + 角色授权联动；平台权限码，端点来自 cim-system）——
         m.add(menu("menuAdmin", "grp.system", "/menus", "MenusAdminPage",
@@ -604,17 +557,8 @@ public final class MdsConsoleCatalog {
         p.add(new PermDef(MdsPermissions.BANK_CREATE, "存储区新建"));
         p.add(new PermDef(MdsPermissions.BANK_UPDATE, "存储区编辑"));
         p.add(new PermDef(MdsPermissions.BANK_DELETE, "存储区删除"));
-        // 载具（SEMI E87 Carrier 口径，V31）
-        p.add(new PermDef(MdsPermissions.CARRIER_VIEW, "载具查看"));
-        p.add(new PermDef(MdsPermissions.CARRIER_CREATE, "载具新建"));
-        p.add(new PermDef(MdsPermissions.CARRIER_UPDATE, "载具编辑"));
-        p.add(new PermDef(MdsPermissions.CARRIER_DELETE, "载具删除"));
-        // 光罩（V32）
-        // 检验标准（V33）
-        p.add(new PermDef(MdsPermissions.INSP_VIEW, "检验标准查看"));
-        p.add(new PermDef(MdsPermissions.INSP_CREATE, "检验标准新建"));
-        p.add(new PermDef(MdsPermissions.INSP_UPDATE, "检验标准编辑/检验项维护"));
-        p.add(new PermDef(MdsPermissions.INSP_DELETE, "检验标准删除"));
+        // 载具（迁 CarrierModule）/ 光罩（迁 ReticleModule）
+        // 检验标准（迁 InspectionModule）
         // 耗材台账（V34）
         p.add(new PermDef(MdsPermissions.CONS_VIEW, "耗材查看"));
         p.add(new PermDef(MdsPermissions.CONS_CREATE, "耗材新建"));
@@ -660,21 +604,7 @@ public final class MdsConsoleCatalog {
         p.add(new PermDef(MdsPermissions.VM_UPDATE, "视图模型 编辑（列配置硬校验）"));
         p.add(new PermDef(MdsPermissions.VM_DELETE, "视图模型 删除"));
         p.add(new PermDef(MdsPermissions.DYNAMIC_VIEW, "动态视图 运行时访问（视图未配 perm_code 时的兜底）"));
-        // 状态模型（SEMI E30 状态机口径，模型/状态/转换矩阵页面维护）
-        p.add(new PermDef(MdsPermissions.STATE_MODEL_VIEW, "状态模型查看"));
-        p.add(new PermDef(MdsPermissions.STATE_MODEL_CREATE, "状态模型新建"));
-        p.add(new PermDef(MdsPermissions.STATE_MODEL_UPDATE, "状态模型维护"));
-        p.add(new PermDef(MdsPermissions.STATE_MODEL_DELETE, "状态模型删除"));
-        // 编码规则（配置化 Key Generation，各域 create 守门）
-        p.add(new PermDef(MdsPermissions.NAMING_RULE_VIEW, "编码规则查看"));
-        p.add(new PermDef(MdsPermissions.NAMING_RULE_CREATE, "编码规则新建"));
-        p.add(new PermDef(MdsPermissions.NAMING_RULE_UPDATE, "编码规则维护"));
-        p.add(new PermDef(MdsPermissions.NAMING_RULE_DELETE, "编码规则删除"));
-        // 原因码（WIP 事件归因主数据 + 快照治理）
-        p.add(new PermDef(MdsPermissions.REASON_VIEW, "原因码查看"));
-        p.add(new PermDef(MdsPermissions.REASON_CREATE, "原因码新建"));
-        p.add(new PermDef(MdsPermissions.REASON_UPDATE, "原因码维护"));
-        p.add(new PermDef(MdsPermissions.REASON_DELETE, "原因码删除"));
+        // 状态模型（迁 StateModelModule）/ 编码规则（迁 NamingRuleModule）/ 原因码（迁 ReasonCodeModule）
         // 配方解算（V29）
         p.add(new PermDef(MdsPermissions.RECIPE_RESOLVE, "配方解算执行"));
         // 数据字典（平台域，码源 cim-system PermissionCodes）
@@ -739,7 +669,6 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.EQUIPMENT_VIEW, MdsPermissions.EQUIPMENT_CREATE, MdsPermissions.EQUIPMENT_UPDATE,
                 MdsPermissions.CAPABILITY_VIEW, MdsPermissions.CAPABILITY_CREATE, MdsPermissions.CAPABILITY_UPDATE,
                 MdsPermissions.BANK_VIEW, MdsPermissions.BANK_CREATE, MdsPermissions.BANK_UPDATE,
-                MdsPermissions.CARRIER_VIEW, MdsPermissions.CARRIER_CREATE, MdsPermissions.CARRIER_UPDATE,
                 MdsPermissions.INSP_VIEW, MdsPermissions.INSP_CREATE, MdsPermissions.INSP_UPDATE,
                 MdsPermissions.CONS_VIEW, MdsPermissions.CONS_CREATE, MdsPermissions.CONS_UPDATE,
                 MdsPermissions.CONS_BOM_VIEW, MdsPermissions.CONS_BOM_CREATE, MdsPermissions.CONS_BOM_UPDATE,
@@ -756,9 +685,6 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.VM_VIEW, MdsPermissions.VM_CREATE, MdsPermissions.VM_UPDATE,
                 MdsPermissions.VM_DELETE,
                 MdsPermissions.DYNAMIC_VIEW,
-                MdsPermissions.STATE_MODEL_VIEW, MdsPermissions.STATE_MODEL_CREATE, MdsPermissions.STATE_MODEL_UPDATE,
-                MdsPermissions.NAMING_RULE_VIEW, MdsPermissions.NAMING_RULE_CREATE, MdsPermissions.NAMING_RULE_UPDATE,
-                MdsPermissions.REASON_VIEW, MdsPermissions.REASON_CREATE, MdsPermissions.REASON_UPDATE,
                 PermissionCodes.DICT_LIST, PermissionCodes.DICT_SAVE);
         // 只读：各域 view
         List<String> viewer = List.of(
@@ -768,15 +694,12 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.EQC_VIEW, MdsPermissions.TOOL_GROUP_VIEW,
                 MdsPermissions.EQUIPMENT_VIEW, MdsPermissions.CAPABILITY_VIEW,
                 MdsPermissions.BANK_VIEW,
-                MdsPermissions.CARRIER_VIEW,
                 MdsPermissions.INSP_VIEW, MdsPermissions.CONS_VIEW,
                 MdsPermissions.CONS_BOM_VIEW,
                 MdsPermissions.MALIAS_VIEW,
                 MdsPermissions.LOTP_VIEW, MdsPermissions.HOLD_TYPE_VIEW, MdsPermissions.BATCH_RULE_VIEW,
                 MdsPermissions.EQUAL_VIEW, MdsPermissions.SAMPLING_VIEW,
                 MdsPermissions.DQ_VIEW, MdsPermissions.VM_VIEW, MdsPermissions.DYNAMIC_VIEW,
-                MdsPermissions.STATE_MODEL_VIEW, MdsPermissions.NAMING_RULE_VIEW,
-                MdsPermissions.REASON_VIEW,
                 PermissionCodes.DICT_LIST);
         List<RoleDef> r = new ArrayList<>();
         r.add(new RoleDef(MdsRoles.ADMIN, "MDS 管理员", true, allPerms));
@@ -916,15 +839,7 @@ public final class MdsConsoleCatalog {
         t.add(new TextDef("mds.nav.banks.action.create", "存储区·新建", "Stocker bank · create"));
         t.add(new TextDef("mds.nav.banks.action.update", "存储区·编辑", "Stocker bank · update"));
         t.add(new TextDef("mds.nav.banks.action.delete", "存储区·删除", "Stocker bank · delete"));
-        t.add(new TextDef("mds.nav.carriers", "载具台账", "Carriers"));
-        t.add(new TextDef("mds.nav.carriers.action.create", "载具·新建", "Carrier · create"));
-        t.add(new TextDef("mds.nav.carriers.action.update", "载具·编辑", "Carrier · update"));
-        t.add(new TextDef("mds.nav.carriers.action.delete", "载具·删除", "Carrier · delete"));
         t.add(new TextDef("mds.nav.group.quality", "质量与耗材", "Quality & consumables"));
-        t.add(new TextDef("mds.nav.inspectionStds", "检验标准", "Inspection standards"));
-        t.add(new TextDef("mds.nav.inspectionStds.action.create", "检验标准·新建", "Inspection std · create"));
-        t.add(new TextDef("mds.nav.inspectionStds.action.update", "检验标准·编辑", "Inspection std · update"));
-        t.add(new TextDef("mds.nav.inspectionStds.action.delete", "检验标准·删除", "Inspection std · delete"));
         t.add(new TextDef("mds.nav.consumables", "耗材台账", "Consumables"));
         t.add(new TextDef("mds.nav.consumables.action.create", "耗材·新建", "Consumable · create"));
         t.add(new TextDef("mds.nav.consumables.action.update", "耗材·编辑", "Consumable · update"));
@@ -947,19 +862,6 @@ public final class MdsConsoleCatalog {
         t.add(new TextDef("mds.nav.viewModelList.action.update", "视图·编辑", "View model · update"));
         t.add(new TextDef("mds.nav.viewModelList.action.delete", "视图·删除", "View model · delete"));
         t.add(new TextDef("mds.nav.dynamicViews", "动态视图", "Dynamic Views"));
-        t.add(new TextDef("mds.nav.stateModels", "状态模型", "State models"));
-        t.add(new TextDef("mds.nav.stateModels.action.create", "状态模型·新建", "State model · create"));
-        t.add(new TextDef("mds.nav.stateModels.action.save", "状态模型·维护", "State model · save"));
-        t.add(new TextDef("mds.nav.stateModels.action.delete", "状态模型·删除", "State model · delete"));
-        t.add(new TextDef("mds.nav.namingRules", "编码规则", "Naming rules"));
-        t.add(new TextDef("mds.nav.namingRules.action.create", "编码规则·新建", "Naming rule · create"));
-        t.add(new TextDef("mds.nav.namingRules.action.save", "编码规则·维护", "Naming rule · save"));
-        t.add(new TextDef("mds.nav.namingRules.action.delete", "编码规则·删除", "Naming rule · delete"));
-        // —— 原因码 ——
-        t.add(new TextDef("mds.nav.reasonCodes", "原因码", "Reason codes"));
-        t.add(new TextDef("mds.nav.reasonCodes.action.create", "原因码·新建", "Reason code · create"));
-        t.add(new TextDef("mds.nav.reasonCodes.action.save", "原因码·维护", "Reason code · save"));
-        t.add(new TextDef("mds.nav.reasonCodes.action.delete", "原因码·删除", "Reason code · delete"));
         t.add(new TextDef("mds.nav.menus", "菜单管理", "Menus"));
         t.add(new TextDef("mds.nav.menus.action.save", "菜单·维护", "Menu · save"));
         t.add(new TextDef("mds.nav.menus.action.delete", "菜单·删除", "Menu · delete"));

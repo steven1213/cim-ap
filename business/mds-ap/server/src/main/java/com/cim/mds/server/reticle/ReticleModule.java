@@ -1,5 +1,7 @@
 package com.cim.mds.server.reticle;
 
+import com.cim.mds.server.meta.DictDef;
+import com.cim.mds.server.meta.DictDef.ItemDef;
 import com.cim.mds.server.meta.MdsDomainModule;
 import com.cim.mds.server.meta.MdsRoles;
 import com.cim.mds.server.meta.MenuDef;
@@ -84,6 +86,23 @@ public class ReticleModule implements MdsDomainModule {
                 "mds.biz.reticle.dictInvalid", "{0} is not in dictionary: {1}",
                 "mds.biz.reticle.referencedNoDelete",
                 "Reticle {0} is referenced by operations or flow steps and cannot be deleted");
+    }
+
+    @Override
+    public List<DictDef> dicts() {
+        return List.of(
+                // 光罩版尺寸（V35：曝光机兼容性判断依据；6 寸线常用 5/6 寸版，12 寸线 6/9 寸版）
+                new DictDef("mds.reticle_plate_size", "光罩版尺寸", List.of(
+                        new ItemDef("5", "5 英寸版", 10),
+                        new ItemDef("6", "6 英寸版", 20),
+                        new ItemDef("9", "9 英寸版", 30))),
+                // 光罩状态（V32）：寿命双轨（次数/有效期），判定归运行域
+                new DictDef("mds.reticle_status", "光罩状态", List.of(
+                        new ItemDef("IN_STOCK", "在库", 10),
+                        new ItemDef("ACTIVE", "在用", 20),
+                        new ItemDef("DAMAGED", "损伤", 30),
+                        new ItemDef("EXPIRED", "过期", 40),
+                        new ItemDef("SCRAPPED", "报废", 90))));
     }
 
     @Override
