@@ -2,8 +2,8 @@ package com.cim.mds.server.wiprule;
 
 import java.util.List;
 
-import com.cim.mds.server.edc.CimEdcParamSetRepository;
-import com.cim.mds.server.inspection.CimInspectionStdRepository;
+import com.cim.mds.server.edc.EdcAdminService;
+import com.cim.mds.server.inspection.InspectionAdminService;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -28,8 +28,8 @@ import com.cim.mds.server.support.Guards;
 public class SamplingPlanAdminService {
 
     private final CimSamplingPlanRepository repository;
-    private final CimInspectionStdRepository inspectionStdRepository;
-    private final CimEdcParamSetRepository edcParamSetRepository;
+    private final InspectionAdminService inspectionAdminService;
+    private final EdcAdminService edcAdminService;
 
     // ------------------------------------------------------------------ 视图 / 请求
 
@@ -134,9 +134,9 @@ public class SamplingPlanAdminService {
     }
 
     private void requireRefs(SamplingPlanReq req) {
-        requireRef(req.inspectionStdId(), inspectionStdRepository::existsById,
+        requireRef(req.inspectionStdId(), inspectionAdminService::stdExists,
                 "mds.biz.sampling.stdNotFound");
-        requireRef(req.edcParamSetId(), edcParamSetRepository::existsById,
+        requireRef(req.edcParamSetId(), edcAdminService::paramSetExists,
                 "mds.biz.sampling.paramSetNotFound");
     }
 

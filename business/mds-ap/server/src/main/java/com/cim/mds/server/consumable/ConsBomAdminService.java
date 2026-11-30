@@ -6,14 +6,8 @@ import java.util.List;
 import java.util.Set;
 
 import com.cim.mds.server.equipment.EquipmentAccess;
-import com.cim.mds.server.flow.CimFlow;
-import com.cim.mds.server.flow.CimFlowRepository;
-import com.cim.mds.server.flow.CimOperation;
-import com.cim.mds.server.flow.CimOperationRepository;
-import com.cim.mds.server.flow.CimParamDef;
-import com.cim.mds.server.flow.CimParamDefRepository;
-import com.cim.mds.server.site.CimProduct;
-import com.cim.mds.server.site.CimProductRepository;
+import com.cim.mds.server.flow.FlowAccess;
+import com.cim.mds.server.site.SiteAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -48,11 +42,9 @@ public class ConsBomAdminService {
     private final CimConsBomRepository bomRepository;
     private final CimConsBomLineRepository lineRepository;
     private final CimConsumableRepository specRepository;
-    private final CimProductRepository productRepository;
-    private final CimFlowRepository flowRepository;
-    private final CimOperationRepository operationRepository;
+    private final SiteAccess siteAccess;
+    private final FlowAccess flowAccess;
     private final EquipmentAccess equipmentAccess;
-    private final CimParamDefRepository paramDefRepository;
     private final SysDictService dictService;
 
     // ------------------------------------------------------------------ 视图 / 请求
@@ -167,7 +159,7 @@ public class ConsBomAdminService {
         int nextVersion = family.stream().mapToInt(b -> b.getVersionNo() == null ? 0 : b.getVersionNo())
                 .max().orElse(0) + 1;
         entity.setVersionNo(nextVersion);
-        entity.setSourceOpVersion(requireOperation(entity.getOperationId()).getVersionNo());
+        entity.setSourceOpVersion(requireOperation(entity.getOperationId()).versionNo());
         entity.setStatus(CimConsBom.STATUS_ACTIVE);
         return toView(bomRepository.save(entity));
     }
@@ -237,10 +229,7 @@ public class ConsBomAdminService {
                     throw BizException.of(BizCode.PARAM_INVALID,
                             "mds.biz.consBom.paramRequired", spec.getConsCode());
                 }
-                CimParamDef def = paramDefRepository.findByAttrKeyAndDeletedFalse(paramKey)
-                        .orElseThrow(() -> BizException.of(BizCode.PARAM_INVALID,
-                                "mds.biz.consBom.paramInvalid", paramKey));
-                if (!Boolean.TRUE.equals(def.getEnabled())) {
+                if (!flowAccess.enabledParamExists(paramKey)) {
                     throw BizException.of(BizCode.PARAM_INVALID,
                             "mds.biz.consBom.paramInvalid", paramKey);
                 }
@@ -294,13 +283,13 @@ public class ConsBomAdminService {
         Guards.requireText(req.productId(), "productId");
         Guards.requireText(req.flowId(), "flowId");
         Guards.requireText(req.operationId(), "operationId");
-        if (productRepository.findById(req.productId()).filter(p -> !Boolean.TRUE.equals(p.getDeleted())).isEmpty()) {
+        if (!siteAccess.productIdExists(req.productId())) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.consBom.refMissing", "productId");
         }
-        if (flowRepository.findById(req.flowId()).filter(f -> !Boolean.TRUE.equals(f.getDeleted())).isEmpty()) {
+        if (!flowAccess.flowIdExists(req.flowId())) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.consBom.refMissing", "flowId");
         }
-        Integer opVersion = requireOperation(req.operationId()).getVersionNo();
+        Integer opVersion = requireOperation(req.operationId()).versionNo();
         if (Guards.trimToNull(req.equipmentId()) != null
                 && !equipmentAccess.equipmentIdExists(req.equipmentId())) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.consBom.refMissing", "equipmentId");
@@ -334,9 +323,8 @@ public class ConsBomAdminService {
         return spec;
     }
 
-    private CimOperation requireOperation(String operationId) {
-        return operationRepository.findById(operationId)
-                .filter(o -> !Boolean.TRUE.equals(o.getDeleted()))
+    private FlowAccess.OperationBrief requireOperation(String operationId) {
+        return flowAccess.operationById(operationId)
                 .orElseThrow(() -> BizException.of(BizCode.PARAM_INVALID,
                         "mds.biz.consBom.refMissing", "operationId"));
     }
@@ -349,16 +337,16 @@ public class ConsBomAdminService {
     }
 
     private BomView toView(CimConsBom b) {
-        CimProduct product = productRepository.findById(b.getProductId()).orElse(null);
-        CimFlow flow = flowRepository.findById(b.getFlowId()).orElse(null);
-        CimOperation op = operationRepository.findById(b.getOperationId()).orElse(null);
+        SiteAccess.ProductBrief product = siteAccess.productById(b.getProductId()).orElse(null);
+        FlowAccess.FlowBrief flow = flowAccess.flowById(b.getFlowId()).orElse(null);
+        FlowAccess.OperationBrief op = flowAccess.operationById(b.getOperationId()).orElse(null);
         String eqpCode = b.getEquipmentId() == null ? null
                 : equipmentAccess.equipmentCodeById(b.getEquipmentId()).orElse(null);
         return new BomView(b.getId(), b.getBomCode(), b.getBomName(),
-                b.getProductId(), product == null ? null : product.getProductCode(),
-                b.getFlowId(), flow == null ? null : flow.getFlowCode(),
-                b.getOperationId(), op == null ? null : op.getOpCode(),
-                op == null ? null : op.getVersionNo(),
+                b.getProductId(), product == null ? null : product.productCode(),
+                b.getFlowId(), flow == null ? null : flow.flowCode(),
+                b.getOperationId(), op == null ? null : op.opCode(),
+                op == null ? null : op.versionNo(),
                 b.getEquipmentId(), eqpCode,
                 b.getStatus(), b.getVersionNo(), b.getSourceOpVersion(), b.getEnabled(),
                 (int) lineRepository.countByBomIdAndDeletedFalse(b.getId()),

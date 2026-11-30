@@ -90,11 +90,11 @@ public final class ProcessDemoSeed {
                             String scopes, Boolean required, Integer sortNo) {}
         static final List<ParamDefSeed> PARAM_DEFS = List.of(
                 new ParamDefSeed("pilot_sample_ratio", "抽检比例(%)", "PILOT",
-                        CimParamDef.VT_INT, "STEP", false, 10),
+                        ParamDefAdminService.VT_INT, "STEP", false, 10),
                 new ParamDefSeed("season_warm_wafers", "暖机片数", "SEASON",
-                        CimParamDef.VT_INT, "OPERATION,FLOW,STEP", false, 20),
+                        ParamDefAdminService.VT_INT, "OPERATION,FLOW,STEP", false, 20),
                 new ParamDefSeed("spc_skip_flag", "SPC 跳测标记", "SPC",
-                        CimParamDef.VT_BOOLEAN, "STEP", false, 30));
+                        ParamDefAdminService.VT_BOOLEAN, "STEP", false, 30));
 
         // ------------------------------------------------------------------ 依赖
 

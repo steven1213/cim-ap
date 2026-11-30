@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.cim.mds.server.flow.CimParamDef;
+import com.cim.mds.server.flow.ParamDefAdminService;
 import com.cim.mds.server.flow.CimParamDefRepository;
 
 import lombok.extern.slf4j.Slf4j;
@@ -164,7 +165,7 @@ public final class EdcDemoSeed {
                 entity.setAttrKey(def.attrKey());
                 entity.setAttrName(def.attrName());
                 entity.setGroupCode("DC");
-                entity.setValueType(CimParamDef.VT_DECIMAL);
+                entity.setValueType(ParamDefAdminService.VT_DECIMAL);
                 entity.setUnit(def.unit());
                 // 空 scopes = 不作为 ContextChain KV 暴露（纯 EDC 域引用参数，
                 // 不混进流程节点/工序可变参数的候选列表）

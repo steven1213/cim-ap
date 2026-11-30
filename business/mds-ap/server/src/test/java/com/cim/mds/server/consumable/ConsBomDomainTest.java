@@ -1,10 +1,11 @@
 package com.cim.mds.server.consumable;
 
+import com.cim.mds.server.flow.CimParamDef;
+import com.cim.mds.server.flow.ParamDefAdminService;
 import com.cim.mds.server.flow.CimFlow;
 import com.cim.mds.server.flow.CimFlowRepository;
 import com.cim.mds.server.flow.CimOperation;
 import com.cim.mds.server.flow.CimOperationRepository;
-import com.cim.mds.server.flow.CimParamDef;
 import com.cim.mds.server.flow.CimParamDefRepository;
 import com.cim.mds.server.site.CimProduct;
 import com.cim.mds.server.site.CimProductRepository;
@@ -120,7 +121,7 @@ class ConsBomDomainTest {
         param.setAttrKey("CBOM_IT_PARAM");
         param.setAttrName("BOM 测试参数");
         param.setGroupCode("DC");
-        param.setValueType(CimParamDef.VT_DECIMAL);
+        param.setValueType(ParamDefAdminService.VT_DECIMAL);
         param.setScopes("");
         paramDefRepository.save(param);
     }

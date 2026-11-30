@@ -8,6 +8,7 @@ import com.cim.mds.server.flow.CimFlowRepository;
 import com.cim.mds.server.flow.CimOperation;
 import com.cim.mds.server.flow.CimOperationRepository;
 import com.cim.mds.server.flow.CimParamDef;
+import com.cim.mds.server.flow.ParamDefAdminService;
 import com.cim.mds.server.flow.CimParamDefRepository;
 import com.cim.mds.server.site.CimProduct;
 import com.cim.mds.server.site.CimProductRepository;
@@ -195,7 +196,7 @@ public final class ConsBomDemoSeed {
                 def.setAttrKey(DEMO_PARAM);
                 def.setAttrName("N2 流量");
                 def.setGroupCode("DC");
-                def.setValueType(CimParamDef.VT_DECIMAL);
+                def.setValueType(ParamDefAdminService.VT_DECIMAL);
                 def.setUnit("sccm");
                 def.setScopes("");
                 def.setSortNo(90);

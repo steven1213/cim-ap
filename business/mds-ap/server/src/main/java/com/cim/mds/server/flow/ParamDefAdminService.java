@@ -23,9 +23,16 @@ import com.cim.mds.server.support.Guards;
 @RequiredArgsConstructor
 public class ParamDefAdminService {
 
+    /** 值类型契约（跨域可见——edc/consumable 引用常量走本服务，不 import 实体）。 */
+    public static final String VT_STRING = "STRING";
+    public static final String VT_INT = "INT";
+    public static final String VT_DECIMAL = "DECIMAL";
+    public static final String VT_BOOLEAN = "BOOLEAN";
+    public static final String VT_ENUM = "ENUM";
+    public static final String VT_JSON = "JSON";
+
     private static final Set<String> VALID_VALUE_TYPES = Set.of(
-            CimParamDef.VT_STRING, CimParamDef.VT_INT, CimParamDef.VT_DECIMAL,
-            CimParamDef.VT_BOOLEAN, CimParamDef.VT_ENUM, CimParamDef.VT_JSON);
+            VT_STRING, VT_INT, VT_DECIMAL, VT_BOOLEAN, VT_ENUM, VT_JSON);
     private static final Set<String> VALID_SCOPES = Set.of(
             CimEquipAssign.SCOPE_OPERATION, CimEquipAssign.SCOPE_FLOW, CimEquipAssign.SCOPE_STEP,
             CimEquipAssign.SCOPE_PRODUCT);
@@ -93,7 +100,7 @@ public class ParamDefAdminService {
         if (!VALID_VALUE_TYPES.contains(vt)) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.paramDef.valueTypeInvalid", vt);
         }
-        if (CimParamDef.VT_ENUM.equals(vt)
+        if (VT_ENUM.equals(vt)
                 && (req.enumDict() == null || req.enumDict().isBlank())) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.paramDef.enumDictRequired");
         }

@@ -7,8 +7,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.cim.mds.server.flow.CimParamDef;
-import com.cim.mds.server.flow.CimParamDefRepository;
+import com.cim.mds.server.flow.FlowAccess;
 import com.cim.mds.server.flow.ParamDefAdminService;
 
 import com.cim.spring.support.web.BizCode;
@@ -57,7 +56,7 @@ public class EdcImportService {
     private static final DataFormatter CELL_FMT = new DataFormatter();
 
     private final ParamDefAdminService paramDefService;
-    private final CimParamDefRepository defRepository;
+    private final FlowAccess flowAccess;
     private final EdcAdminService adminService;
     private final EdcPlanService planService;
     private final CimEdcParamSetRepository setRepository;
@@ -208,12 +207,12 @@ public class EdcImportService {
 
     private void importParamDef(String[] c) {
         String attrKey = requireCol(c[0], "attr_key");
-        var existing = defRepository.findByAttrKeyAndDeletedFalse(attrKey);
+        var existing = flowAccess.paramDefByAttrKey(attrKey);
         ParamDefAdminService.ParamDefReq req = new ParamDefAdminService.ParamDefReq(
                 attrKey,
                 requireCol(c[1], "attr_name"),
                 c[2] == null || c[2].isBlank() ? "DC" : c[2],
-                c[3] == null || c[3].isBlank() ? CimParamDef.VT_STRING : c[3],
+                c[3] == null || c[3].isBlank() ? ParamDefAdminService.VT_STRING : c[3],
                 c[4],
                 c[5],
                 c[6] == null || "TRUE".equalsIgnoreCase(c[6]),
@@ -222,7 +221,7 @@ public class EdcImportService {
                 parseInt(c[8], "sort_no"),
                 Boolean.TRUE);
         if (existing.isPresent()) {
-            paramDefService.update(existing.get().getId(), req);
+            paramDefService.update(existing.get().id(), req);
         } else {
             paramDefService.create(req);
         }

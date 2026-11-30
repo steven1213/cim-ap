@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import com.cim.mds.server.equipment.EquipmentAccess;
+import com.cim.mds.server.site.SiteAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -36,7 +37,7 @@ public class ReticleAdminService {
     private final CimReticleRepository reticleRepository;
     private final EquipmentAccess equipmentAccess;
     private final ReticleReferenceChecker referenceChecker;
-    private final com.cim.mds.server.site.CimTechnologyRepository technologyRepository;
+    private final SiteAccess siteAccess;
     private final SysDictService dictService;
 
     // ------------------------------------------------------------------ 视图 / 请求
@@ -121,7 +122,7 @@ public class ReticleAdminService {
         entity.setPlateSize(requireDictItem(DICT_RETICLE_PLATE_SIZE, req.plateSize()));
         // tech_code 引用守门（与产品 tech_code 同口径：填了必须是库内有效制程技术）
         String tech = Guards.trimToNull(req.techCode());
-        if (tech != null && technologyRepository.findByTechCodeAndDeletedFalse(tech).isEmpty()) {
+        if (tech != null && !siteAccess.technologyExists(tech)) {
             throw new BizException(BizCode.DATA_NOT_FOUND, "制程技术不存在: " + tech);
         }
         entity.setTechCode(tech);

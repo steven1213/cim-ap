@@ -16,7 +16,7 @@ import com.cim.mds.server.flow.CanvasXmlSupport.CanvasEdge;
 import com.cim.mds.server.flow.CanvasXmlSupport.CanvasNode;
 import com.cim.mds.server.flow.CanvasXmlSupport.CanvasQtime;
 import com.cim.mds.server.namingrule.NamingRuleAdminService;
-import com.cim.mds.server.site.CimTechnologyRepository;
+import com.cim.mds.server.site.SiteAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -84,10 +84,10 @@ public class FlowAdminService {
     private final CimFlowEdgeRepository edgeRepository;
     private final CimFlowBinRepository binRepository;
     private final CimFlowQtimeRepository qtimeRepository;
-    private final CimTechnologyRepository technologyRepository;
+    private final SiteAccess siteAccess;
     private final EquipmentAccess equipmentAccess;
     private final CimOperationRepository operationRepository;
-    private final com.cim.mds.server.reticle.CimReticleRepository reticleRepository;
+    private final com.cim.mds.server.reticle.ReticleAccess reticleAccess;
     private final NamingRuleAdminService namingRuleService;
     // ICM（V22）：约束校验 / 指派 / KV / 绑定 / 校验明细
     private final FlowValidateService flowValidateService;
@@ -611,7 +611,7 @@ public class FlowAdminService {
             }
             // V32：光罩引用非空才校验存在（引用闭环——cim_reticle 先行建，节点挂接）
             if (n.reticleRef() != null
-                    && reticleRepository.findByReticleCodeAndDeletedFalse(n.reticleRef().trim()).isEmpty()) {
+                    && !reticleAccess.reticleCodeExists(n.reticleRef().trim())) {
                 throw BizException.of(BizCode.DATA_NOT_FOUND,
                         "mds.biz.flow.reticleNotFound", n.reticleRef(), n.stepCode());
             }
@@ -1570,7 +1570,7 @@ public class FlowAdminService {
     /** tech_code 引用守门（可空；填了就必须是库内制程技术）。 */
     private String requireTech(String techCode) {
         String code = Guards.blankToNull(techCode);
-        if (code != null && technologyRepository.findByTechCodeAndDeletedFalse(code).isEmpty()) {
+        if (code != null && !siteAccess.technologyExists(code)) {
             throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.flow.techNotFound", code);
         }
         return code;

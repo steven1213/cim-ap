@@ -3,8 +3,8 @@ package com.cim.mds.server.flow;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import com.cim.mds.server.site.CimProduct;
-import com.cim.mds.server.site.CimProductRepository;
+import com.cim.mds.server.reticle.ReticleAccess;
+import com.cim.mds.server.site.SiteAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -28,10 +28,10 @@ import com.cim.mds.server.editlock.EditLockSupport;
 public class ProductFlowAdminService {
 
     private final CimProductFlowRepository bindingRepository;
-    private final CimProductRepository productRepository;
+    private final SiteAccess siteAccess;
     private final CimFlowRepository flowRepository;
     private final FlowNotifyService flowNotifyService;
-    private final com.cim.mds.server.reticle.CimReticleRepository reticleRepository;
+    private final ReticleAccess reticleAccess;
 
     /** 绑定请求（POST = 绑定/换版激活）。 */
     public record BindReq(String productCode, String flowFamilyCode, Integer flowVersionNo) {
@@ -76,9 +76,9 @@ public class ProductFlowAdminService {
         }
         // 产品存在性 + NPW 守门（2026-11-25 定稿）：非产品陪跑片不挂产品流程
         // （虚拟产品口径；若将来开放 NPW 专用简单流程须另行建模绑定通道）
-        CimProduct productEntity = productRepository.findByProductCodeAndDeletedFalse(product)
+        SiteAccess.ProductBrief productEntity = siteAccess.productByCode(product)
                 .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.bind.productNotFound", product));
-        if ("NPW".equals(productEntity.getUsageType())) {
+        if ("NPW".equals(productEntity.usageType())) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mds.biz.bind.npwNotBindable", product);
         }
         // 绑定版本守门：ACTIVE 或 FROZEN+VALID（预绑定）
@@ -168,7 +168,7 @@ public class ProductFlowAdminService {
         String reticleRef = req.reticleRef() == null || req.reticleRef().isBlank()
                 ? null : req.reticleRef().trim();
         if (reticleRef != null
-                && reticleRepository.findByReticleCodeAndDeletedFalse(reticleRef).isEmpty()) {
+                && !reticleAccess.reticleCodeExists(reticleRef)) {
             throw BizException.of(BizCode.DATA_NOT_FOUND,
                     "mds.biz.bind.reticleNotFound", reticleRef);
         }

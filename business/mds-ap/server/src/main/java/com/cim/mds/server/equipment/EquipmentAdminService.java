@@ -8,10 +8,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.cim.mds.server.namingrule.NamingRuleAdminService;
-import com.cim.mds.server.site.CimAreaRepository;
-import com.cim.mds.server.site.CimBayRepository;
-import com.cim.mds.server.site.CimFabRepository;
-import com.cim.mds.server.site.CimStageRepository;
+import com.cim.mds.server.site.SiteAccess;
 import com.cim.mds.server.statemodel.StateModelAdminService;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
@@ -70,14 +67,11 @@ public class EquipmentAdminService {
     private final SysDictService dictService;
     /** 归属部门引用守门（IAM 组织架构 DEPT 节点，V36 起部门真源=组织架构）。 */
     private final com.cim.mds.server.admin.DirectoryClient directoryClient;
-    private final CimFabRepository fabRepository;
-    private final CimAreaRepository areaRepository;
-    private final CimBayRepository bayRepository;
-    private final CimStageRepository stageRepository;
+    private final SiteAccess siteAccess;
     private final StateModelAdminService stateModelService;
     private final NamingRuleAdminService namingRuleService;
-    private final com.cim.mds.server.flow.CimEquipAssignRepository assignRepository;
-    private final com.cim.mds.server.edc.CimEdcEquipMapRepository edcMapRepository;
+    private final com.cim.mds.server.flow.FlowAccess flowAccess;
+    private final com.cim.mds.server.edc.EdcAdminService edcAdminService;
 
     // ------------------------------------------------------------------ 视图 / 请求
 
@@ -224,9 +218,8 @@ public class EquipmentAdminService {
         CimEquipment entity = requireEquipment(id);
         assertNotLockedByOther(entity);
         // 反向引用守门（与工序 isReferenced 同口径）：候选池 EQUIP 指派 / EDC 设备映射任一存活即拒删
-        if (assignRepository.existsByAssignTypeAndAssignRefAndDeletedFalse(
-                com.cim.mds.server.flow.CimEquipAssign.TYPE_EQUIP, entity.getEquipmentCode())
-                || !edcMapRepository.findByEquipmentCodeAndDeletedFalse(entity.getEquipmentCode()).isEmpty()) {
+        if (flowAccess.equipmentCodeAssigned(entity.getEquipmentCode())
+                || edcAdminService.equipMapExistsFor(entity.getEquipmentCode())) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED,
                     "mds.biz.equipment.referencedNoDelete", entity.getEquipmentCode());
         }
@@ -319,32 +312,20 @@ public class EquipmentAdminService {
         ctx.put("kind", cls.getKindCode());
         ctx.put("type", cls.getClassCode());
         if (req.locationId() != null && !req.locationId().isBlank()) {
-            switch (req.locationType()) {
-                case "FAB" -> fabRepository.findById(req.locationId())
-                        .filter(f -> !Boolean.TRUE.equals(f.getDeleted()))
-                        .ifPresent(f -> ctx.put("fab", f.getFabCode()));
-                case "AREA" -> areaRepository.findById(req.locationId())
-                        .filter(a -> !Boolean.TRUE.equals(a.getDeleted()))
-                        .ifPresent(a -> {
-                            ctx.put("area", a.getAreaCode());
-                            ctx.put("fab", a.getFabCode());
-                        });
-                case "BAY" -> bayRepository.findById(req.locationId())
-                        .filter(b -> !Boolean.TRUE.equals(b.getDeleted()))
-                        .ifPresent(b -> {
-                            ctx.put("bay", b.getBayCode());
-                            ctx.put("area", b.getAreaCode());
-                            ctx.put("fab", b.getFabCode());
-                        });
-                case "STAGE" -> stageRepository.findById(req.locationId())
-                        .filter(s -> !Boolean.TRUE.equals(s.getDeleted()))
-                        .ifPresent(s -> {
-                            ctx.put("stage", s.getStageCode());
-                            ctx.put("bay", s.getBayCode());
-                            ctx.put("fab", s.getFabCode());
-                        });
-                default -> { }
-            }
+            siteAccess.locationById(req.locationType(), req.locationId()).ifPresent(loc -> {
+                if (loc.fabCode() != null) {
+                    ctx.put("fab", loc.fabCode());
+                }
+                if (loc.areaCode() != null) {
+                    ctx.put("area", loc.areaCode());
+                }
+                if (loc.bayCode() != null) {
+                    ctx.put("bay", loc.bayCode());
+                }
+                if (loc.stageCode() != null) {
+                    ctx.put("stage", loc.stageCode());
+                }
+            });
         }
         return ctx;
     }
@@ -366,13 +347,7 @@ public class EquipmentAdminService {
             throw new BizException(BizCode.OPERATION_NOT_ALLOWED,
                     "非搬运设备（" + cls.getKindCode() + " 类）必须绑定位机台位(STAGE)");
         }
-        boolean exists = switch (locationType) {
-            case "FAB" -> fabRepository.findById(locationId).filter(f -> !Boolean.TRUE.equals(f.getDeleted())).isPresent();
-            case "AREA" -> areaRepository.findById(locationId).filter(a -> !Boolean.TRUE.equals(a.getDeleted())).isPresent();
-            case "BAY" -> bayRepository.findById(locationId).filter(b -> !Boolean.TRUE.equals(b.getDeleted())).isPresent();
-            case "STAGE" -> stageRepository.findById(locationId).filter(s -> !Boolean.TRUE.equals(s.getDeleted())).isPresent();
-            default -> false;
-        };
+        boolean exists = siteAccess.locationExists(locationType, locationId);
         if (!exists) {
             throw new BizException(BizCode.DATA_NOT_FOUND,
                     "位置记录不存在: " + locationType + "/" + locationId);

@@ -37,6 +37,14 @@ public class InspectionAdminService {
 
     private final CimInspectionStdRepository stdRepository;
     private final CimInspectionItemRepository itemRepository;
+
+    /** 跨域守门：检验标准 id 存在（未删；wiprule 抽检计划引用）。 */
+    @Transactional(readOnly = true)
+    public boolean stdExists(String stdId) {
+        return stdRepository.findById(stdId)
+                .filter(s -> !Boolean.TRUE.equals(s.getDeleted()))
+                .isPresent();
+    }
     private final SysDictService dictService;
 
     // ------------------------------------------------------------------ 视图 / 请求

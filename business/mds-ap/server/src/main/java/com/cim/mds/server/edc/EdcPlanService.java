@@ -7,10 +7,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.cim.mds.server.flow.CimFlow;
-import com.cim.mds.server.flow.CimFlowRepository;
-import com.cim.mds.server.flow.CimOperationRepository;
-import com.cim.mds.server.site.CimProductRepository;
+import com.cim.mds.server.flow.FlowAccess;
+import com.cim.mds.server.site.SiteAccess;
 
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
@@ -24,7 +22,7 @@ import com.cim.mds.server.support.Guards;
 /**
  * EDC 方案服务（V28）——版本化生命周期 + 明细（采集项 × Measurement Spec）维护。
  *
- * <p>生命周期镜像 CimFlow 四态：UNFROZEN→FROZEN→ACTIVE→DISABLED；
+ * <p>生命周期镜像流程域四态：UNFROZEN→FROZEN→ACTIVE→DISABLED；
  * activate 自动降级同族旧 ACTIVE（单 Active 约束）；明细仅 UNFROZEN 可维护
  * （发布数据只读，与流程覆盖同口径）。编辑锁 type=edcPlan。</p>
  */
@@ -35,9 +33,8 @@ public class EdcPlanService {
     private final CimEdcPlanRepository planRepository;
     private final CimEdcPlanItemRepository itemRepository;
     private final EdcAdminService adminService;
-    private final CimProductRepository productRepository;
-    private final CimFlowRepository flowRepository;
-    private final CimOperationRepository operationRepository;
+    private final SiteAccess siteAccess;
+    private final FlowAccess flowAccess;
 
     // ================================================================ views
 
@@ -83,16 +80,18 @@ public class EdcPlanService {
         Integer flowVersion = req.flowVersionNo() == null ? 1 : req.flowVersionNo();
         String opCode = Guards.requireTrimmed(req.opCode(), "opCode");
         if (req.productCode() != null && !req.productCode().isBlank()) {
-            productRepository.findByProductCodeAndDeletedFalse(req.productCode().trim())
-                    .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
-                            "mds.biz.bind.productNotFound", req.productCode()));
+            if (!siteAccess.productByCode(req.productCode().trim()).isPresent()) {
+                throw BizException.of(BizCode.DATA_NOT_FOUND,
+                        "mds.biz.bind.productNotFound", req.productCode());
+            }
         }
-        flowRepository.findByFamilyCodeAndVersionNoAndDeletedFalse(family, flowVersion)
-                .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
-                        "mds.biz.bind.flowVersionNotFound", family, flowVersion));
-        operationRepository.findByOpCodeAndDeletedFalse(opCode)
-                .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
-                        "mds.biz.edc.opNotFound", opCode));
+        if (!flowAccess.flowFamilyVersionExists(family, flowVersion)) {
+            throw BizException.of(BizCode.DATA_NOT_FOUND,
+                    "mds.biz.bind.flowVersionNotFound", family, flowVersion);
+        }
+        if (!flowAccess.operationCodeExists(opCode)) {
+            throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.edc.opNotFound", opCode);
+        }
         int versionNo = req.versionNo() == null
                 ? planRepository.findByPlanCodeAndDeletedFalseOrderByVersionNoDesc(planCode)
                         .stream().findFirst().map(p -> p.getVersionNo() + 1).orElse(1)
@@ -124,9 +123,10 @@ public class EdcPlanService {
         }
         // 绑定维度变更同样过存在性守门（planCode/versionNo 建后不可改）
         if (req.productCode() != null && !req.productCode().isBlank()) {
-            productRepository.findByProductCodeAndDeletedFalse(req.productCode().trim())
-                    .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
-                            "mds.biz.bind.productNotFound", req.productCode()));
+            if (!siteAccess.productByCode(req.productCode().trim()).isPresent()) {
+                throw BizException.of(BizCode.DATA_NOT_FOUND,
+                        "mds.biz.bind.productNotFound", req.productCode());
+            }
         }
         entity.setProductCode(Guards.trimToNull(req.productCode()));
         entity.setFlowFamilyCode(Guards.requireTrimmed(req.flowFamilyCode(), "flowFamilyCode"));

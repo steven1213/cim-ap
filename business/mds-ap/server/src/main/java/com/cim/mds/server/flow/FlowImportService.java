@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.cim.mds.server.equipment.EquipmentAccess;
-import com.cim.mds.server.site.CimTechnologyRepository;
+import com.cim.mds.server.site.SiteAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -60,7 +60,7 @@ public class FlowImportService {
     private final FlowAdminService flowAdminService;
     private final CimFlowRepository flowRepository;
     private final CimOperationRepository operationRepository;
-    private final CimTechnologyRepository technologyRepository;
+    private final SiteAccess siteAccess;
     private final EquipmentAccess equipmentAccess;
     private final CimEquipAssignRepository assignRepository;
     private final CimConstraintAttrRepository attrRepository;
@@ -390,7 +390,7 @@ public class FlowImportService {
                 out.add(new ImportError(SHEET_FLOW, rn, "flowCode 重复: " + f.flowCode()));
             }
             if (f.techCode() != null
-                    && technologyRepository.findByTechCodeAndDeletedFalse(f.techCode()).isEmpty()) {
+                    && !siteAccess.technologyExists(f.techCode())) {
                 out.add(new ImportError(SHEET_FLOW, rn, "techCode 不存在: " + f.techCode()));
             }
             if (f.flowKind() != null && !f.flowKind().isBlank()

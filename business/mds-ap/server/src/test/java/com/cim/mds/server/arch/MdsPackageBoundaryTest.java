@@ -39,37 +39,12 @@ class MdsPackageBoundaryTest {
     /** 基础设施/装配包：全域可依赖，自身不受规则约束。 */
     private static final Set<String> INFRA = Set.of("support", "editlock", "console", "security");
 
-    /** 实体/仓储命名口径：Cim 开头（业务实体与 Repository 均如此）。 */
-    private static final Pattern CIM_CLASS = Pattern.compile("import com\\.cim\\.mds\\.server\\.(\\w+)\\.(Cim\\w+);");
+    /** 实体/仓储命名口径：Cim 开头（业务实体与 Repository 均如此）；
+     *  扫描全限定名任意出现——import 之外的「com.cim.mds.server.<pkg>.Cim*」内联引用同样命中（盲区堵漏）。 */
+    private static final Pattern CIM_CLASS = Pattern.compile("com\\.cim\\.mds\\.server\\.(\\w+)\\.(Cim\\w+)");
 
-    /** 存量跨域直引边（pkg -> tgt.Class），仅业务类（种子已豁免）——只减不增。 */
-    private static final Set<String> ALLOWED_EDGES = Set.of(
-        "flow -> site.CimTechnologyRepository",
-        "flow -> site.CimProduct",
-        "flow -> site.CimProductRepository",
-        "edc -> flow.CimParamDef",
-        "edc -> flow.CimParamDefRepository",
-        "edc -> flow.CimFlow",
-        "edc -> flow.CimFlowRepository",
-        "edc -> flow.CimOperationRepository",
-        "edc -> site.CimProductRepository",
-        "consumable -> flow.CimFlow",
-        "consumable -> flow.CimFlowRepository",
-        "consumable -> flow.CimOperation",
-        "consumable -> flow.CimOperationRepository",
-        "consumable -> flow.CimParamDef",
-        "consumable -> flow.CimParamDefRepository",
-        "consumable -> site.CimProduct",
-        "consumable -> site.CimProductRepository",
-        "wiprule -> site.CimProduct",
-        "wiprule -> site.CimProductRepository",
-        "wiprule -> edc.CimEdcParamSetRepository",
-        "wiprule -> inspection.CimInspectionStdRepository",
-        "equipment -> site.CimAreaRepository",
-        "equipment -> site.CimBayRepository",
-        "equipment -> site.CimFabRepository",
-        "equipment -> site.CimStageRepository"
-    );
+    /** 跨域直引边白名单——R2 收敛后清零（pkg -> tgt.Class，仅业务类，种子豁免）。 */
+    private static final Set<String> ALLOWED_EDGES = Set.of();
 
     private static final Pattern IMPORT = Pattern.compile("^import (?:com\\.cim\\.mds\\.server)\\.(\\w+)\\.\\w+;", Pattern.MULTILINE);
 

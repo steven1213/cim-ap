@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Set;
 
 import com.cim.mds.server.equipment.EquipmentAccess;
-import com.cim.mds.server.site.CimTechnologyRepository;
+import com.cim.mds.server.site.SiteAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import lombok.RequiredArgsConstructor;
@@ -44,12 +44,12 @@ public class OperationAdminService {
 
     private final CimOperationRepository operationRepository;
     private final CimFlowStepRepository stepRepository;
-    private final CimTechnologyRepository technologyRepository;
+    private final SiteAccess siteAccess;
     private final EquipmentAccess equipmentAccess;
     private final CimOperationVariableParamRepository varParamRepository;
     private final CimParamDefRepository paramDefRepository;
-    private final com.cim.mds.server.edc.CimEdcPlanRepository edcPlanRepository;
-    private final com.cim.mds.server.reticle.CimReticleRepository reticleRepository;
+    private final com.cim.mds.server.edc.EdcAdminService edcAdminService;
+    private final com.cim.mds.server.reticle.ReticleAccess reticleAccess;
 
     // ------------------------------------------------------------------ 视图 / 请求
 
@@ -327,7 +327,7 @@ public class OperationAdminService {
         if (!StringUtils.hasText(planCode)) {
             return null;
         }
-        if (edcPlanRepository.countByPlanCodeAndDeletedFalse(planCode) == 0) {
+        if (!edcAdminService.planCodeInUse(planCode)) {
             throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.operation.edcPlanNotFound", planCode);
         }
         return planCode;
@@ -338,7 +338,7 @@ public class OperationAdminService {
         if (!StringUtils.hasText(reticleCode)) {
             return null;
         }
-        if (reticleRepository.findByReticleCodeAndDeletedFalse(reticleCode.trim()).isEmpty()) {
+        if (!reticleAccess.reticleCodeExists(reticleCode.trim())) {
             throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.operation.reticleNotFound", reticleCode);
         }
         return reticleCode;
@@ -348,7 +348,7 @@ public class OperationAdminService {
         if (!StringUtils.hasText(techCode)) {
             return null;
         }
-        if (technologyRepository.findByTechCodeAndDeletedFalse(techCode).isEmpty()) {
+        if (!siteAccess.technologyExists(techCode)) {
             throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.operation.techNotFound", techCode);
         }
         return techCode;

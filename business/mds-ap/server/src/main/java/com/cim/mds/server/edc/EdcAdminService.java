@@ -5,8 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.cim.mds.server.flow.CimParamDef;
-import com.cim.mds.server.flow.CimParamDefRepository;
+import com.cim.mds.server.flow.FlowAccess;
 
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
@@ -35,9 +34,9 @@ public class EdcAdminService {
     private final CimEdcReportTplRepository tplRepository;
     private final CimEdcReportTplItemRepository tplItemRepository;
     private final CimEdcEquipMapRepository mapRepository;
-    private final CimParamDefRepository defRepository;
+    private final FlowAccess flowAccess;
     private final CimEdcPlanRepository planRepository;
-    private final com.cim.mds.server.equipment.CimEquipmentRepository equipmentRepository;
+    private final com.cim.mds.server.equipment.EquipmentAccess equipmentAccess;
 
     // ================================================================ 参数集
 
@@ -319,8 +318,7 @@ public class EdcAdminService {
 
     /** 映射机台须存在且启用（与候选池 EQUIP 引用同口径）。 */
     private void requireEquipment(String equipmentCode) {
-        if (equipmentRepository.findByEquipmentCodeAndDeletedFalse(equipmentCode)
-                .filter(e -> Boolean.TRUE.equals(e.getEnabled())).isEmpty()) {
+        if (!equipmentAccess.enabledEquipmentExists(equipmentCode)) {
             throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.edc.equipmentNotFound", equipmentCode);
         }
     }
@@ -369,18 +367,36 @@ public class EdcAdminService {
 
     // ================================================================ 共性
 
+    /** 跨域守门：参数集 id 存在（未删；wiprule 抽检计划引用）。 */
+    @Transactional(readOnly = true)
+    public boolean paramSetExists(String paramSetId) {
+        return setRepository.findById(paramSetId)
+                .filter(s -> !Boolean.TRUE.equals(s.getDeleted()))
+                .isPresent();
+    }
+
+    /** 跨域守门：设备是否有 EDC 数采映射行（设备删除守门）。 */
+    @Transactional(readOnly = true)
+    public boolean equipMapExistsFor(String equipmentCode) {
+        return !mapRepository.findByEquipmentCodeAndDeletedFalse(equipmentCode).isEmpty();
+    }
+
+    /** 跨域守门：planCode 是否已被 EDC 方案使用（工序删除/参数删除守门）。 */
+    @Transactional(readOnly = true)
+    public boolean planCodeInUse(String planCode) {
+        return planRepository.countByPlanCodeAndDeletedFalse(planCode) > 0;
+    }
+
     /** 供本包其它服务/导入复用的参数存在性守门。 */
     void requireParam(String attrKey) {
-        if (defRepository.findByAttrKeyAndDeletedFalse(attrKey)
-                .filter(d -> Boolean.TRUE.equals(d.getEnabled()))
-                .isEmpty()) {
+        if (!flowAccess.enabledParamExists(attrKey)) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.edc.attrNotFound", attrKey);
         }
     }
 
     ParamLite paramLite(String attrKey) {
-        return defRepository.findByAttrKeyAndDeletedFalse(attrKey)
-                .map(d -> new ParamLite(d.getAttrKey(), d.getAttrName(), d.getValueType(), d.getUnit()))
+        return flowAccess.paramDefByAttrKey(attrKey)
+                .map(d -> new ParamLite(d.attrKey(), d.attrName(), d.valueType(), d.unit()))
                 .orElse(new ParamLite(attrKey, null, null, null));
     }
 

@@ -3,8 +3,7 @@ package com.cim.mds.server.wiprule;
 import java.util.List;
 import java.util.Set;
 
-import com.cim.mds.server.site.CimProduct;
-import com.cim.mds.server.site.CimProductRepository;
+import com.cim.mds.server.site.SiteAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -30,7 +29,7 @@ public class BatchRuleAdminService {
     public static final Set<String> ALIGN_MODES = Set.of("SAME_NODE", "SAME_STEP_TYPE");
 
     private final CimBatchRuleRepository repository;
-    private final CimProductRepository productRepository;
+    private final SiteAccess siteAccess;
 
     // ------------------------------------------------------------------ 视图 / 请求
 
@@ -127,8 +126,7 @@ public class BatchRuleAdminService {
     }
 
     private void requireProduct(String productId) {
-        if (productRepository.findById(productId)
-                .filter(p -> !Boolean.TRUE.equals(p.getDeleted())).isEmpty()) {
+        if (!siteAccess.productIdExists(productId)) {
             throw BizException.of(BizCode.DATA_NOT_FOUND,
                     "mds.biz.batchRule.productNotFound", productId);
         }
@@ -142,10 +140,10 @@ public class BatchRuleAdminService {
     }
 
     private BatchRuleView toView(CimBatchRule b) {
-        CimProduct product = productRepository.findById(b.getProductId()).orElse(null);
+        SiteAccess.ProductBrief product = siteAccess.productById(b.getProductId()).orElse(null);
         return new BatchRuleView(b.getId(), b.getRuleCode(), b.getProductId(),
-                product == null ? null : product.getProductCode(),
-                product == null ? null : product.getProductName(),
+                product == null ? null : product.productCode(),
+                product == null ? null : product.productName(),
                 b.getAlignMode(), b.getKeepQtyBalance(), b.getTailendMinQty(),
                 b.getEnabled(), b.getOccupied(), b.getOccupiedBy());
     }

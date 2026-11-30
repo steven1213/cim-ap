@@ -29,12 +29,6 @@ import lombok.Setter;
 public class CimParamDef extends BaseDefData {
 
     // ---------------- value_type 词表 ----------------
-    public static final String VT_STRING = "STRING";
-    public static final String VT_INT = "INT";
-    public static final String VT_DECIMAL = "DECIMAL";
-    public static final String VT_BOOLEAN = "BOOLEAN";
-    public static final String VT_ENUM = "ENUM";
-    public static final String VT_JSON = "JSON";
 
     /** 参数键（全局唯一、建后不可改；值表引用锚点）。 */
     @Column(name = "attr_key", length = 64, nullable = false)
