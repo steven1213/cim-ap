@@ -14,8 +14,10 @@ package com.cim.mds.server.meta;
  * {@link #perms()} 的 code 与常量保持一致（不一致会种子出孤儿码/鉴权 403，
  * 由 {@code allPermissionCodesSeeded} 测试与 ApiContractVerifier 兜底）。</p>
  *
- * <p><b>已迁移域</b>：wafemap / reticle（2026-11-30，R1 第一批）；其余域按同范式
- * 逐域迁移（见 docs/business/mds-ap/server/arch-review-2026-11-30.md §5-R1）。</p>
+ * <p><b>已迁移域</b>：R1 全量完成——wafemap / reticle / carrier / inspection / namingrule /
+ * reason / statemodel / site / equipment / wiprule / edc / consumable / dynamicquery / shift /
+ * flow 共 15 域（control 域无自有资产豁免）；本文件 javadoc 与
+ * docs/business/mds-ap/server/arch-review-2026-11-30.md §5-R1 留档。</p>
  *
  * <p>全部方法有缺省空实现——域只声明自己有的部分。</p>
  */

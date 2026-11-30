@@ -21,10 +21,10 @@ import java.util.Map;
  * {@link MdsConsoleSeedService} 幂等写入本 ap 的库；改菜单/权限/文案只改本文件，
  * <b>不再改前端代码</b>。与 {@code RmsConsoleCatalog} / {@code IamConsoleCatalog} 同构。</p>
  *
- * <p><b>域模块（R1 SPI）</b>：已完成模块化迁移的域（wafemap / reticle）的内容在各自包的
- * {@code XxModule}（{@link com.cim.mds.server.meta.MdsDomainModule}），不在本文件——
- * 本文件只剩平台级静态部分（概览页、拓扑、流程、词典种子引用等未迁移域）。
- * 域模块的贡献由种子服务经 Spring 收集合并；新加域走 Module 而非本文件。</p>
+ * <p><b>域模块（R1 SPI）</b>：业务域已全部模块化迁移（各自的 {@code XxModule}，
+ * {@link com.cim.mds.server.meta.MdsDomainModule}），不在本文件——
+ * 本文件只剩平台级静态部分（概览页、静态分组目录、数据字典/菜单/角色/权限/多语言
+ * 等平台管理页）。域模块的贡献由种子服务经 Spring 收集合并；新加域走 Module 而非本文件。</p>
  *
  * <p>与 {@code cim-system} 约定一致：菜单节点只存 {@code i18n_code}，<b>不存中文字面量</b>；
  * 文案在 {@code sys_i18n} 里按语言给（命名空间 {@code mds.*}，与前端内置包对齐）。</p>
@@ -55,57 +55,10 @@ public final class MdsConsoleCatalog {
         m.add(menu("overview", null, "/", "DashboardPage", "mds.nav.dashboard", "gauge", null, 10));
         // 场地主数据（五层拓扑/制程技术/产品）已迁 SiteModule；质量与耗材已迁 ConsumableModule
 
-        // —— 产品管理（菜单 order = 用户操作动线序：建产品 → 定义字典 → 登记光罩 → 建工序 → 建流程 → 配参数 → 绑产品；
-        //    辅助页（规则/导入/对比/总览）置尾。前端 GuideBar 步骤索引与 8 步主链一致）——
-        // 制程技术/产品两菜单已随 SiteModule 迁出；grp.product 为静态分组（流程域菜单仍挂此组）
+        // —— 产品管理（菜单 order = 用户操作动线序）：流程域十页已随 FlowModule 迁出；
+        //    grp.product 为静态分组（各域模块菜单挂此组）——
+        // 制程技术/产品两菜单已随 SiteModule 迁出；grp.product 为静态分组
         m.add(dir("grp.product", "mds.nav.group.product", 30));
-        // —— 制造流程（Route 口径：XML 画布为源 + 拖拽编辑 + 图校验发布）——
-        m.add(menu("flows", "grp.product", "/flows", "FlowPage",
-                "mds.nav.flows", "tree", MdsPermissions.FLOW_VIEW, 35));
-        m.add(button("btn.flow.create", "flows", "mds.nav.flows.action.create",
-                MdsPermissions.FLOW_CREATE, 10));
-        m.add(button("btn.flow.save", "flows", "mds.nav.flows.action.save",
-                MdsPermissions.FLOW_UPDATE, 20));
-        m.add(button("btn.flow.publish", "flows", "mds.nav.flows.action.publish",
-                MdsPermissions.FLOW_UPDATE, 30));
-        m.add(button("btn.flow.delete", "flows", "mds.nav.flows.action.delete",
-                MdsPermissions.FLOW_DELETE, 40));
-        // —— 流程规则（V15：独立规则层，锚定版本族，evaluate 契约供 MES/MCS）——
-        m.add(menu("flowRules", "grp.product", "/flow-rules", "FlowRulePage",
-                "mds.nav.flowRules", "branch", MdsPermissions.FLOW_VIEW, 40));
-        m.add(button("btn.flowRule.create", "flowRules", "mds.nav.flowRules.action.create",
-                MdsPermissions.FLOW_UPDATE, 10));
-        m.add(button("btn.flowRule.save", "flowRules", "mds.nav.flowRules.action.save",
-                MdsPermissions.FLOW_UPDATE, 20));
-        m.add(button("btn.flowRule.delete", "flowRules", "mds.nav.flowRules.action.delete",
-                MdsPermissions.FLOW_UPDATE, 30));
-        // —— 工序库（V20：P-T-R-O 四层建模 O 层；Operation 独立主数据，跨路线复用）——
-        m.add(menu("operations", "grp.product", "/operations", "OperationsPage",
-                "mds.nav.operations", "layers", MdsPermissions.OPERATION_VIEW, 30));
-        m.add(button("btn.operation.create", "operations", "mds.nav.operations.action.create",
-                MdsPermissions.OPERATION_CREATE, 10));
-        m.add(button("btn.operation.update", "operations", "mds.nav.operations.action.update",
-                MdsPermissions.OPERATION_UPDATE, 20));
-        m.add(button("btn.operation.delete", "operations", "mds.nav.operations.action.delete",
-                MdsPermissions.OPERATION_DELETE, 30));
-        // —— ICM 继承式约束模型（V22，2026-11-25 定稿：ContextChain 三级 + 统一指派 + KV + 校验闸）——
-        m.add(menu("stepParams", "grp.product", "/step-params", "StepParamPage",
-                "mds.nav.stepParams", "sliders", MdsPermissions.STEP_ASSIGN_VIEW, 36));
-        m.add(menu("paramDefs", "grp.product", "/param-defs", "ParamDefPage",
-                "mds.nav.paramDefs", "list", MdsPermissions.PARAM_DEF_VIEW, 25));
-        m.add(menu("flowCompare", "grp.product", "/flow-compare", "FlowComparePage",
-                "mds.nav.flowCompare", "columns", MdsPermissions.FLOW_VIEW, 42));
-        // —— 产品↔流程绑定（动线第 8 步：流程建模/激活之后才可绑，FROZEN+VALID 可预绑）——
-        m.add(menu("productFlows", "grp.product", "/product-bindings", "ProductFlowPage",
-                "mds.nav.productFlows", "link", MdsPermissions.PRODUCT_FLOW_VIEW, 38));
-        m.add(menu("flowImport", "grp.product", "/flow-import", "FlowImportPage",
-                "mds.nav.flowImport", "upload", MdsPermissions.FLOW_VIEW, 41));
-        // —— 流程总览（P3-4：MainProcessFlowOverAll 等价，前端实时推导不落库）——
-        m.add(menu("flowOverview", "grp.product", "/flow-overview", "FlowOverviewPage",
-                "mds.nav.flowOverview", "eye", MdsPermissions.FLOW_VIEW, 43));
-        // —— 配方解算（V29：解算契约执行页；可变参数维护在工序库详情）——
-        m.add(menu("recipeResolve", "grp.product", "/recipe-resolve", "RecipeResolvePage",
-                "mds.nav.recipeResolve", "robot", MdsPermissions.RECIPE_RESOLVE, 45));
         // EDC 数采已迁 EdcModule；设备管理已迁 EquipmentModule；质量与耗材已迁 ConsumableModule；
         // WIP 规则已迁 WipRuleModule
 
@@ -190,51 +143,9 @@ public final class MdsConsoleCatalog {
 
     /** 权限码目录（code 与 {@link MdsPermissions} 对齐）。 */
 
-    /** MDS 权限码目录（平台级静态部分；业务域码已随各域 XxModule 迁出）。 */
+    /** MDS 权限码目录（平台级静态部分；业务域码已随各域 XxModule 迁出——含流程域 FlowModule）。 */
     public static List<PermDef> permissions() {
         List<PermDef> p = new ArrayList<>();
-        // 制造流程（产品管理域，Route 口径；流程域整体待迁 FlowModule）
-        p.add(new PermDef(MdsPermissions.FLOW_VIEW, "制造流程查看"));
-        p.add(new PermDef(MdsPermissions.FLOW_CREATE, "制造流程新建/复制"));
-        p.add(new PermDef(MdsPermissions.FLOW_UPDATE, "制造流程维护/发布"));
-        p.add(new PermDef(MdsPermissions.FLOW_DELETE, "制造流程删除"));
-        p.add(new PermDef(MdsPermissions.FLOW_VALIDATE, "流程参数校验（质检单独授权特例）"));
-        // ICM 统一指派（ContextChain 三 scope 一张表，三层分开授权）
-        p.add(new PermDef(MdsPermissions.OP_ASSIGN_VIEW, "工序默认指派查看"));
-        p.add(new PermDef(MdsPermissions.OP_ASSIGN_CREATE, "工序默认指派新增"));
-        p.add(new PermDef(MdsPermissions.OP_ASSIGN_UPDATE, "工序默认指派编辑"));
-        p.add(new PermDef(MdsPermissions.OP_ASSIGN_DELETE, "工序默认指派删除"));
-        p.add(new PermDef(MdsPermissions.FLOW_ASSIGN_VIEW, "流程级指派查看"));
-        p.add(new PermDef(MdsPermissions.FLOW_ASSIGN_CREATE, "流程级指派新增"));
-        p.add(new PermDef(MdsPermissions.FLOW_ASSIGN_UPDATE, "流程级指派编辑"));
-        p.add(new PermDef(MdsPermissions.FLOW_ASSIGN_DELETE, "流程级指派删除"));
-        p.add(new PermDef(MdsPermissions.STEP_ASSIGN_VIEW, "节点覆盖指派查看"));
-        p.add(new PermDef(MdsPermissions.STEP_ASSIGN_CREATE, "节点覆盖指派新增"));
-        p.add(new PermDef(MdsPermissions.STEP_ASSIGN_UPDATE, "节点覆盖指派编辑"));
-        p.add(new PermDef(MdsPermissions.STEP_ASSIGN_DELETE, "节点覆盖指派删除"));
-        // KV 约束参数（context 三层）
-        p.add(new PermDef(MdsPermissions.OP_ATTR_VIEW, "工序 KV 参数查看"));
-        p.add(new PermDef(MdsPermissions.OP_ATTR_UPDATE, "工序 KV 参数维护"));
-        p.add(new PermDef(MdsPermissions.FLOW_ATTR_VIEW, "流程 KV 参数查看"));
-        p.add(new PermDef(MdsPermissions.FLOW_ATTR_UPDATE, "流程 KV 参数维护"));
-        p.add(new PermDef(MdsPermissions.STEP_ATTR_VIEW, "节点 KV 参数查看"));
-        p.add(new PermDef(MdsPermissions.STEP_ATTR_UPDATE, "节点 KV 参数维护"));
-        // 参数定义字典 / 产品绑定
-        p.add(new PermDef(MdsPermissions.PARAM_DEF_VIEW, "参数定义查看"));
-        p.add(new PermDef(MdsPermissions.PARAM_DEF_CREATE, "参数定义新建"));
-        p.add(new PermDef(MdsPermissions.PARAM_DEF_UPDATE, "参数定义编辑"));
-        p.add(new PermDef(MdsPermissions.PARAM_DEF_DELETE, "参数定义删除"));
-        p.add(new PermDef(MdsPermissions.PRODUCT_FLOW_VIEW, "产品绑定查看"));
-        p.add(new PermDef(MdsPermissions.PRODUCT_FLOW_CREATE, "产品绑定/换版"));
-        p.add(new PermDef(MdsPermissions.PRODUCT_FLOW_UPDATE, "产品覆盖维护"));
-        p.add(new PermDef(MdsPermissions.PRODUCT_FLOW_DELETE, "产品解绑"));
-        // 工序库（产品管理域，P-T-R-O 四层 O 层）
-        p.add(new PermDef(MdsPermissions.OPERATION_VIEW, "工序库查看"));
-        p.add(new PermDef(MdsPermissions.OPERATION_CREATE, "工序新建/复制"));
-        p.add(new PermDef(MdsPermissions.OPERATION_UPDATE, "工序维护/生命周期"));
-        p.add(new PermDef(MdsPermissions.OPERATION_DELETE, "工序删除"));
-        // 配方解算（V29）
-        p.add(new PermDef(MdsPermissions.RECIPE_RESOLVE, "配方解算执行"));
         // 数据字典（平台域，码源 cim-system PermissionCodes）
         p.add(new PermDef(PermissionCodes.DICT_LIST, "数据字典查看"));
         p.add(new PermDef(PermissionCodes.DICT_SAVE, "数据字典维护"));
@@ -276,11 +187,9 @@ public final class MdsConsoleCatalog {
         List<String> allPerms = permissions().stream().map(PermDef::code).toList();
         // 操作员：可维护但不能删（主数据删除的影响面比新建大，默认不给）
         List<String> operator = List.of(
-                MdsPermissions.FLOW_VIEW, MdsPermissions.FLOW_CREATE, MdsPermissions.FLOW_UPDATE,
                 PermissionCodes.DICT_LIST, PermissionCodes.DICT_SAVE);
         // 只读：各域 view
         List<String> viewer = List.of(
-                MdsPermissions.FLOW_VIEW,
                 PermissionCodes.DICT_LIST);
         List<RoleDef> r = new ArrayList<>();
         r.add(new RoleDef(MdsRoles.ADMIN, "MDS 管理员", true, allPerms));
@@ -299,7 +208,7 @@ public final class MdsConsoleCatalog {
      * @param en   英文
      */
 
-    /** MDS 控制台文案（平台级静态部分：概览/静态分组/流程域待迁/系统配置/外壳；域内文案随各 XxModule）。 */
+    /** MDS 控制台文案（平台级静态部分：概览/静态分组/系统配置/外壳；域内文案随各 XxModule）。 */
     public static List<TextDef> texts() {
         List<TextDef> t = new ArrayList<>();
         // —— 菜单与分组 ——
@@ -307,20 +216,6 @@ public final class MdsConsoleCatalog {
         t.add(new TextDef("mds.nav.group.product", "产品管理", "Products"));
         t.add(new TextDef("mds.nav.group.system", "系统配置", "System settings"));
         t.add(new TextDef("mds.nav.group.equipment", "设备管理", "Equipment"));
-        t.add(new TextDef("mds.nav.flows", "制造流程", "Flows"));
-        t.add(new TextDef("mds.nav.flows.action.create", "制造流程·新建", "Flow · create"));
-        t.add(new TextDef("mds.nav.flows.action.save", "制造流程·维护", "Flow · save"));
-        t.add(new TextDef("mds.nav.flows.action.publish", "制造流程·发布", "Flow · publish"));
-        t.add(new TextDef("mds.nav.flows.action.delete", "制造流程·删除", "Flow · delete"));
-        t.add(new TextDef("mds.nav.flowRules", "流程规则", "Flow rules"));
-        t.add(new TextDef("mds.nav.recipeResolve", "配方解算", "Recipe resolution"));
-        t.add(new TextDef("mds.nav.flowRules.action.create", "流程规则·新建", "Flow rule · create"));
-        t.add(new TextDef("mds.nav.flowRules.action.save", "流程规则·维护", "Flow rule · save"));
-        t.add(new TextDef("mds.nav.flowRules.action.delete", "流程规则·删除", "Flow rule · delete"));
-        t.add(new TextDef("mds.nav.operations", "工序库", "Operations"));
-        t.add(new TextDef("mds.nav.operations.action.create", "工序·新建", "Operation · create"));
-        t.add(new TextDef("mds.nav.operations.action.update", "工序·编辑", "Operation · update"));
-        t.add(new TextDef("mds.nav.operations.action.delete", "工序·删除", "Operation · delete"));
         t.add(new TextDef("mds.nav.menus", "菜单管理", "Menus"));
         t.add(new TextDef("mds.nav.menus.action.save", "菜单·维护", "Menu · save"));
         t.add(new TextDef("mds.nav.menus.action.delete", "菜单·删除", "Menu · delete"));
