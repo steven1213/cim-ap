@@ -603,7 +603,7 @@ button.side-cap.page-cap {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 28px; /* 与语言选择/图标按钮同高（同为 antd 控件 28px） */
+  height: 32px; /* 顶栏控件统一 32px（icon-btn/lang-select/user-chip 同高） */
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -628,6 +628,13 @@ button.side-cap.page-cap {
   font-weight: 600;
   /* 徽标内容多为中文（管理员/审批人），mono + 0.1em 字距会把三个字拆开 */
   letter-spacing: 0.02em;
+}
+/* 顶栏内的角色徽标（如「管理员」）：与其余 32px 控件（icon-btn/lang-select/user-chip）同高，补边框同构。
+   页内（OrgPage tag-list）仍用上方 24px 小标签形态。 */
+.topbar-right .role-chip {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
 }
 
 .user-chip {
