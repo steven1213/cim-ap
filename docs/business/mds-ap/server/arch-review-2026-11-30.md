@@ -105,8 +105,8 @@ site 回归「五层结构域」本位。
 | # | 事项 | 动作 | 回报 | 状态 |
 |---|---|---|---|---|
 | R1 | **域模块 SPI 自注册** | `MdsDomainModule` 接口 + 装配器改造 5 个中央文件 | 加域从改 7 个中央文件 → 新包 + 1 个 Module 类；消灭合并冲突源与「漏接线」类缺陷 | **✅ 完成**（2026-11-30）：`meta` 包契约（`MdsDomainModule` + MenuDef/PermDef/RoleDef/TextDef/DictDef + `MdsRoles`）；种子服务合并模块贡献并 fail-fast 撞键校验；editlock 表白名单/准入映射接模块。**19 个业务域全部迁移为 XxModule**：批次一 wafemap/reticle/carrier/inspection/namingrule/reason/statemodel（fd8a63a）→ 批次二 site/equipment/wiprule/edc/consumable/dynamicquery/shift（b78866e）→ 批次三 flow（b6f4879，最大包）。control 域无自有资产豁免；Shift/EDC admin-only 无 roleGrants。种子计数守恒（权限+183·菜单+191·授权+640·译文 zh+457/en+455 与迁移前基线精确一致）；超管显式清单并入模块权限码（补 -28 缺口）。中央文件只剩平台级静态部分（overview/grp.product·equipment·system/平台管理页/SYS·ORG·USER 码/common+editlock 文案） |
-| R2 | **存量 45 条边收敛** | 按边逐个改门面/防腐接口（棘轮只减不增）；优先 `flow→equipment`（22 处）与 `edc→flow`（10 处） | 域可独立演替，实体签名变更不再跨域雪崩 | 待做 |
+| R2 | **存量 45 条边收敛** | 按边逐个改门面/防腐接口（棘轮只减不增）；优先 `flow→equipment`（22 处）与 `edc→flow`（10 处） | 域可独立演替，实体签名变更不再跨域雪崩 | **✅ 完成**（2026-11-30）：跨域 `Cim*` 直引清零，`ALLOWED_EDGES` 45→0。收敛范式 = 每个被依赖域一个 `XxAccess` 跨域门面（EquipmentAccess/SiteAccess/FlowAccess/ReticleAccess，返回 Brief 摘要 record 或标量）+ 既有 AdminService 补跨域守门方法（edc/inspection）+ 既有防腐接口（ReticleReferenceChecker）。种子（*Seed）明确豁免（跨域 demo 装配器，同 console 哲学）；棘轮扫描加固至全限定名任意出现（import 之外的内联引用同捕，堵 6 条盲区边）；VT_* 值类型契约常量宿主唯一化至 ParamDefAdminService。全量 147 测试绿（58f1081/f60ad13） |
 | R3 | **SeedOrchestrator** | 种子显式 `dependsOn` 拓扑排序；目录种子与 DemoSeed 失败语义分离 | 根治「@Order 同级时序不定」与三种 workaround 并存 | 待做 |
 | R4 | 前端同步 | permCodes/types/messages 随 R1 一并事件化 | 前端接线与后端 SPI 对齐 | 待做 |
 
-> R1 已全量收官（19 域全部 XxModule 化，147 测试绿）；R2/R3 可按迭代推进。
+> R1/R2 均已收官（19 域全部 XxModule 化；跨域直引清零、棘轮归零，147 测试绿）；R3/R4 可按迭代推进。
