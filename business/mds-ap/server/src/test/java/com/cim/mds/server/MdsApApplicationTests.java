@@ -1,6 +1,7 @@
 package com.cim.mds.server;
 
-import com.cim.mds.server.console.MdsConsoleCatalog;
+import com.cim.mds.server.meta.MdsDomainModule;
+import com.cim.mds.server.meta.MdsRoles;
 import com.cim.mds.server.security.MdsPermissions;
 import com.cim.system.menu.SysMenu;
 import com.cim.system.menu.SysMenuRepository;
@@ -13,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
 
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -46,6 +48,9 @@ class MdsApApplicationTests {
     SysMenuRepository menuRepository;
     @Autowired
     SysRoleRepository roleRepository;
+    /** 域模块贡献（R1 SPI）——其权限码不在 MdsPermissions.all() 里，须单独守护。 */
+    @Autowired
+    List<MdsDomainModule> modules;
 
     @Test
     void contextLoads() {
@@ -59,15 +64,23 @@ class MdsApApplicationTests {
                     .as("权限码 %s 应已入库（否则 @PreAuthorize 永远 403）", code)
                     .isPresent();
         }
+        // 域模块声明的权限码同样必须入库（模块是它们的唯一种子源）
+        for (MdsDomainModule module : modules) {
+            for (var def : module.perms()) {
+                assertThat(permissionRepository.findFirstByCodeOrderByCreateTimeAsc(def.code()))
+                        .as("模块 %s 的权限码 %s 应已入库", module.key(), def.code())
+                        .isPresent();
+            }
+        }
     }
 
     @Test
     void builtinRolesSeededWithSuperFlag() {
-        var admin = roleRepository.findFirstByCodeOrderByCreateTimeAsc(MdsConsoleCatalog.ROLE_ADMIN);
+        var admin = roleRepository.findFirstByCodeOrderByCreateTimeAsc(MdsRoles.ADMIN);
         assertThat(admin).isPresent();
         assertThat(admin.get().getIsSuper()).isTrue();
 
-        var viewer = roleRepository.findFirstByCodeOrderByCreateTimeAsc(MdsConsoleCatalog.ROLE_VIEWER);
+        var viewer = roleRepository.findFirstByCodeOrderByCreateTimeAsc(MdsRoles.VIEWER);
         assertThat(viewer).isPresent();
         assertThat(viewer.get().getIsSuper()).isFalse();
     }

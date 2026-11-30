@@ -1,5 +1,10 @@
 package com.cim.mds.server.console;
 
+import com.cim.mds.server.meta.MdsDomainModule;
+import com.cim.mds.server.meta.MenuDef;
+import com.cim.mds.server.meta.MdsRoles;
+import com.cim.mds.server.meta.PermDef;
+import com.cim.mds.server.meta.RoleDef;
 import com.cim.i18n.model.I18nScope;
 import com.cim.i18n.model.LocaleStatus;
 import com.cim.i18n.model.SysLocale;
@@ -27,13 +32,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * MDS 控制台种子服务：把 {@link MdsConsoleCatalog} 的目录（菜单树 / 权限码 / 角色 / 授权 / 译文）
- * 幂等写入本 ap 的库（{@code sys_menu} / {@code sys_permission} / {@code sys_role*} /
- * {@code sys_user} / {@code sys_i18n}）。
+ * MDS 控制台种子服务：把控制台目录（菜单树 / 权限码 / 角色 / 授权 / 译文）幂等写入本 ap 的库
+ * （{@code sys_menu} / {@code sys_permission} / {@code sys_role*} / {@code sys_user} / {@code sys_i18n}）。
+ *
+ * <p><b>目录来源 = 装配层静态部分 + 域模块贡献</b>（R1 SPI）：各域的
+ * {@link MdsDomainModule} 由 Spring 收集，其 perms/menus/texts/bizMessages/roleGrants
+ * 在此与 {@link MdsConsoleCatalog} 的平台级静态部分合并——加域只写模块，不再改本文件。</p>
  *
  * <p><b>幂等口径：已存在即跳过</b>——管理端在线维护过的菜单/权限/译文不被重启冲掉；仅「首次出现」时写入。
  * 授权同理：某角色「尚无授权」时才写，避免覆盖管理端调整。</p>
@@ -64,6 +75,8 @@ public class MdsConsoleSeedService {
     private final SysLocaleRepository localeRepository;
     private final I18nService i18nService;
     private final MdsConsoleProperties properties;
+    /** 域模块贡献（Spring 收集；R1 SPI）。 */
+    private final List<MdsDomainModule> modules;
 
     public MdsConsoleSeedService(SysPermissionRepository permissionRepository,
                                  SysMenuRepository menuRepository,
@@ -74,7 +87,8 @@ public class MdsConsoleSeedService {
                                  SysUserRepository userRepository,
                                  SysLocaleRepository localeRepository,
                                  I18nService i18nService,
-                                 MdsConsoleProperties properties) {
+                                 MdsConsoleProperties properties,
+                                 List<MdsDomainModule> modules) {
         this.permissionRepository = permissionRepository;
         this.menuRepository = menuRepository;
         this.roleRepository = roleRepository;
@@ -85,6 +99,7 @@ public class MdsConsoleSeedService {
         this.localeRepository = localeRepository;
         this.i18nService = i18nService;
         this.properties = properties;
+        this.modules = modules;
     }
 
     /** 种子结果（供日志与测试断言）。 */
@@ -114,11 +129,79 @@ public class MdsConsoleSeedService {
         return report;
     }
 
+    // ------------------------------------------------------------------ 模块合并（R1 SPI）
+
+    /** 合并后的权限码定义：装配层静态 + 各域模块。 */
+    private List<PermDef> allPerms() {
+        List<PermDef> out = new java.util.ArrayList<>(MdsConsoleCatalog.permissions());
+        modules.forEach(m -> out.addAll(m.perms()));
+        return out;
+    }
+
+    /** 合并后的菜单树：装配层静态（含分组父节点）在前，域模块片段在后——父必先于子。 */
+    private List<MenuDef> allMenus() {
+        List<MenuDef> out = new java.util.ArrayList<>(MdsConsoleCatalog.menus());
+        modules.forEach(m -> out.addAll(m.menus()));
+        // fail-fast：menu key / i18nCode 全局唯一，撞键让启动失败而不是静默错挂父子
+        Set<String> keys = new HashSet<>();
+        Set<String> codes = new HashSet<>();
+        for (MenuDef d : out) {
+            if (!keys.add(d.key())) {
+                throw new IllegalStateException("菜单 key 重复: " + d.key());
+            }
+            if (!codes.add(d.i18nCode())) {
+                throw new IllegalStateException("菜单 i18nCode 重复: " + d.i18nCode());
+            }
+        }
+        return out;
+    }
+
+    /** 合并后的角色定义：静态三个内置角色 + 各域模块 roleGrants 并入对应角色授权。 */
+    private List<RoleDef> allRoles() {
+        List<RoleDef> out = new java.util.ArrayList<>(MdsConsoleCatalog.roles());
+        for (MdsDomainModule m : modules) {
+            m.roleGrants().forEach((roleCode, grants) -> {
+                for (int i = 0; i < out.size(); i++) {
+                    RoleDef r = out.get(i);
+                    if (r.code().equals(roleCode)) {
+                        Set<String> merged = new java.util.LinkedHashSet<>(r.perms());
+                        merged.addAll(grants);
+                        out.set(i, new RoleDef(r.code(), r.name(), r.superRole(), List.copyOf(merged)));
+                        return;
+                    }
+                }
+                throw new IllegalStateException("模块 %s 的 roleGrants 引用未知角色: %s".formatted(m.key(), roleCode));
+            });
+        }
+        return out;
+    }
+
+    /** 合并后的译文（USER scope）：装配层静态 + 各域模块 texts。 */
+    private Map<String, String> textMap(String lang) {
+        Map<String, String> out = new LinkedHashMap<>(lang.startsWith("zh")
+                ? MdsConsoleCatalog.zhMap() : MdsConsoleCatalog.enMap());
+        for (MdsDomainModule m : modules) {
+            for (var t : m.texts()) {
+                out.put(t.code(), lang.startsWith("zh") ? t.zh() : t.en());
+            }
+        }
+        return out;
+    }
+
+    /** 合并后的业务错误文案（SYSTEM scope）：MdsBizMessages 静态 + 各域模块。 */
+    private Map<String, String> bizMap(String lang) {
+        Map<String, String> out = new LinkedHashMap<>(lang.startsWith("zh") ? MdsBizMessages.ZH : MdsBizMessages.EN);
+        for (MdsDomainModule m : modules) {
+            out.putAll(lang.startsWith("zh") ? m.bizMessagesZh() : m.bizMessagesEn());
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------------ 权限
 
     private int seedPermissions() {
         int n = 0;
-        for (MdsConsoleCatalog.PermDef def : MdsConsoleCatalog.permissions()) {
+        for (PermDef def : allPerms()) {
             if (permissionRepository.findFirstByCodeOrderByCreateTimeAsc(def.code()).isPresent()) {
                 continue;
             }
@@ -143,7 +226,7 @@ public class MdsConsoleSeedService {
         }
         Map<String, String> idByKey = new LinkedHashMap<>();
         int created = 0;
-        for (MdsConsoleCatalog.MenuDef def : MdsConsoleCatalog.menus()) {
+        for (MenuDef def : allMenus()) {
             String id = idByI18nCode.get(def.i18nCode());
             if (id == null) {
                 SysMenu menu = new SysMenu();
@@ -170,7 +253,7 @@ public class MdsConsoleSeedService {
 
     private Map<String, String> seedRoles() {
         Map<String, String> idByCode = new LinkedHashMap<>();
-        for (MdsConsoleCatalog.RoleDef def : MdsConsoleCatalog.roles()) {
+        for (RoleDef def : allRoles()) {
             SysRole role = roleRepository.findFirstByCodeOrderByCreateTimeAsc(def.code()).orElse(null);
             if (role == null) {
                 role = new SysRole();
@@ -196,7 +279,7 @@ public class MdsConsoleSeedService {
             }
         }
         int n = 0;
-        for (MdsConsoleCatalog.RoleDef def : MdsConsoleCatalog.roles()) {
+        for (RoleDef def : allRoles()) {
             String roleId = roleIdByCode.get(def.code());
             if (roleId == null) {
                 continue;
@@ -213,7 +296,7 @@ public class MdsConsoleSeedService {
             }
             // 菜单可见性：超管全量（含按钮节点）；非超管仅导航节点（DIR/MENU）
             if (roleMenuRepository.findByRoleId(roleId).isEmpty()) {
-                for (MdsConsoleCatalog.MenuDef menuDef : MdsConsoleCatalog.menus()) {
+                for (MenuDef menuDef : allMenus()) {
                     if (!def.superRole() && menuDef.type() == MenuType.BUTTON) {
                         continue;
                     }
@@ -244,7 +327,7 @@ public class MdsConsoleSeedService {
             user = userRepository.save(user);
             created = true;
         }
-        String adminRoleId = roleIdByCode.get(MdsConsoleCatalog.ROLE_ADMIN);
+        String adminRoleId = roleIdByCode.get(MdsRoles.ADMIN);
         if (adminRoleId != null) {
             String userId = user.getId();
             boolean granted = userRoleRepository.findByUserId(userId).stream()
@@ -260,9 +343,9 @@ public class MdsConsoleSeedService {
 
     private int seedTranslationsZh() {
         ensureLocale("zh-CN", "简体中文", true, 0);
-        int n = i18nService.seedMessages("zh-CN", MdsConsoleCatalog.zhMap(), I18nScope.USER, BUNDLE);
+        int n = i18nService.seedMessages("zh-CN", textMap("zh-CN"), I18nScope.USER, BUNDLE);
         // 业务错误文案（BizException.of 的 mds.biz.* 键，scope=SYSTEM——与 BizCode 平台键同级）
-        n += i18nService.seedMessages("zh-CN", MdsBizMessages.ZH, I18nScope.SYSTEM, BUNDLE);
+        n += i18nService.seedMessages("zh-CN", bizMap("zh-CN"), I18nScope.SYSTEM, BUNDLE);
         return n;
     }
 
@@ -271,8 +354,8 @@ public class MdsConsoleSeedService {
             return 0;
         }
         ensureLocale("en-US", "English", false, 10);
-        int n = i18nService.seedMessages("en-US", MdsConsoleCatalog.enMap(), I18nScope.USER, BUNDLE);
-        n += i18nService.seedMessages("en-US", MdsBizMessages.EN, I18nScope.SYSTEM, BUNDLE);
+        int n = i18nService.seedMessages("en-US", textMap("en-US"), I18nScope.USER, BUNDLE);
+        n += i18nService.seedMessages("en-US", bizMap("en-US"), I18nScope.SYSTEM, BUNDLE);
         return n;
     }
 

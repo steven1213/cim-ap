@@ -1,7 +1,13 @@
 package com.cim.mds.server.console;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
+import com.cim.mds.server.meta.DictDef;
+import com.cim.mds.server.meta.DictDef.ItemDef;
+import com.cim.mds.server.meta.MdsDomainModule;
 import com.cim.system.dict.SysDict;
 import com.cim.system.dict.SysDictItem;
 import com.cim.system.dict.SysDictItemRepository;
@@ -28,13 +34,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Service
 public class MdsDictSeedService {
-
-    /** 字典定义（itemKey=落库值，itemValue=显示文案；双语待平台 useDict 支持 i18n_code 后再补）。 */
-    public record DictDef(String code, String name, List<ItemDef> items) {
-    }
-
-    public record ItemDef(String itemKey, String itemValue, int sortNo) {
-    }
 
     /** MDS 业务字典目录。 */
     static final List<DictDef> DICTS = List.of(
@@ -270,13 +269,33 @@ public class MdsDictSeedService {
     private final SysDictRepository dictRepository;
     private final SysDictItemRepository itemRepository;
     private final com.cim.mds.server.site.CimProductRepository productRepository;
+    /** 域模块贡献（R1 SPI）：模块声明的字典并入种子目录。 */
+    private final List<MdsDomainModule> modules;
 
     public MdsDictSeedService(SysDictRepository dictRepository,
                               SysDictItemRepository itemRepository,
-                              com.cim.mds.server.site.CimProductRepository productRepository) {
+                              com.cim.mds.server.site.CimProductRepository productRepository,
+                              List<MdsDomainModule> modules) {
         this.dictRepository = dictRepository;
         this.itemRepository = itemRepository;
         this.productRepository = productRepository;
+        this.modules = modules;
+    }
+
+    /** 合并后的字典目录：装配层静态 + 各域模块（code 全局唯一，撞键 fail-fast）。 */
+    List<DictDef> allDicts() {
+        List<DictDef> out = new ArrayList<>(DICTS);
+        Set<String> codes = new HashSet<>();
+        DICTS.forEach(d -> codes.add(d.code()));
+        for (MdsDomainModule m : modules) {
+            for (DictDef d : m.dicts()) {
+                if (!codes.add(d.code())) {
+                    throw new IllegalStateException("字典 code 重复: " + d.code() + " (module=" + m.key() + ")");
+                }
+                out.add(d);
+            }
+        }
+        return out;
     }
 
     /** 种子结果（供日志）。 */
@@ -288,7 +307,7 @@ public class MdsDictSeedService {
     public SeedReport seed() {
         int dictCount = 0;
         int itemCount = 0;
-        for (DictDef def : DICTS) {
+        for (DictDef def : allDicts()) {
             SysDict dict = dictRepository.findFirstByCodeOrderByCreateTimeAsc(def.code()).orElse(null);
             if (dict == null) {
                 dict = new SysDict();

@@ -9,7 +9,7 @@ import java.util.Set;
  * MDS 权限码常量（前端侧镜像见 web {@code lib/permCodes.ts}）。
  *
  * <p>三段式 {@code module:res:action}，与平台 {@code PermissionCodes} 约定一致。
- * 新增权限码时<b>三处都要加</b>：本类（入库/鉴权）、{@code MdsConsoleCatalog.permissions()}
+ * 新增权限码时：常量加本类（@PreAuthorize 编译期引用）+ 域模块 perms()/roleGrants()（种子与授权，R1 SPI）或 MdsConsoleCatalog
  * （种子写库）、前端 {@code permCodes.ts}（{@code <Can>} 引用）。</p>
  *
  * <p>当前范围覆盖场地主数据五层（Site / Fab / Area / Bay / Stage）——其余域（设备、产品、工艺路线、
@@ -353,10 +353,6 @@ public final class MdsPermissions {
         codes.add(CARRIER_CREATE);
         codes.add(CARRIER_UPDATE);
         codes.add(CARRIER_DELETE);
-        codes.add(RETICLE_VIEW);
-        codes.add(RETICLE_CREATE);
-        codes.add(RETICLE_UPDATE);
-        codes.add(RETICLE_DELETE);
         codes.add(INSP_VIEW);
         codes.add(INSP_CREATE);
         codes.add(INSP_UPDATE);
@@ -393,10 +389,6 @@ public final class MdsPermissions {
         codes.add(MALIAS_CREATE);
         codes.add(MALIAS_UPDATE);
         codes.add(MALIAS_DELETE);
-        codes.add(WMAP_VIEW);
-        codes.add(WMAP_CREATE);
-        codes.add(WMAP_UPDATE);
-        codes.add(WMAP_DELETE);
         codes.add(DQ_VIEW);
         codes.add(DQ_CREATE);
         codes.add(DQ_UPDATE);

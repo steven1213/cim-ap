@@ -1,8 +1,7 @@
 package com.cim.mds.server.editlock;
 
 import com.cim.auth.principal.CimUserPrincipal;
-
-import lombok.RequiredArgsConstructor;
+import com.cim.mds.server.meta.MdsDomainModule;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -12,9 +11,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import com.cim.mds.server.editlock.EditLockProperties;
 
 /**
  * 位置主数据编辑锁的原子抢锁 / 释放（location-design.md §8.1）。
@@ -28,11 +27,10 @@ import com.cim.mds.server.editlock.EditLockProperties;
  * 影响行数 = 0 即「被他人持有且未过期」。</p>
  */
 @Component
-@RequiredArgsConstructor
 public class EditLockSupport {
 
-    /** 类型 → 表名白名单（type 来自 URL，绝不能拼进 SQL，必须过这张表）。 */
-    private static final Map<String, String> TABLES = Map.ofEntries(
+    /** 类型 → 表名白名单（平台级静态部分；域模块经 {@link EditLockModuleContributor} 并入）。 */
+    private static final Map<String, String> BASE_TABLES = Map.ofEntries(
             Map.entry("site", "cim_site"),
             Map.entry("fab", "cim_fab"),
             Map.entry("area", "cim_area"),
@@ -50,7 +48,6 @@ public class EditLockSupport {
             Map.entry("edcReportTpl", "cim_edc_report_tpl"),
             Map.entry("edcPlan", "cim_edc_plan"),
             Map.entry("carrier", "cim_carrier"),
-            Map.entry("reticle", "cim_reticle"),
             Map.entry("inspectionStd", "cim_inspection_std"),
             Map.entry("consumable", "cim_consumable"),
             Map.entry("queryDef", "cim_query_def"),
@@ -61,14 +58,45 @@ public class EditLockSupport {
             Map.entry("batchRule", "cim_batch_rule"),
             Map.entry("equipQual", "cim_equipment_qual"),
             Map.entry("samplingPlan", "cim_sampling_plan"),
-            Map.entry("materialAlias", "cim_material_alias"),
-            Map.entry("waferMap", "cim_wafer_map_template"));
+            Map.entry("materialAlias", "cim_material_alias"));
 
-    /** URL 上的位置层类型集合（供控制器校验）。 */
-    public static final Set<String> TYPES = TABLES.keySet();
+    /**
+     * 生效白名单：静态部分 + 域模块贡献（构造期合并）。实例化于 Spring 容器，
+     * 模块未声明该域时 fall back 到静态部分——加域不再改本文件。
+     */
+    private final Map<String, String> tables;
+
+    /** URL 上的位置层类型集合（供控制器校验；随模块合并）。 */
+    public final Set<String> TYPES;
+
+    /** 生效类型集合（实例访问；含模块贡献）。 */
+    public Set<String> types() {
+        return TYPES;
+    }
 
     private final JdbcTemplate jdbc;
     private final EditLockProperties props;
+
+    public EditLockSupport(JdbcTemplate jdbc,
+                           EditLockProperties props,
+                           List<com.cim.mds.server.meta.MdsDomainModule> modules) {
+        this.jdbc = jdbc;
+        this.props = props;
+        Map<String, String> merged = new java.util.LinkedHashMap<>(BASE_TABLES);
+        Set<String> types = new java.util.LinkedHashSet<>(BASE_TABLES.keySet());
+        if (modules != null) {
+            for (com.cim.mds.server.meta.MdsDomainModule m : modules) {
+                m.editLockTables().forEach((type, table) -> {
+                    if (merged.put(type, table) != null) {
+                        throw new IllegalStateException("编辑锁 type 重复: " + type + " (module=" + m.key() + ")");
+                    }
+                    types.add(type);
+                });
+            }
+        }
+        this.tables = java.util.Collections.unmodifiableMap(merged);
+        this.TYPES = java.util.Collections.unmodifiableSet(types);
+    }
 
     /** 锁状态视图（{@code mine} 由调用方按当前用户判定，这里只给原始态）。 */
     public record LockState(boolean occupied, String occupiedBy, LocalDateTime occupiedAt) {
@@ -137,8 +165,8 @@ public class EditLockSupport {
         return jdbc.update(sql, id) == 1;
     }
 
-    private static String table(String type) {
-        String table = TABLES.get(type);
+    private String table(String type) {
+        String table = tables.get(type);
         if (table == null) {
             throw new IllegalArgumentException("未知位置层类型: " + type);
         }

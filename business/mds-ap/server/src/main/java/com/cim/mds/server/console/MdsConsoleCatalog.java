@@ -1,5 +1,10 @@
 package com.cim.mds.server.console;
 
+import com.cim.mds.server.meta.MenuDef;
+import com.cim.mds.server.meta.MdsRoles;
+import com.cim.mds.server.meta.PermDef;
+import com.cim.mds.server.meta.RoleDef;
+import com.cim.mds.server.meta.TextDef;
 import com.cim.mds.server.security.MdsPermissions;
 import com.cim.system.menu.MenuType;
 import com.cim.system.support.PermissionCodes;
@@ -10,11 +15,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * MDS 控制台目录（菜单树 / 权限码 / 角色 / 译文）——种子的<b>单一事实源</b>。
+ * MDS 控制台目录（菜单树 / 权限码 / 角色 / 译文）——<b>平台级静态部分</b>的种子源。
  *
  * <p>把「控制台长什么样、有哪些页面、要什么权限、各语言怎么显示」集中在此，由
  * {@link MdsConsoleSeedService} 幂等写入本 ap 的库；改菜单/权限/文案只改本文件，
  * <b>不再改前端代码</b>。与 {@code RmsConsoleCatalog} / {@code IamConsoleCatalog} 同构。</p>
+ *
+ * <p><b>域模块（R1 SPI）</b>：已完成模块化迁移的域（wafemap / reticle）的内容在各自包的
+ * {@code XxModule}（{@link com.cim.mds.server.meta.MdsDomainModule}），不在本文件——
+ * 本文件只剩平台级静态部分（概览页、拓扑、流程、词典种子引用等未迁移域）。
+ * 域模块的贡献由种子服务经 Spring 收集合并；新加域走 Module 而非本文件。</p>
  *
  * <p>与 {@code cim-system} 约定一致：菜单节点只存 {@code i18n_code}，<b>不存中文字面量</b>；
  * 文案在 {@code sys_i18n} 里按语言给（命名空间 {@code mds.*}，与前端内置包对齐）。</p>
@@ -22,13 +32,6 @@ import java.util.Map;
 public final class MdsConsoleCatalog {
 
     private MdsConsoleCatalog() {}
-
-    /** 超级管理员角色码。 */
-    public static final String ROLE_ADMIN = "MDS_ADMIN";
-    /** 操作员角色码（无删除权限）。 */
-    public static final String ROLE_OPERATOR = "MDS_OPERATOR";
-    /** 只读角色码。 */
-    public static final String ROLE_VIEWER = "MDS_VIEWER";
 
     // ================================================================ 菜单树
 
@@ -45,10 +48,6 @@ public final class MdsConsoleCatalog {
      * @param permCode  关联权限码（{@code BUTTON} 必填；{@code MENU} 可空）
      * @param sortNo    同级排序
      */
-    public record MenuDef(String key, String parentKey, MenuType type, String path, String component,
-                          String i18nCode, String icon, String permCode, int sortNo) {
-    }
-
     /** MDS 控制台菜单树（父先于子；顺序即种子写入顺序）。 */
     public static List<MenuDef> menus() {
         List<MenuDef> m = new ArrayList<>();
@@ -132,15 +131,6 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.FLOW_UPDATE, 20));
         m.add(button("btn.flowRule.delete", "flowRules", "mds.nav.flowRules.action.delete",
                 MdsPermissions.FLOW_UPDATE, 30));
-        // —— 光罩（V32：光刻关键耗材级主数据；工序/流程步骤 reticleRef 引用闭环；引导链第 4 步先于工序）——
-        m.add(menu("reticles", "grp.product", "/reticles", "ReticlePage",
-                "mds.nav.reticles", "grid", MdsPermissions.RETICLE_VIEW, 26));
-        m.add(button("btn.reticle.create", "reticles", "mds.nav.reticles.action.create",
-                MdsPermissions.RETICLE_CREATE, 10));
-        m.add(button("btn.reticle.update", "reticles", "mds.nav.reticles.action.update",
-                MdsPermissions.RETICLE_UPDATE, 20));
-        m.add(button("btn.reticle.delete", "reticles", "mds.nav.reticles.action.delete",
-                MdsPermissions.RETICLE_DELETE, 30));
         // —— 工序库（V20：P-T-R-O 四层建模 O 层；Operation 独立主数据，跨路线复用）——
         m.add(menu("operations", "grp.product", "/operations", "OperationsPage",
                 "mds.nav.operations", "layers", MdsPermissions.OPERATION_VIEW, 30));
@@ -291,14 +281,6 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.MALIAS_UPDATE, 20));
         m.add(button("btn.materialAlias.delete", "materialAliases", "mds.nav.materialAliases.action.delete",
                 MdsPermissions.MALIAS_DELETE, 30));
-        m.add(menu("waferMaps", "grp.quality", "/wafer-maps", "WaferMapPage",
-                "mds.nav.waferMaps", "grid", MdsPermissions.WMAP_VIEW, 50));
-        m.add(button("btn.waferMap.create", "waferMaps", "mds.nav.waferMaps.action.create",
-                MdsPermissions.WMAP_CREATE, 10));
-        m.add(button("btn.waferMap.update", "waferMaps", "mds.nav.waferMaps.action.update",
-                MdsPermissions.WMAP_UPDATE, 20));
-        m.add(button("btn.waferMap.delete", "waferMaps", "mds.nav.waferMaps.action.delete",
-                MdsPermissions.WMAP_DELETE, 30));
 
         // —— WIP 规则域（V40：派工优先级 / Hold 类型 / 合批对齐规则，MES 执行层的口径源）——
         m.add(dir("grp.wip", "mds.nav.group.wip", 39));
@@ -501,8 +483,6 @@ public final class MdsConsoleCatalog {
     // ================================================================ 权限
 
     /** 权限码目录（code 与 {@link MdsPermissions} 对齐）。 */
-    public record PermDef(String code, String name) {
-    }
 
     /** MDS 权限码目录。 */
     public static List<PermDef> permissions() {
@@ -630,10 +610,6 @@ public final class MdsConsoleCatalog {
         p.add(new PermDef(MdsPermissions.CARRIER_UPDATE, "载具编辑"));
         p.add(new PermDef(MdsPermissions.CARRIER_DELETE, "载具删除"));
         // 光罩（V32）
-        p.add(new PermDef(MdsPermissions.RETICLE_VIEW, "光罩查看"));
-        p.add(new PermDef(MdsPermissions.RETICLE_CREATE, "光罩新建"));
-        p.add(new PermDef(MdsPermissions.RETICLE_UPDATE, "光罩编辑"));
-        p.add(new PermDef(MdsPermissions.RETICLE_DELETE, "光罩删除"));
         // 检验标准（V33）
         p.add(new PermDef(MdsPermissions.INSP_VIEW, "检验标准查看"));
         p.add(new PermDef(MdsPermissions.INSP_CREATE, "检验标准新建"));
@@ -654,10 +630,6 @@ public final class MdsConsoleCatalog {
         p.add(new PermDef(MdsPermissions.MALIAS_UPDATE, "物料别名编辑"));
         p.add(new PermDef(MdsPermissions.MALIAS_DELETE, "物料别名删除"));
         // Wafer Map 模板（V44 收官轮）
-        p.add(new PermDef(MdsPermissions.WMAP_VIEW, "Wafer Map 模板查看"));
-        p.add(new PermDef(MdsPermissions.WMAP_CREATE, "Wafer Map 模板新建"));
-        p.add(new PermDef(MdsPermissions.WMAP_UPDATE, "Wafer Map 模板编辑"));
-        p.add(new PermDef(MdsPermissions.WMAP_DELETE, "Wafer Map 模板删除"));
         // WIP 规则域（V40）
         p.add(new PermDef(MdsPermissions.LOTP_VIEW, "派工优先级查看"));
         p.add(new PermDef(MdsPermissions.LOTP_CREATE, "派工优先级新建"));
@@ -748,8 +720,6 @@ public final class MdsConsoleCatalog {
      * @param superRole 是否超管（平台侧会把超管展开为库内全部权限码）
      * @param perms     显式授予的权限码（超管此处仍给全量，便于授权界面回显）
      */
-    public record RoleDef(String code, String name, boolean superRole, List<String> perms) {
-    }
 
     /** MDS 内置角色。 */
     public static List<RoleDef> roles() {
@@ -770,14 +740,12 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.CAPABILITY_VIEW, MdsPermissions.CAPABILITY_CREATE, MdsPermissions.CAPABILITY_UPDATE,
                 MdsPermissions.BANK_VIEW, MdsPermissions.BANK_CREATE, MdsPermissions.BANK_UPDATE,
                 MdsPermissions.CARRIER_VIEW, MdsPermissions.CARRIER_CREATE, MdsPermissions.CARRIER_UPDATE,
-                MdsPermissions.RETICLE_VIEW, MdsPermissions.RETICLE_CREATE, MdsPermissions.RETICLE_UPDATE,
                 MdsPermissions.INSP_VIEW, MdsPermissions.INSP_CREATE, MdsPermissions.INSP_UPDATE,
                 MdsPermissions.CONS_VIEW, MdsPermissions.CONS_CREATE, MdsPermissions.CONS_UPDATE,
                 MdsPermissions.CONS_BOM_VIEW, MdsPermissions.CONS_BOM_CREATE, MdsPermissions.CONS_BOM_UPDATE,
                 MdsPermissions.CONS_BOM_DELETE,
                 MdsPermissions.MALIAS_VIEW, MdsPermissions.MALIAS_CREATE, MdsPermissions.MALIAS_UPDATE,
                 MdsPermissions.MALIAS_DELETE,
-                MdsPermissions.WMAP_VIEW, MdsPermissions.WMAP_CREATE, MdsPermissions.WMAP_UPDATE,
                 MdsPermissions.LOTP_VIEW, MdsPermissions.LOTP_CREATE, MdsPermissions.LOTP_UPDATE,
                 MdsPermissions.HOLD_TYPE_VIEW, MdsPermissions.HOLD_TYPE_CREATE, MdsPermissions.HOLD_TYPE_UPDATE,
                 MdsPermissions.BATCH_RULE_VIEW, MdsPermissions.BATCH_RULE_CREATE, MdsPermissions.BATCH_RULE_UPDATE,
@@ -800,11 +768,10 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.EQC_VIEW, MdsPermissions.TOOL_GROUP_VIEW,
                 MdsPermissions.EQUIPMENT_VIEW, MdsPermissions.CAPABILITY_VIEW,
                 MdsPermissions.BANK_VIEW,
-                MdsPermissions.CARRIER_VIEW, MdsPermissions.RETICLE_VIEW,
+                MdsPermissions.CARRIER_VIEW,
                 MdsPermissions.INSP_VIEW, MdsPermissions.CONS_VIEW,
                 MdsPermissions.CONS_BOM_VIEW,
                 MdsPermissions.MALIAS_VIEW,
-                MdsPermissions.WMAP_VIEW,
                 MdsPermissions.LOTP_VIEW, MdsPermissions.HOLD_TYPE_VIEW, MdsPermissions.BATCH_RULE_VIEW,
                 MdsPermissions.EQUAL_VIEW, MdsPermissions.SAMPLING_VIEW,
                 MdsPermissions.DQ_VIEW, MdsPermissions.VM_VIEW, MdsPermissions.DYNAMIC_VIEW,
@@ -812,9 +779,9 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.REASON_VIEW,
                 PermissionCodes.DICT_LIST);
         List<RoleDef> r = new ArrayList<>();
-        r.add(new RoleDef(ROLE_ADMIN, "MDS 管理员", true, allPerms));
-        r.add(new RoleDef(ROLE_OPERATOR, "MDS 操作员", false, operator));
-        r.add(new RoleDef(ROLE_VIEWER, "MDS 只读", false, viewer));
+        r.add(new RoleDef(MdsRoles.ADMIN, "MDS 管理员", true, allPerms));
+        r.add(new RoleDef(MdsRoles.OPERATOR, "MDS 操作员", false, operator));
+        r.add(new RoleDef(MdsRoles.VIEWER, "MDS 只读", false, viewer));
         return r;
     }
 
@@ -827,8 +794,6 @@ public final class MdsConsoleCatalog {
      * @param zh   简体中文（<b>强制兜底，必填</b>）
      * @param en   英文
      */
-    public record TextDef(String code, String zh, String en) {
-    }
 
     /** MDS 控制台文案（菜单名 / 分组名 / 按钮动作 / 外壳文案）。 */
     public static List<TextDef> texts() {
@@ -955,10 +920,6 @@ public final class MdsConsoleCatalog {
         t.add(new TextDef("mds.nav.carriers.action.create", "载具·新建", "Carrier · create"));
         t.add(new TextDef("mds.nav.carriers.action.update", "载具·编辑", "Carrier · update"));
         t.add(new TextDef("mds.nav.carriers.action.delete", "载具·删除", "Carrier · delete"));
-        t.add(new TextDef("mds.nav.reticles", "光罩管理", "Reticles"));
-        t.add(new TextDef("mds.nav.reticles.action.create", "光罩·新建", "Reticle · create"));
-        t.add(new TextDef("mds.nav.reticles.action.update", "光罩·编辑", "Reticle · update"));
-        t.add(new TextDef("mds.nav.reticles.action.delete", "光罩·删除", "Reticle · delete"));
         t.add(new TextDef("mds.nav.group.quality", "质量与耗材", "Quality & consumables"));
         t.add(new TextDef("mds.nav.inspectionStds", "检验标准", "Inspection standards"));
         t.add(new TextDef("mds.nav.inspectionStds.action.create", "检验标准·新建", "Inspection std · create"));
@@ -976,10 +937,6 @@ public final class MdsConsoleCatalog {
         t.add(new TextDef("mds.nav.materialAliases.action.create", "别名·新建", "Alias · create"));
         t.add(new TextDef("mds.nav.materialAliases.action.update", "别名·编辑", "Alias · update"));
         t.add(new TextDef("mds.nav.materialAliases.action.delete", "别名·删除", "Alias · delete"));
-        t.add(new TextDef("mds.nav.waferMaps", "Wafer Map 模板", "Wafer map templates"));
-        t.add(new TextDef("mds.nav.waferMaps.action.create", "Map 模板·新建", "Map template · create"));
-        t.add(new TextDef("mds.nav.waferMaps.action.update", "Map 模板·编辑", "Map template · update"));
-        t.add(new TextDef("mds.nav.waferMaps.action.delete", "Map 模板·删除", "Map template · delete"));
         t.add(new TextDef("mds.nav.group.dq", "动态查询", "Dynamic Queries"));
         t.add(new TextDef("mds.nav.queryDefs", "查询定义", "Query Definitions"));
         t.add(new TextDef("mds.nav.queryDefs.action.create", "查询·新建", "Query · create"));

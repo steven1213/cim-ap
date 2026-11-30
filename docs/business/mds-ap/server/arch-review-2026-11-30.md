@@ -102,11 +102,12 @@ site 回归「五层结构域」本位。
 
 ## 5. 路线图（待排期）
 
-| # | 事项 | 动作 | 回报 |
-|---|---|---|---|
-| R1 | **域模块 SPI 自注册** | `MdsDomainModule` 接口 + 装配器改造 5 个中央文件 | 加域从改 7 个中央文件 → 新包 + 1 个 Module 类；消灭合并冲突源与「漏接线」类缺陷 |
-| R2 | **存量 45 条边收敛** | 按边逐个改门面/防腐接口（棘轮只减不增）；优先 `flow→equipment`（22 处）与 `edc→flow`（10 处） | 域可独立演替，实体签名变更不再跨域雪崩 |
-| R3 | **SeedOrchestrator** | 种子显式 `dependsOn` 拓扑排序；目录种子与 DemoSeed 失败语义分离 | 根治「@Order 同级时序不定」与三种 workaround 并存 |
-| R4 | 前端同步 | permCodes/types/messages 随 R1 一并事件化 | 前端接线与后端 SPI 对齐 |
+| # | 事项 | 动作 | 回报 | 状态 |
+|---|---|---|---|---|
+| R1 | **域模块 SPI 自注册** | `MdsDomainModule` 接口 + 装配器改造 5 个中央文件 | 加域从改 7 个中央文件 → 新包 + 1 个 Module 类；消灭合并冲突源与「漏接线」类缺陷 | **机制已落地**（2026-11-30 第二轮）：`meta` 包（`MdsDomainModule` + MenuDef/PermDef/RoleDef/TextDef/DictDef 契约类型 + `MdsRoles` 角色码）；首批迁移 **wafemap / reticle** 两域（`WaferMapModule` / `ReticleModule` 为范式样板）；种子服务合并模块贡献并 fail-fast 撞键校验；editlock 表白名单/准入映射接模块；`MdsApApplicationTests` 增加模块贡献码入库守护。剩余 17 域按同范式逐域迁移（每域 = 从中央文件剪切对应碎片 → 搬进 Module，一次一域） |
+| R2 | **存量 45 条边收敛** | 按边逐个改门面/防腐接口（棘轮只减不增）；优先 `flow→equipment`（22 处）与 `edc→flow`（10 处） | 域可独立演替，实体签名变更不再跨域雪崩 | 待做 |
+| R3 | **SeedOrchestrator** | 种子显式 `dependsOn` 拓扑排序；目录种子与 DemoSeed 失败语义分离 | 根治「@Order 同级时序不定」与三种 workaround 并存 | 待做 |
+| R4 | 前端同步 | permCodes/types/messages 随 R1 一并事件化 | 前端接线与后端 SPI 对齐 | 待做 |
 
-> R1 是回报最大的一步；R2/R3 可按迭代逐域推进，棘轮测试保证不回退。
+> R1 机制已就位，剩余域迁移是纯机械劳动（可逐 PR 推进，棘轮测试保证不回退）；
+> R2/R3 可按迭代推进。
