@@ -38,7 +38,7 @@ public final class ConsBomDemoSeed {
 
     @Slf4j
     @Service
-    static class SeedService implements com.cim.mds.server.seed.DemoSeed {
+    static class SeedService implements com.cim.spring.support.seed.DemoSeed {
 
         @Override
         public String id() {

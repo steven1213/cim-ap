@@ -3,11 +3,10 @@ package com.cim.iam.server.config;
 import com.cim.iam.server.app.AppRegistrationService;
 import com.cim.iam.server.auth.LocalCredentialService;
 import com.cim.iam.server.auth.PasswordDerivation;
+import com.cim.spring.support.seed.CatalogSeed;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
@@ -16,7 +15,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 首管理员环境变量引导（IAM 管理面初始化）。
+ * 首管理员环境变量引导（IAM 管理面初始化，SeedUnit id={@code iam-bootstrap}）。
  *
  * <p>若库内尚不存在引导管理员（按 {@code cim.iam.auth.bootstrap.admin-username} 判定），
  * 则：用两层派生创建本地凭证。此后该用户登录拿到的令牌即具 {@code iam-ap:ADMIN} 权威，
@@ -30,11 +29,16 @@ import java.util.Set;
  *
  * <p>口令取自 {@code cim.iam.auth.bootstrap.admin-password}；若为空则生成随机 16 位口令并打印日志
  * （仅 dev 用，生产务必注入强口令）。重复启动（管理员已存在）只补齐接入码，不再重建凭证。</p>
+ *
+ * <p><b>SeedUnit 编排</b>：目录种子（失败即启动中止）；身份目录演示种子
+ * （{@code DirectorySeed}）显式 {@code dependsOn = {"iam-bootstrap"}}——
+ * 演示用户的 ap 准入依赖接入码已登记，不再靠 @Order 数值
+ * （原 {@code LOWEST_PRECEDENCE + 1} 实为整型溢出）。</p>
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class BootstrapAdminRunner implements ApplicationRunner {
+public class BootstrapAdminSeed implements CatalogSeed {
 
     private static final String IAM_APP_CODE = "iam-ap";
     private static final String ADMIN_ROLE = "ADMIN";
@@ -45,7 +49,12 @@ public class BootstrapAdminRunner implements ApplicationRunner {
     private final IamAuthProperties properties;
 
     @Override
-    public void run(ApplicationArguments args) {
+    public String id() {
+        return "iam-bootstrap";
+    }
+
+    @Override
+    public void seed() {
         IamAuthProperties.Bootstrap bootstrap = properties.getBootstrap();
         if (bootstrap != null && !bootstrap.isEnabled()) {
             log.info("[iam-bootstrap] 首管理员引导已禁用（cim.iam.auth.bootstrap.enabled=false）");

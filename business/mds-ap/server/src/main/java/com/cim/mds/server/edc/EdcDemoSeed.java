@@ -7,7 +7,7 @@ import java.util.List;
 import com.cim.mds.server.flow.CimParamDef;
 import com.cim.mds.server.flow.ParamDefAdminService;
 import com.cim.mds.server.flow.CimParamDefRepository;
-import com.cim.mds.server.seed.DemoSeed;
+import com.cim.spring.support.seed.DemoSeed;
 
 import lombok.extern.slf4j.Slf4j;
 

@@ -46,7 +46,7 @@ public final class WipRuleDemoSeed {
     @Slf4j
     @Service
     @RequiredArgsConstructor
-    static class SeedService implements com.cim.mds.server.seed.DemoSeed {
+    static class SeedService implements com.cim.spring.support.seed.DemoSeed {
 
         @Override
         public String id() {

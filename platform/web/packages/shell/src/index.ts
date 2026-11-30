@@ -64,6 +64,7 @@ export {
   IconSun,
   IconX,
 } from './icons';
+export { mergeDomainMessages, type DomainMessages } from './domainMessages';
 export { SHELL_DARK_THEMES, SHELL_THEMES } from './types';
 export type {
   ShellBrand,

@@ -21,10 +21,9 @@ import com.cim.rms.server.spec.ParamSpecService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import com.cim.spring.support.seed.DemoSeed;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -43,13 +42,27 @@ import java.util.Map;
  *
  * <p>灌入内容：机型/区域/设备台账、配方（含主/子层级、Golden、多版本与状态流转）、参数规格与模板、
  * 资格矩阵、Bypass、Golden 机差、EC/SV 规格与一次校验、设备授权，以及一条 Hold/报警与一条待签核。</p>
+ *
+ * <p><b>SeedUnit 编排</b>：演示种子（id={@code rms-demo}，失败仅告警不阻断）；
+ * {@code dependsOn = {"rms-console"}}——授权/菜单依赖控制台种子就绪（原 @Order 数值时序，
+ * 现由拓扑排序显式声明）。{@code cim.rms.demo.seed-enabled=false} 时 Bean 缺席，编排自然少一单元。</p>
  */
 @Slf4j
 @Component
-@Order(Integer.MAX_VALUE - 100) // 晚于控制台种子，早于业务
 @ConditionalOnProperty(name = "cim.rms.demo.seed-enabled", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
-public class RmsDemoDataSeeder implements ApplicationRunner {
+public class RmsDemoDataSeeder implements DemoSeed {
+
+    @Override
+    public String id() {
+        return "rms-demo";
+    }
+
+    @Override
+    public java.util.Set<String> dependsOn() {
+        return java.util.Set.of("rms-console");
+    }
+
 
     private final DeviceAdminService deviceAdmin;
     private final RecipeService recipeService;
@@ -78,13 +91,13 @@ public class RmsDemoDataSeeder implements ApplicationRunner {
     private boolean authEnabled;
 
     @Override
-    public void run(ApplicationArguments args) {
+    public void seed() {
         if (!authEnabled) {
             log.info("[rms-demo] 认证已关闭（测试场景），跳过演示数据灌入");
             return;
         }
         try {
-            boolean seeded = seed();
+            boolean seeded = seedOnce();
             if (seeded) {
                 log.info("[rms-demo] 演示数据灌入完成：机型 {} · 区域 {} · 设备 {} · 配方 {} · 规格 {}",
                         typeRepository.count(), areaRepository.count(), deviceRepository.count(),
@@ -107,7 +120,7 @@ public class RmsDemoDataSeeder implements ApplicationRunner {
     }
 
     /** @return 是否实际灌入 */
-    private boolean seed() {
+    private boolean seedOnce() {
         if (recipeRepository.findByCodeAndDeletedFalse("RCP-ETCH-STD").isPresent()) {
             return false;
         }

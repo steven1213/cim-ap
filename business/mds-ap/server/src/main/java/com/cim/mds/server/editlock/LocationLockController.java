@@ -54,18 +54,18 @@ public class LocationLockController {
 
     /** GET /locations/{type}/{id}/lock —— 锁状态（前端渲染「被谁编辑中」徽标）。 */
     @GetMapping("/{type}/{id}/lock")
-    public Result<EditLockSupport.LockState> lock(@PathVariable String type, @PathVariable String id) {
+    public Result<com.cim.jpa.editlock.EditLockSupport.LockState> lock(@PathVariable String type, @PathVariable String id) {
         requireType(type);
         return Result.ok(lockSupport.state(type, id));
     }
 
     /** PUT /locations/{type}/{id}/lock —— 抢锁（本人续锁 / 残留超时锁覆盖同一入口）。 */
     @PutMapping("/{type}/{id}/lock")
-    public Result<EditLockSupport.ClaimResult> claim(@PathVariable String type, @PathVariable String id) {
+    public Result<com.cim.jpa.editlock.EditLockSupport.ClaimResult> claim(@PathVariable String type, @PathVariable String id) {
         requireType(type);
         requireEditPerm(type);
         String user = EditLockSupport.currentUser();
-        EditLockSupport.ClaimResult result = lockSupport.claim(type, id, user);
+        com.cim.jpa.editlock.EditLockSupport.ClaimResult result = lockSupport.claim(type, id, user);
         if (!result.claimed()) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mds.biz.editlock.occupied", result.occupiedBy());
         }

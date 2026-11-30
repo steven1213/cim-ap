@@ -7,6 +7,8 @@ import com.cim.spring.support.event.SpringEventPublisher;
 import com.cim.spring.support.i18n.DefaultMessageResolver;
 import com.cim.spring.support.i18n.MessageResolver;
 import com.cim.spring.support.security.AnonymousCurrentUserPort;
+import com.cim.spring.support.seed.SeedOrchestrator;
+import com.cim.spring.support.seed.SeedUnit;
 import com.cim.spring.support.tenant.HeaderTenantResolver;
 import com.cim.spring.support.tenant.TenantContext;
 import com.cim.spring.support.tenant.TenantFilter;
@@ -16,8 +18,11 @@ import com.cim.spring.support.trace.TraceIdFilter;
 import com.cim.spring.support.web.ApiContractVerifier;
 import com.cim.spring.support.web.ApiResponseProperties;
 import com.cim.spring.support.web.GlobalExceptionHandler;
+import java.util.List;
+
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -44,6 +49,17 @@ public class SpringSupportAutoConfiguration {
     public ApiContractVerifier apiContractVerifier(ListableBeanFactory beanFactory,
                                                    ApiResponseProperties properties) {
         return new ApiContractVerifier(beanFactory, properties);
+    }
+
+    /**
+     * 种子编排器：宿主存在 {@link SeedUnit} Bean 时装配为唯一 ApplicationRunner，
+     * 拓扑排序驱动全部种子（见 {@code seed} 包 javadoc）；无种子的宿主不装配。
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean(SeedUnit.class)
+    public SeedOrchestrator seedOrchestrator(List<SeedUnit> units) {
+        return new SeedOrchestrator(units);
     }
 
     /** 全局异常处理器（依赖 {@link MessageResolver}）。 */

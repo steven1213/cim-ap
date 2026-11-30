@@ -1,4 +1,4 @@
-package com.cim.mds.server.seed;
+package com.cim.spring.support.seed;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,22 +15,20 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
 
 /**
- * 种子编排器（R3）——MDS 唯一的 ApplicationRunner：收集全部 {@link SeedUnit}，
+ * 种子编排器——宿主应用唯一的 ApplicationRunner：收集全部 {@link SeedUnit}，
  * 按显式 {@code dependsOn} 拓扑排序后顺序驱动，根治「Runner 同级 @Order 时序不定」
- * 与三种 workaround（显式先跑前置种子 / 容忍缺失跳过 / 依赖排序靠运气）并存。
+ * 与「显式先跑前置种子 / 容忍缺失跳过 / 依赖排序靠运气」三种 workaround 并存。
  *
- * <p>失败语义分离（评审 §5-R3）：{@link CatalogSeed} 异常包装后直接抛出＝启动失败；
+ * <p>失败语义分离：{@link CatalogSeed} 异常包装后直接抛出＝启动失败；
  * {@link DemoSeed} 异常仅告警，编排继续——演示数据可页面手工补建。</p>
  *
  * <p>编排本身 fail-fast：撞 id / 未知依赖 / 依赖环一律启动失败——沉默的错误排序
- * 比失败更难排查。{@code @Order(LOWEST_PRECEDENCE)} 保持既有外部契约：
+ * 比失败更难排查。{@code @Order(LOWEST_PRECEDENCE)} 保持外部契约：
  * 在 Flyway 迁移与平台种子全部完成后运行。</p>
  */
 @Slf4j
-@Component
 @Order(Ordered.LOWEST_PRECEDENCE)
 public class SeedOrchestrator implements ApplicationRunner {
 
@@ -43,7 +41,7 @@ public class SeedOrchestrator implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         List<SeedUnit> ordered = topoSort(units);
-        log.info("[mds-seed] 编排 {} 个种子单元：{}", ordered.size(),
+        log.info("[cim-seed] 编排 {} 个种子单元：{}", ordered.size(),
                 ordered.stream().map(SeedUnit::id).collect(Collectors.joining(" -> ")));
         for (SeedUnit unit : ordered) {
             long start = System.currentTimeMillis();
@@ -51,13 +49,13 @@ public class SeedOrchestrator implements ApplicationRunner {
                 unit.seed();
             } catch (Exception e) {
                 if (unit instanceof DemoSeed) {
-                    log.warn("[mds-seed] 演示种子 {} 失败（不阻断启动，可页面手工补建）：{}",
+                    log.warn("[cim-seed] 演示种子 {} 失败（不阻断启动，可页面手工补建）：{}",
                             unit.id(), e.getMessage(), e);
                     continue;
                 }
                 throw new IllegalStateException("目录种子 " + unit.id() + " 失败，启动中止", e);
             }
-            log.info("[mds-seed] {} 完成（{} ms）", unit.id(), System.currentTimeMillis() - start);
+            log.info("[cim-seed] {} 完成（{} ms）", unit.id(), System.currentTimeMillis() - start);
         }
     }
 

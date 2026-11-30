@@ -8,7 +8,7 @@ import java.util.Set;
 import com.cim.mds.server.meta.DictDef;
 import com.cim.mds.server.meta.DictDef.ItemDef;
 import com.cim.mds.server.meta.MdsDomainModule;
-import com.cim.mds.server.seed.CatalogSeed;
+import com.cim.spring.support.seed.CatalogSeed;
 import com.cim.system.dict.SysDict;
 import com.cim.system.dict.SysDictItem;
 import com.cim.system.dict.SysDictItemRepository;

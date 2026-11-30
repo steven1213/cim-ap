@@ -39,6 +39,8 @@ export interface CimConfirmOptions {
   /** 危险动作：确定按钮飘红。 */
   danger?: boolean;
   okKey?: string;
+  /** 确定按钮纯文本（与 title/content 同为 key 双轨的另一轨；okKey 优先）。 */
+  ok?: ReactNode;
   cancelKey?: string;
   width?: number;
 }
@@ -86,7 +88,11 @@ export function useConfirm(): CimConfirm {
         modal.confirm({
           title: options.titleKey ? label(options.titleKey, options.titleKey) : options.title,
           content: options.contentKey ? label(options.contentKey, options.contentKey) : options.content,
-          okText: label(options.okKey ?? 'ui.confirm.ok', '确定'),
+          okText: options.okKey
+            ? label(options.okKey, options.okKey)
+            : options.ok != null
+              ? String(options.ok)
+              : label('ui.confirm.ok', '确定'),
           cancelText: label(options.cancelKey ?? 'ui.confirm.cancel', '取消'),
           okButtonProps: options.danger ? { danger: true } : undefined,
           width: options.width,

@@ -1,116 +1,41 @@
 package com.cim.mds.server.arch;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.cim.spring.support.testsupport.PackageBoundaryRatchet;
 
 /**
- * 包边界棘轮测试——「跨域只准依赖对方服务层门面，禁直引实体/仓储」的守门。
+ * MDS 包边界棘轮——规则引擎在平台 test-jar（{@link PackageBoundaryRatchet}），
+ * 本类只承载 MDS 的边界口径：
  *
- * <p><b>规则</b>：业务域包之间不得 import 其它域的 {@code Cim*} 类（实体 / Repository）；
- * console（装配层）只允许被 {@code *Seed} 种子类引用。基础设施包
- * {@code support} / {@code editlock} / {@code security} 对全域开放。</p>
+ * <ul>
+ *   <li><b>跨域直引</b>：业务域包之间不得引用其它域的 {@code Cim*} 类（实体/Repository），
+ *       扫描全限定名任意出现（import 外内联引用是盲区——堵漏口径）；</li>
+ *   <li><b>装配层</b>：{@code console} 只许被 {@code *Seed} 种子类引用；</li>
+ *   <li><b>基础设施</b>：{@code support}/{@code editlock}/{@code console}/{@code security}
+ *       全域可依赖、不受约束。</li>
+ * </ul>
  *
- * <p><b>棘轮语义</b>：下方 ALLOWED_EDGES 是 2026-11-30 架构评审时的存量盘点——
- * <b>只允许减少，不允许增加</b>。新增跨域引用会让本测试变红：请改走对方域门面
- * （如 {@code reticle} 删除守门经 {@code ReticleReferenceChecker} 防腐接口问 flow 域），
- * 或经评审把边录到这里并说明理由。存量边的收敛路线见
- * docs/business/mds-ap/server/arch-review-2026-11-30.md。</p>
- *
- * <p><b>种子豁免</b>：{@code *Seed} 类是跨域 demo 数据装配器（同 R2「console 只许被
- * Seed 引用」的哲学——种子/console 同属装配层），R1 规则对其豁免；R2 收敛时
- * 仅业务类产生的边列入 ALLOWED_EDGES。</p>
+ * <p>ALLOWED_EDGES 在 R2（2026-11-30）收敛后清零——棘轮只减不增。</p>
  */
 class MdsPackageBoundaryTest {
 
     /** 基础设施/装配包：全域可依赖，自身不受规则约束。 */
     private static final Set<String> INFRA = Set.of("support", "editlock", "console", "security");
 
-    /** 实体/仓储命名口径：Cim 开头（业务实体与 Repository 均如此）；
-     *  扫描全限定名任意出现——import 之外的「com.cim.mds.server.<pkg>.Cim*」内联引用同样命中（盲区堵漏）。 */
+    /** 实体/仓储命名口径：Cim 开头；group(1)=域包、group(2)=类名。 */
     private static final Pattern CIM_CLASS = Pattern.compile("com\\.cim\\.mds\\.server\\.(\\w+)\\.(Cim\\w+)");
 
     /** 跨域直引边白名单——R2 收敛后清零（pkg -> tgt.Class，仅业务类，种子豁免）。 */
     private static final Set<String> ALLOWED_EDGES = Set.of();
 
-    private static final Pattern IMPORT = Pattern.compile("^import (?:com\\.cim\\.mds\\.server)\\.(\\w+)\\.\\w+;", Pattern.MULTILINE);
-
     @Test
-    void crossDomainEntityRepositoryImportsAreRatcheted() throws IOException {
-        Path root = locateMainJava();
-        Map<String, Set<String>> violations = new TreeMap<>();
-        Map<String, Set<String>> consoleViolations = new TreeMap<>();
-
-        try (Stream<Path> files = Files.walk(root)) {
-            List<Path> java = files.filter(f -> f.toString().endsWith(".java")).toList();
-            assertTrue(java.size() > 200, "源码扫描为空? root=" + root);
-
-            for (Path f : java) {
-                String rel = root.relativize(f).toString().replace('\\', '/');
-                int slash = rel.indexOf('/');
-                if (slash < 0) {
-                    continue; // 根包下的主应用类，不属任何业务域
-                }
-                String pkg = rel.substring(0, slash);
-                String fileName = f.getFileName().toString();
-                if (INFRA.contains(pkg)) {
-                    continue;
-                }
-                String src = Files.readString(f);
-                boolean isSeed = fileName.matches(".*Seed\\w*\\.java");
-                // R1: 跨域 Cim* 实体/仓储直引（棘轮；种子装配器豁免）
-                if (!isSeed) {
-                    Matcher m = CIM_CLASS.matcher(src);
-                    while (m.find()) {
-                        String edge = pkg + " -> " + m.group(1) + "." + m.group(2);
-                        if (!ALLOWED_EDGES.contains(edge)) {
-                            violations.computeIfAbsent(edge, k -> new TreeSet<>()).add(rel);
-                        }
-                    }
-                }
-                // R2: console（装配层）只许种子类引用
-                Matcher im = IMPORT.matcher(src);
-                while (im.find()) {
-                    if (im.group(1).equals("console") && !fileName.matches(".*Seed\\w*\\.java")) {
-                        consoleViolations.computeIfAbsent(pkg + " -> console", k -> new TreeSet<>()).add(rel);
-                    }
-                }
-            }
-        }
-
-        assertTrue(violations.isEmpty(), () -> "新增跨域实体/仓储直引（棘轮只减不增）:\n  "
-                + format(violations) + "\n  改法：走对方 AdminService 门面或防腐接口，评审后可把边录入 ALLOWED_EDGES");
-        assertTrue(consoleViolations.isEmpty(), () -> "console 只许被种子类引用:\n  " + format(consoleViolations));
-    }
-
-    /** 从 user.dir 向上找 src/main/java/com/cim/mds/server（测试工作目录 = 模块根）。 */
-    private static Path locateMainJava() {
-        Path dir = Path.of("").toAbsolutePath();
-        for (int i = 0; i < 6 && dir != null; i++, dir = dir.getParent()) {
-            Path candidate = dir.resolve("src/main/java/com/cim/mds/server");
-            if (Files.isDirectory(candidate)) {
-                return candidate;
-            }
-        }
-        throw new IllegalStateException("找不到 src/main/java/com/cim/mds/server（从 " + Path.of("").toAbsolutePath() + " 向上）");
-    }
-
-    private static String format(Map<String, Set<String>> v) {
-        List<String> out = new ArrayList<>();
-        v.forEach((edge, files) -> out.add(edge + "  <-  " + String.join(", ", files)));
-        return String.join("\n  ", out);
+    void crossDomainEntityRepositoryImportsAreRatcheted() throws Exception {
+        PackageBoundaryRatchet.assertNoNewEdges(
+                PackageBoundaryRatchet.locateMainJava("com.cim.mds.server"),
+                200, CIM_CLASS, INFRA, ALLOWED_EDGES, "console");
     }
 }

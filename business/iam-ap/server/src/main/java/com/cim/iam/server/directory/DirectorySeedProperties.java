@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 /**
  * 身份目录种子配置（{@code cim.iam.directory.seed.*}）。
  *
- * <p>启动时幂等写入组织树 + 演示用户（{@link DirectorySeedRunner}），
+ * <p>启动时幂等写入组织树 + 演示用户（{@link DirectorySeed}），
  * 避免每次启动（尤其 H2 内存库重启清数据后）组织架构 / 用户为空——
  * 业务侧（如 MDS 的部门下拉、排班选人）直接无数据可选。</p>
  *

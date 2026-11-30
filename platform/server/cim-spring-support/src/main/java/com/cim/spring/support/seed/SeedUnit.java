@@ -1,14 +1,17 @@
-package com.cim.mds.server.seed;
+package com.cim.spring.support.seed;
 
 import java.util.Set;
 
 /**
- * 种子单元契约（R3 SeedOrchestrator SPI）——每个种子声明身份与前置依赖，
- * 由 {@link SeedOrchestrator} 拓扑排序统一驱动，取代 ApplicationRunner 上
- * {@code @Order} 同级时序赌博与「显式先跑前置种子」workaround。
+ * 种子单元契约——每个种子声明身份与前置依赖，由 {@link SeedOrchestrator}
+ * 拓扑排序统一驱动，取代 ApplicationRunner 上 {@code @Order} 同级时序赌博
+ * 与「显式先跑前置种子」workaround。
  *
  * <p>失败语义按子接口分档：{@link CatalogSeed}（系统正确性，失败即启动失败）
  * 与 {@link DemoSeed}（演示数据，失败仅告警不阻断）。</p>
+ *
+ * <p>宿主只需把种子实现为 {@code @Component}，编排器由
+ * {@code SpringSupportAutoConfiguration} 在存在 SeedUnit Bean 时自动装配。</p>
  */
 public interface SeedUnit {
 

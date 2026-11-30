@@ -1,4 +1,4 @@
-package com.cim.mds.server.seed;
+package com.cim.spring.support.seed;
 
 /**
  * 目录种子——系统正确性依赖（控制台权限/菜单/授权、业务字典、域字典等），

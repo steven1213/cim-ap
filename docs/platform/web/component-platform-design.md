@@ -1378,6 +1378,31 @@ useEffect(() => { const id = setTimeout(refresh, 200); return () => clearTimeout
 
 ---
 
+## 11.5 数据层主从动线与域自注册（2026-11-30 平台化下沉）
+
+### @cim/data：useMasterDetail（主从动线状态机）
+
+「左列表 + 右详情」高频动线（搜索→点选→就地编辑→保存，全程零弹窗）的统一状态机，
+从 MDS useMasterDetail 泛化下沉（四踩坑结晶一并沉淀）：
+
+- **锁端口注入** `lock?: { claim(id); release(id) }`——各 ap 接自己的锁 API（包不统一业务端点）；
+- **文案端口注入** `texts`（纯字符串，页面用 t() 生成）——文案归属各 ap 的 i18n，包不内置；
+- 脏检查口径固化在引擎里：切行确认只在 mode ≠ view 时询问，且页面必须以「进入模式时的
+  种子快照」为 isDirty 基准（initial*Ref），否则刚进模式就误弹「放弃修改」。
+
+宿主可写薄适配保留旧签名（MDS `lib/useMasterDetail.ts` 即此形态：lockType→lock 端口 + mds.common.* 文案），页面零改动。
+
+配套：@cim/ui 的 `CimConfirmOptions` 补 `ok?: ReactNode` 纯文本入口（title/content 同款 key 双轨）。
+
+### @cim/shell：mergeDomainMessages（域文案自注册约定）
+
+与后端 DomainModule SPI 同哲学的**前端域自注册**：宿主 ap 建 `src/domains/<域>/`
+三件套（perms.ts / types.ts / messages.ts），中央 messages 用 `import.meta.glob`
+构建期收集后经 `mergeDomainMessages(frags, 'zh'|'en')` 并入——**加域中央文件零改动**。
+
+⚠️ `import.meta.glob` 是 Vite 构建期静态替换，必须以字面量出现在宿主源码
+（不能封装进本包）——本包只提供合并与类型；glob 相对路径以宿主 messages.ts 所在目录为准。
+
 ## 11. 非目标
 
 - 不做微前端（qiankun / Module Federation）——五个应用独立部署，无运行时集成需求

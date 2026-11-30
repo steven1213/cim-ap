@@ -5,7 +5,7 @@ import com.cim.mds.server.meta.MenuDef;
 import com.cim.mds.server.meta.MdsRoles;
 import com.cim.mds.server.meta.PermDef;
 import com.cim.mds.server.meta.RoleDef;
-import com.cim.mds.server.seed.CatalogSeed;
+import com.cim.spring.support.seed.CatalogSeed;
 import com.cim.i18n.model.I18nScope;
 import com.cim.i18n.model.LocaleStatus;
 import com.cim.i18n.model.SysLocale;
@@ -72,6 +72,11 @@ public class MdsConsoleSeedService implements CatalogSeed {
         return "console";
     }
 
+    /** 授权依赖平台权限码已落库（seedGrants 对缺失码静默跳过，时序错了角色会永久缺码）。 */
+    @Override
+    public java.util.Set<String> dependsOn() {
+        return java.util.Set.of("platform-permission-catalog");
+    }
 
     /** 译文命名空间（{@code sys_i18n.bundle}），与前端内置包 {@code lib/i18n/messages.ts} 对齐。 */
     private static final String BUNDLE = "mds";

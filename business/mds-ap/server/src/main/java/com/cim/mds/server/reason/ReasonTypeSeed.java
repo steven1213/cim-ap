@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.cim.mds.server.console.MdsDictSeedService;
-import com.cim.mds.server.seed.CatalogSeed;
+import com.cim.spring.support.seed.CatalogSeed;
 
 import lombok.extern.slf4j.Slf4j;
 

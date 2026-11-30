@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 验证「首管理员环境变量引导」：库内无 admin 时，{@code BootstrapAdminRunner} 注册 iam-ap 应用、
+ * 验证「首管理员环境变量引导」：库内无 admin 时，{@code BootstrapAdminSeed} 注册 iam-ap 应用、
  * 创建本地凭证（两层派生）、赋 {@code iam-ap:ADMIN}；且引导口令可端到端登录拿到令牌。
  */
 @SpringBootTest

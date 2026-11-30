@@ -29,6 +29,14 @@
             <artifactId>cim-spring-support</artifactId>
             <version>${cim.version}</version>
         </dependency>
+        <!-- 测试工具（PackageBoundaryRatchet 棘轮引擎）随 test-jar 发布 -->
+        <dependency>
+            <groupId>com.cim</groupId>
+            <artifactId>cim-spring-support</artifactId>
+            <version>${cim.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>com.cim</groupId>
             <artifactId>cim-jpa-starter</artifactId>

@@ -8,7 +8,7 @@ import com.cim.mds.server.equipment.CimCapabilityRepository;
 import com.cim.mds.server.equipment.CimEquipmentClassRepository;
 import com.cim.mds.server.equipment.EquipmentClassAdminService;
 import com.cim.mds.server.reticle.ReticleAdminService;
-import com.cim.mds.server.seed.DemoSeed;
+import com.cim.spring.support.seed.DemoSeed;
 
 import lombok.extern.slf4j.Slf4j;
 

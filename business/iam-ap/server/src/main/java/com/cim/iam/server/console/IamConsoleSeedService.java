@@ -6,6 +6,7 @@ import com.cim.i18n.model.SysLocale;
 import com.cim.i18n.model.SysLocaleRepository;
 import com.cim.i18n.service.I18nService;
 import com.cim.iam.server.config.IamAuthProperties;
+import com.cim.spring.support.seed.CatalogSeed;
 import com.cim.system.menu.MenuType;
 import com.cim.system.menu.SysMenu;
 import com.cim.system.menu.SysMenuRepository;
@@ -45,10 +46,15 @@ import java.util.Map;
  * <p><b>直接调仓储而非服务</b>：{@code cim-system} 的 {@code SysRbacService.assignXxx} 带
  * {@code @PreAuthorize}（ROLE_GRANT/USER_GRANT），启动期无 {@code SecurityContext}，
  * 调用会抛 {@code AccessDeniedException}；故授权写入直接落关联表仓储。</p>
+ *
+ * <p><b>SeedUnit 编排</b>：目录种子（id={@code iam-console}，失败即启动中止）；
+ * {@code dependsOn = {"platform-permission-catalog"}}——授权依赖平台权限码已落库
+ * （原靠 {@code @Order(LOWEST_PRECEDENCE - 1000)} 数值保证，现由拓扑排序显式声明）。
+ * 启用开关 {@code cim.iam.console.seed-enabled} 也在此判定（Runner 已退役）。</p>
  */
 @Slf4j
 @Service
-public class IamConsoleSeedService {
+public class IamConsoleSeedService implements CatalogSeed {
 
     private final SysPermissionRepository permissionRepository;
     private final SysMenuRepository menuRepository;
@@ -86,18 +92,27 @@ public class IamConsoleSeedService {
         this.authProperties = authProperties;
     }
 
-    /** 种子结果（供日志与测试断言）。 */
-    public record SeedReport(int permissions, int menus, int roles, int grants,
-                             boolean adminProfileCreated, int zhTexts, int enTexts) {
-    }
-
     /** 菜单种子中间结果。 */
     private record MenuSeed(Map<String, String> idByKey, int created) {
     }
 
-    /** 执行种子（幂等，全在一个事务内）。 */
+    @Override
+    public String id() {
+        return "iam-console";
+    }
+
+    @Override
+    public java.util.Set<String> dependsOn() {
+        return java.util.Set.of("platform-permission-catalog");
+    }
+
+    /** 执行种子（幂等，全在一个事务内；失败即启动中止）。 */
     @Transactional
-    public SeedReport seed() {
+    public void seed() {
+        if (!properties.isSeedEnabled()) {
+            log.info("[iam-console] 控制台种子已禁用（cim.iam.console.seed-enabled=false）");
+            return;
+        }
         int permissions = seedPermissions();
         MenuSeed menus = seedMenus();
         Map<String, String> roleIdByCode = seedRoles();
@@ -105,12 +120,9 @@ public class IamConsoleSeedService {
         boolean adminCreated = properties.isSeedAdminProfile() && seedAdminProfile(roleIdByCode);
         int zhTexts = seedTranslationsZh();
         int enTexts = seedTranslationsEn();
-        SeedReport report = new SeedReport(permissions, menus.created(), roleIdByCode.size(),
-                grants, adminCreated, zhTexts, enTexts);
         log.info("[iam-console] 种子完成：权限 +{} · 菜单 +{} · 角色 {} · 授权 +{} · 管理员档案 {} · 译文 zh +{}/en +{}",
-                report.permissions(), report.menus(), report.roles(), report.grants(),
-                report.adminProfileCreated() ? "新建" : "已存在", report.zhTexts(), report.enTexts());
-        return report;
+                permissions, menus.created(), roleIdByCode.size(), grants,
+                adminCreated ? "新建" : "已存在", zhTexts, enTexts);
     }
 
     // ------------------------------------------------------------------ 权限

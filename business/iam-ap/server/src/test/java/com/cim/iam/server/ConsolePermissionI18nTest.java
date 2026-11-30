@@ -116,13 +116,11 @@ class ConsolePermissionI18nTest {
 
     @Test
     void seedIsIdempotent() {
-        IamConsoleSeedService.SeedReport second = seedService.seed();
-        assertThat(second.permissions()).isZero();
-        assertThat(second.menus()).isZero();
-        assertThat(second.grants()).isZero();
-        assertThat(second.adminProfileCreated()).isFalse();
-        assertThat(second.zhTexts()).isZero();
-        assertThat(second.enTexts()).isZero();
+        long permsBefore = permissionRepository.count();
+        long userRolesBefore = sysUserRoleRepository.count();
+        seedService.seed();
+        assertThat(permissionRepository.count()).isEqualTo(permsBefore);
+        assertThat(sysUserRoleRepository.count()).isEqualTo(userRolesBefore);
     }
 
     // ------------------------------------------------------------------ 权限（库内 RBAC）

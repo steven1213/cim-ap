@@ -1,4 +1,4 @@
-package com.cim.mds.server.seed;
+package com.cim.spring.support.seed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
  */
 class SeedOrchestratorTest {
 
-    /** 可编程桩单元：记录执行序，可选抛异常；demo=true 时实现 {@link DemoSeed}。 */
+    /** 可编程桩单元：记录执行序，可选抛异常。 */
     private abstract static class StubUnit implements SeedUnit {
         final String id;
         final Set<String> deps;

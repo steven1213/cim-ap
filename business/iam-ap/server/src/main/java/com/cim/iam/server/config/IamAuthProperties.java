@@ -166,14 +166,14 @@ public class IamAuthProperties {
     /**
      * 首管理员引导（{@code cim.iam.auth.bootstrap.*}）。
      *
-     * <p>库内无引导管理员时由 {@code BootstrapAdminRunner} 据此创建首管理员并赋 {@code iam-ap:ADMIN}。
+     * <p>库内无引导管理员时由 {@code BootstrapAdminSeed} 据此创建首管理员并赋 {@code iam-ap:ADMIN}。
      * 生产环境务必注入强口令（admin-password），切勿留空（留空将生成随机口令并仅打印于启动日志）。</p>
      */
     public static class Bootstrap {
         private boolean enabled = true;
         private String adminUsername = "admin";
         private String adminPassword = "";
-        /** 启动时自动登记并授予首管理员准入的业务接入码（开发/演示用，见 BootstrapAdminRunner）。 */
+        /** 启动时自动登记并授予首管理员准入的业务接入码（开发/演示用，见 BootstrapAdminSeed）。 */
         private List<BootstrapApp> apps = new ArrayList<>();
 
         public boolean isEnabled() {

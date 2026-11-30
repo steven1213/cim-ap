@@ -9,12 +9,9 @@ import com.cim.iam.server.org.OrgNodeService;
 import com.cim.iam.server.org.OrgNodeType;
 import com.cim.iam.server.profile.ProfileService;
 import com.cim.iam.server.profile.UserProfile;
+import com.cim.spring.support.seed.DemoSeed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
@@ -25,7 +22,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 身份目录种子（启动时幂等写入组织树 + 演示用户）。
+ * 身份目录种子（启动时幂等写入组织树 + 演示用户，SeedUnit id={@code iam-directory}）。
  *
  * <p><b>为什么需要</b>：H2 内存库重启即清数据，组织架构 / 用户档案 / 本地凭证全空——
  * 业务侧（MDS 部门下拉、排班选人、数据权限口径）直接无数据可选，每次重启都要手工补录。
@@ -37,15 +34,15 @@ import java.util.Set;
  * 每部门一名演示用户（本地凭证 + 档案 + 组织归属，多归属演示见 prod01/pe01）。
  * 演示用户统一口令见 {@code cim.iam.directory.seed.user-password}（默认 CimUser#2026，仅创建时生效）。</p>
  *
- * <p><b>顺序</b>：{@code LOWEST_PRECEDENCE + 1}——在首管理员引导（登记接入码）与
- * 控制台种子之后执行：演示用户的 ap 准入依赖接入码已登记。失败仅告警不阻断启动，
- * 管理员可在控制台手工补建。</p>
+ * <p><b>SeedUnit 编排</b>：演示种子（失败仅告警不阻断启动，管理员可在控制台手工补建）；
+ * 显式 {@code dependsOn = {"iam-bootstrap"}}——演示用户的 ap 准入依赖接入码已登记
+ * （原 {@code LOWEST_PRECEDENCE + 1} 是整型溢出变最早、靠「容忍跳过」掩盖的坑，
+ * 现由拓扑排序根治）。</p>
  */
 @Slf4j
 @Component
-@Order(Ordered.LOWEST_PRECEDENCE + 1)
 @RequiredArgsConstructor
-public class DirectorySeedRunner implements ApplicationRunner {
+public class DirectorySeed implements DemoSeed {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -102,7 +99,17 @@ public class DirectorySeedRunner implements ApplicationRunner {
             new UserDef("plan01", "周洁", "E1006", "生产计划员", "PLAN", null));
 
     @Override
-    public void run(ApplicationArguments args) {
+    public String id() {
+        return "iam-directory";
+    }
+
+    @Override
+    public java.util.Set<String> dependsOn() {
+        return java.util.Set.of("iam-bootstrap");
+    }
+
+    @Override
+    public void seed() {
         if (!properties.isEnabled()) {
             log.info("[iam-directory-seed] 身份目录种子已禁用（cim.iam.directory.seed.enabled=false）");
             return;

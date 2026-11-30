@@ -49,7 +49,7 @@ import java.util.Map;
  */
 @Slf4j
 @Service
-public class ApprovalConsoleSeedService {
+public class ApprovalConsoleSeedService implements com.cim.spring.support.seed.CatalogSeed {
 
     /** 译文命名空间（{@code sys_i18n.bundle}），与前端内置包 {@code lib/i18n/messages.ts} 对齐。 */
     private static final String BUNDLE = "approval";
@@ -87,18 +87,27 @@ public class ApprovalConsoleSeedService {
         this.properties = properties;
     }
 
-    /** 种子结果（供日志与测试断言）。 */
-    public record SeedReport(int permissions, int menus, int roles, int grants,
-                             boolean adminProfileCreated, int zhTexts, int enTexts) {
-    }
-
     /** 菜单种子中间结果。 */
     private record MenuSeed(Map<String, String> idByKey, int created) {
     }
 
-    /** 执行种子（幂等，全在一个事务内）。 */
+    @Override
+    public String id() {
+        return "approval-console";
+    }
+
+    @Override
+    public java.util.Set<String> dependsOn() {
+        return java.util.Set.of("platform-permission-catalog");
+    }
+
+    /** 执行种子（幂等，全在一个事务内；失败即启动中止）。 */
     @Transactional
-    public SeedReport seed() {
+    public void seed() {
+        if (!properties.isSeedEnabled()) {
+            log.info("[approval-console] 控制台种子已禁用（cim.approval.console.seed-enabled=false）");
+            return;
+        }
         int permissions = seedPermissions();
         MenuSeed menus = seedMenus();
         Map<String, String> roleIdByCode = seedRoles();
@@ -106,12 +115,9 @@ public class ApprovalConsoleSeedService {
         boolean adminCreated = properties.isSeedAdminProfile() && seedAdminProfile(roleIdByCode);
         int zhTexts = seedTranslationsZh();
         int enTexts = seedTranslationsEn();
-        SeedReport report = new SeedReport(permissions, menus.created(), roleIdByCode.size(),
-                grants, adminCreated, zhTexts, enTexts);
         log.info("[approval-console] 种子完成：权限 +{} · 菜单 +{} · 角色 {} · 授权 +{} · 管理员档案 {} · 译文 zh +{}/en +{}",
-                report.permissions(), report.menus(), report.roles(), report.grants(),
-                report.adminProfileCreated() ? "新建" : "已存在", report.zhTexts(), report.enTexts());
-        return report;
+                permissions, menus.created(), roleIdByCode.size(), grants,
+                adminCreated ? "新建" : "已存在", zhTexts, enTexts);
     }
 
     // ------------------------------------------------------------------ 权限

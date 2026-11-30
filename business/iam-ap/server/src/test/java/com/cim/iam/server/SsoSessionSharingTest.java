@@ -75,7 +75,7 @@ class SsoSessionSharingTest {
 
     @Test
     void ssoSessionCookie_autoIssuesTokenForRms_andRedirectsWithoutForm() throws Exception {
-        // 0) rms-ap 的登记 + 首管理员准入由 {@code cim.iam.auth.bootstrap.apps} 在 BootstrapAdminRunner
+        // 0) rms-ap 的登记 + 首管理员准入由 {@code cim.iam.auth.bootstrap.apps} 在 BootstrapAdminSeed
         //    中完成（与运行态一致）；故本测试无需手工调注册/授权接口。使后续 SSO 签发的令牌 apps 含 rms-ap，
         //    复现「在 IAM 登录一次 → 访问 RMS 直接进入」的真实场景。
 

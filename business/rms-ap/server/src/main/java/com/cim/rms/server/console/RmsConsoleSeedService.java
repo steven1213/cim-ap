@@ -47,11 +47,16 @@ import java.util.Map;
  * {@code AccessDeniedException}；故授权写入直接落关联表仓储。</p>
  *
  * <p><b>失败即失败</b>（不吞异常）：种子没跑成 = 管理员没有任何 RMS 权限，属「启动即故障」，让应用
- * 启动失败比带病运行更容易被发现与修复。幂等，故重启安全；如需临时跳过用 {@code cim.rms.console.seed-enabled=false}。</p>
+ * 启动失败比带病运行更容易被发现与修复。幂等，故重启安全；如需临时跳过用 {@code cim.rms.console.seed-enabled=false}
+ * （开关在此判定，Runner 已退役）。</p>
+ *
+ * <p><b>SeedUnit 编排</b>：目录种子（id={@code rms-console}，失败即启动中止）；
+ * {@code dependsOn = {"platform-permission-catalog"}}——授权依赖平台权限码已落库，
+ * 由拓扑排序显式声明而非 @Order 数值。</p>
  */
 @Slf4j
 @Service
-public class RmsConsoleSeedService {
+public class RmsConsoleSeedService implements com.cim.spring.support.seed.CatalogSeed {
 
     private final SysPermissionRepository permissionRepository;
     private final SysMenuRepository menuRepository;
@@ -86,18 +91,27 @@ public class RmsConsoleSeedService {
         this.properties = properties;
     }
 
-    /** 种子结果（供日志与测试断言）。 */
-    public record SeedReport(int permissions, int menus, int roles, int grants,
-                            boolean adminProfileCreated, int zhTexts, int enTexts) {
-    }
-
     /** 菜单种子中间结果。 */
     private record MenuSeed(Map<String, String> idByKey, int created) {
     }
 
-    /** 执行种子（幂等，全在一个事务内）。 */
+    @Override
+    public String id() {
+        return "rms-console";
+    }
+
+    @Override
+    public java.util.Set<String> dependsOn() {
+        return java.util.Set.of("platform-permission-catalog");
+    }
+
+    /** 执行种子（幂等，全在一个事务内；失败即启动中止）。 */
     @Transactional
-    public SeedReport seed() {
+    public void seed() {
+        if (!properties.isSeedEnabled()) {
+            log.info("[rms-console] 控制台种子已禁用（cim.rms.console.seed-enabled=false）");
+            return;
+        }
         int permissions = seedPermissions();
         MenuSeed menus = seedMenus();
         Map<String, String> roleIdByCode = seedRoles();
@@ -105,12 +119,9 @@ public class RmsConsoleSeedService {
         boolean adminCreated = properties.isSeedAdminProfile() && seedAdminProfile(roleIdByCode);
         int zhTexts = seedTranslationsZh();
         int enTexts = seedTranslationsEn();
-        SeedReport report = new SeedReport(permissions, menus.created(), roleIdByCode.size(),
-                grants, adminCreated, zhTexts, enTexts);
         log.info("[rms-console] 种子完成：权限 +{} · 菜单 +{} · 角色 {} · 授权 +{} · 管理员档案 {} · 译文 zh +{}/en +{}",
-                report.permissions(), report.menus(), report.roles(), report.grants(),
-                report.adminProfileCreated() ? "新建" : "已存在", report.zhTexts(), report.enTexts());
-        return report;
+                permissions, menus.created(), roleIdByCode.size(), grants,
+                adminCreated ? "新建" : "已存在", zhTexts, enTexts);
     }
 
     // ------------------------------------------------------------------ 权限

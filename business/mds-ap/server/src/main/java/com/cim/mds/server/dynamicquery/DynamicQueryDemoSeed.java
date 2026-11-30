@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import com.cim.mds.server.seed.DemoSeed;
+import com.cim.spring.support.seed.DemoSeed;
 
 /**
  * 动态查询演示种子（V39，幂等 ensure）——全链路演示「查询定义 + 视图模型」：

@@ -8,17 +8,16 @@
 // - 后端 `MdsConsoleCatalog.texts()` 里另有同一批菜单键的副本，供服务端 i18n 与动态菜单用，
 //   改菜单名时**两处都要改**（前端内置包 + 后端目录）。
 
+import { mergeDomainMessages, type DomainMessages } from '@cim/shell';
+
 // ---- 域文案合并（构建期静态收集，eager 打进主包；文案随首屏需要，不拆 chunk） ----
+// glob 必须以字面量留在宿主（Vite 静态分析限制）；合并逻辑在 @cim/shell（domainMessages 约定）。
 const domainMessages = import.meta.glob('../../domains/*/messages.ts', {
   eager: true,
   import: 'messages',
-}) as Record<string, { zh: Record<string, string>; en: Record<string, string> }>;
+}) as Record<string, DomainMessages>;
 
-const mergeDomain = (lang: 'zh' | 'en') =>
-  Object.values(domainMessages).reduce<Record<string, string>>(
-    (acc, frag) => ({ ...acc, ...frag[lang] }),
-    {},
-  );
+const mergeDomain = (lang: 'zh' | 'en') => mergeDomainMessages(domainMessages, lang);
 
 export const zhCN: Record<string, string> = {
   ...mergeDomain('zh'),

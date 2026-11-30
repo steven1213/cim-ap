@@ -1,4 +1,4 @@
-package com.cim.mds.server.seed;
+package com.cim.spring.support.seed;
 
 /**
  * 演示种子——演示数据装配（缺失可在页面手工补建）：执行失败仅告警不阻断启动；
