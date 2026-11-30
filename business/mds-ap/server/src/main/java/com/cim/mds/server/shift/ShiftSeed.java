@@ -6,26 +6,22 @@ import java.util.Optional;
 import com.cim.mds.server.console.MdsDictSeedService;
 import com.cim.mds.server.control.CimControlSwitch;
 import com.cim.mds.server.control.CimControlSwitchRepository;
+import com.cim.mds.server.seed.CatalogSeed;
 
 import lombok.extern.slf4j.Slf4j;
 
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 班次/班制种子（V17）——三班示例幂等写入（按 code 查重）。
  *
- * <p>用 Java 种子而非 Flyway SQL：与 {@link MdsDictSeedService} 同理——种子统一走
- * ApplicationRunner（迁移之后运行、幂等不冲掉页面维护数据）。晚班 22:00-06:00
- * 演示跨天口径；「正倒班」演示周期模式铺排。</p>
+ * <p>用 Java 种子而非 Flyway SQL：与 {@link MdsDictSeedService} 同理——种子统一经
+ * {@link CatalogSeed} 随 SeedOrchestrator 运行（迁移之后、幂等不冲掉页面维护数据）。
+ * 晚班 22:00-06:00 演示跨天口径；「正倒班」演示周期模式铺排。</p>
  *
- * <p>⚠️ 测试上下文里 Runner 同样执行（见 MEMORY 2026-11-17）：断言别假设「表为空」，
- * 新增断言一律用本类的 ensure 语义而非硬编码库内总量。</p>
+ * <p>⚠️ 测试上下文里编排器同样执行（见 MEMORY 2026-11-17）：断言别假设「表为空」，
+ * 新增断言一律用本类的种子语义而非硬编码库内总量。</p>
  */
 public final class ShiftSeed {
 
@@ -33,7 +29,12 @@ public final class ShiftSeed {
 
     @Slf4j
     @Service
-    static class SeedService {
+    static class SeedService implements CatalogSeed {
+
+        @Override
+        public String id() {
+            return "shift";
+        }
 
         private final CimShiftDefRepository shiftRepository;
         private final CimShiftPatternDefRepository patternRepository;
@@ -70,7 +71,8 @@ public final class ShiftSeed {
                         "交接未完成（已提交未签收）期间冻结 MES 高危操作"));
 
         @Transactional
-        public void ensure() {
+        @Override
+        public void seed() {
             for (ShiftDef d : SHIFTS) {
                 Optional<CimShiftDef> existing = shiftRepository.findByShiftCodeAndDeletedFalse(d.code());
                 if (existing.isEmpty()) {
@@ -112,24 +114,6 @@ public final class ShiftSeed {
                     log.info("[ShiftSeed] 卡控开关种子写入: {}", d.code());
                 }
             }
-        }
-    }
-
-    /** Runner 入口（晚于 console 种子执行，Order 与 reason 种子对齐）。 */
-    @Slf4j
-    @Component
-    @Order(Ordered.LOWEST_PRECEDENCE)
-    static class Runner implements ApplicationRunner {
-
-        private final SeedService seedService;
-
-        Runner(SeedService seedService) {
-            this.seedService = seedService;
-        }
-
-        @Override
-        public void run(ApplicationArguments args) {
-            seedService.ensure();
         }
     }
 }

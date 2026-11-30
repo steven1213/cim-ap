@@ -5,6 +5,7 @@ import com.cim.mds.server.meta.MenuDef;
 import com.cim.mds.server.meta.MdsRoles;
 import com.cim.mds.server.meta.PermDef;
 import com.cim.mds.server.meta.RoleDef;
+import com.cim.mds.server.seed.CatalogSeed;
 import com.cim.i18n.model.I18nScope;
 import com.cim.i18n.model.LocaleStatus;
 import com.cim.i18n.model.SysLocale;
@@ -57,10 +58,20 @@ import java.util.Set;
  * <p><b>直接调仓储而非服务</b>：{@code cim-system} 的 {@code SysRbacService.assignXxx} 带
  * {@code @PreAuthorize}（ROLE_GRANT/USER_GRANT），启动期无 {@code SecurityContext}，
  * 调用会抛 {@code AccessDeniedException}；故授权写入直接落关联表仓储。</p>
+ *
+ * <p>实现 {@link CatalogSeed}（R3）：种子没跑成 = 管理员没有任何 MDS 权限，属
+ * 「启动即故障」，失败让应用启动失败比带病运行更容易被发现与修复。幂等故重启安全；
+ * 如需临时跳过用 {@code cim.mds.console.seed-enabled=false}。</p>
  */
 @Slf4j
 @Service
-public class MdsConsoleSeedService {
+public class MdsConsoleSeedService implements CatalogSeed {
+
+    @Override
+    public String id() {
+        return "console";
+    }
+
 
     /** 译文命名空间（{@code sys_i18n.bundle}），与前端内置包 {@code lib/i18n/messages.ts} 对齐。 */
     private static final String BUNDLE = "mds";
@@ -102,18 +113,14 @@ public class MdsConsoleSeedService {
         this.modules = modules;
     }
 
-    /** 种子结果（供日志与测试断言）。 */
-    public record SeedReport(int permissions, int menus, int roles, int grants,
-                             boolean adminProfileCreated, int zhTexts, int enTexts) {
-    }
-
-    /** 菜单种子中间结果。 */
-    private record MenuSeed(Map<String, String> idByKey, int created) {
-    }
-
-    /** 执行种子（幂等，全在一个事务内）。 */
+    /** 执行种子（幂等，全在一个事务内；目录种子，失败即启动失败）。 */
     @Transactional
-    public SeedReport seed() {
+    @Override
+    public void seed() {
+        if (!properties.isSeedEnabled()) {
+            log.info("[mds-console] 控制台种子已禁用（cim.mds.console.seed-enabled=false）");
+            return;
+        }
         int permissions = seedPermissions();
         MenuSeed menus = seedMenus();
         Map<String, String> roleIdByCode = seedRoles();
@@ -121,12 +128,13 @@ public class MdsConsoleSeedService {
         boolean adminCreated = properties.isSeedAdminProfile() && seedAdminProfile(roleIdByCode);
         int zhTexts = seedTranslationsZh();
         int enTexts = seedTranslationsEn();
-        SeedReport report = new SeedReport(permissions, menus.created(), roleIdByCode.size(),
-                grants, adminCreated, zhTexts, enTexts);
         log.info("[mds-console] 种子完成：权限 +{} · 菜单 +{} · 角色 {} · 授权 +{} · 管理员档案 {} · 译文 zh +{}/en +{}",
-                report.permissions(), report.menus(), report.roles(), report.grants(),
-                report.adminProfileCreated() ? "新建" : "已存在", report.zhTexts(), report.enTexts());
-        return report;
+                permissions, menus.created(), roleIdByCode.size(), grants,
+                adminCreated ? "新建" : "已存在", zhTexts, enTexts);
+    }
+
+    /** 菜单种子中间结果。 */
+    private record MenuSeed(Map<String, String> idByKey, int created) {
     }
 
     // ------------------------------------------------------------------ 模块合并（R1 SPI）

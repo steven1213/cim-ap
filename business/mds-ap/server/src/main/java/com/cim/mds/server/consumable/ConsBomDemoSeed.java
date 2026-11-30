@@ -15,11 +15,6 @@ import com.cim.mds.server.site.CimProductRepository;
 
 import lombok.extern.slf4j.Slf4j;
 
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,14 +22,15 @@ import org.springframework.transaction.annotation.Transactional;
  * 消耗品 BOM 演示种子（V38）——规格→BOM→激活状态机一整套可操作闭环，幂等 ensure。
  *
  * <p>与 {@code EdcDemoSeed}/{@code ProcessDemoSeed} 同理用 Java 种子而非 Flyway SQL：
- * ApplicationRunner 迁移后运行、按业务码查重「存在即跳过」。依赖演示链既有数据
- * （{@code ProcessDemoSeed} 的 PROD-01 / FLW-6IN-A / OPR-ETS-30，{@code V34} 的
- * CM-SL-001 / CM-PD-001），另补一条 GAS 规格演示保质期/批次管控属性。</p>
+ * 种子统一经 {@code DemoSeed} 随 SeedOrchestrator 迁移后运行、按业务码查重
+ * 「存在即跳过」。依赖演示链既有数据（{@code ProcessDemoSeed} 的 PROD-01 /
+ * FLW-6IN-A / OPR-ETS-30），另补一条 GAS 规格演示保质期/批次管控属性。</p>
  *
  * <p>数据链：CM-GA-001 特气规格（shelf_life/ldu/lot_control 全属性演示）→
  * CBOM-6IN-ETS-01 ACTIVE（三行：固定用量×2 + 变量消耗×1，同上下文现行基准）+
  * CBOM-6IN-ETS-02 DRAFT（演示「复制→编辑→激活」动线：激活后旧 ACTIVE 自动
- * SUPERSEDED，版本号递增）。N2_FLOW 参数由 EDC 种子建；缺失时本种子幂等补建。</p>
+ * SUPERSEDED，版本号递增）。N2_FLOW 参数由 EDC 种子建；依赖经 {@code dependsOn}
+ * 声明（R3 前靠 Runner 内显式先跑工艺链 workaround，时序赌博已根治）。</p>
  */
 public final class ConsBomDemoSeed {
 
@@ -42,7 +38,17 @@ public final class ConsBomDemoSeed {
 
     @Slf4j
     @Service
-    static class SeedService {
+    static class SeedService implements com.cim.mds.server.seed.DemoSeed {
+
+        @Override
+        public String id() {
+            return "consbom-demo";
+        }
+
+        @Override
+        public java.util.Set<String> dependsOn() {
+            return java.util.Set.of("process-demo", "edc-demo");
+        }
 
         private final CimConsumableRepository specRepository;
         private final CimConsBomRepository bomRepository;
@@ -202,33 +208,6 @@ public final class ConsBomDemoSeed {
                 def.setSortNo(90);
                 return paramDefRepository.save(def);
             });
-        }
-    }
-
-    @Slf4j
-    @Component
-    @Order(Ordered.LOWEST_PRECEDENCE)
-    static class SeedRunner implements ApplicationRunner {
-
-        private final com.cim.mds.server.flow.ProcessDemoSeed.SeedService processSeed;
-        private final SeedService seedService;
-
-        SeedRunner(com.cim.mds.server.flow.ProcessDemoSeed.SeedService processSeed, SeedService seedService) {
-            this.processSeed = processSeed;
-            this.seedService = seedService;
-        }
-
-        @Override
-        public void run(ApplicationArguments args) {
-            try {
-                // BOM 演示链依赖工艺链种子（PROD-01/FLW-6IN-A/OPR-ETS-30）就绪：
-                // 显式幂等先跑一遍（已存在即 +0），不依赖 Runner 排序——
-                // H2 每次重启清数据，同 Order 的 Runner 顺序不定，靠排序会永远建不出 BOM
-                processSeed.seed();
-                seedService.seed();
-            } catch (Exception e) {
-                log.warn("[mds-consbom-seed] 消耗品 BOM 种子失败（可在页面手工补建）：{}", e.getMessage(), e);
-            }
         }
     }
 }

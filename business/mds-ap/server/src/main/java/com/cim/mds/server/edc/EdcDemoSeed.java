@@ -7,14 +7,10 @@ import java.util.List;
 import com.cim.mds.server.flow.CimParamDef;
 import com.cim.mds.server.flow.ParamDefAdminService;
 import com.cim.mds.server.flow.CimParamDefRepository;
+import com.cim.mds.server.seed.DemoSeed;
 
 import lombok.extern.slf4j.Slf4j;
 
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,8 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
  * EDC 演示数据种子（V28）——数采管理三页一整套可操作闭环，幂等 ensure。
  *
  * <p>用 Java 种子而非 Flyway SQL：与 {@code ReasonTypeSeed}/{@code MdsDictSeedService}
- * 同理——ApplicationRunner 迁移后运行、按业务码查重「存在即跳过」（页面上的手工
- * 修改不被冲掉；删除后重启会按种子重建，与 V4 演示链口径一致）。</p>
+ * 同理——种子统一经 {@link DemoSeed} 随 SeedOrchestrator 运行（迁移后运行、
+ * 按业务码查重「存在即跳过」，页面上的手工修改不被冲掉；删除后重启会按种子重建，
+ * 与 V4 演示链口径一致）。</p>
  *
  * <p>数据链：10 个 DC 参数定义（带物理单位）→ 2 个参数集（刻蚀/光刻）→
  * 2 个报告模板（GEM 报告结构显式化，SVID→参数）→ 2 条设备接口绑定
@@ -38,7 +35,12 @@ public final class EdcDemoSeed {
 
     @Slf4j
     @Service
-    static class SeedService {
+    static class SeedService implements DemoSeed {
+
+        @Override
+        public String id() {
+            return "edc-demo";
+        }
 
         private final CimParamDefRepository paramDefRepository;
         private final CimEdcParamSetRepository setRepository;
@@ -283,23 +285,6 @@ public final class EdcDemoSeed {
                 created++;
             }
             return created;
-        }
-    }
-
-    @Slf4j
-    @Component
-    @Order(Ordered.LOWEST_PRECEDENCE)
-    static class SeedRunner implements ApplicationRunner {
-
-        private final SeedService seedService;
-
-        SeedRunner(SeedService seedService) {
-            this.seedService = seedService;
-        }
-
-        @Override
-        public void run(ApplicationArguments args) {
-            seedService.seed();
         }
     }
 }

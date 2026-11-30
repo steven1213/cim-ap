@@ -8,6 +8,7 @@ import java.util.Set;
 import com.cim.mds.server.meta.DictDef;
 import com.cim.mds.server.meta.DictDef.ItemDef;
 import com.cim.mds.server.meta.MdsDomainModule;
+import com.cim.mds.server.seed.CatalogSeed;
 import com.cim.system.dict.SysDict;
 import com.cim.system.dict.SysDictItem;
 import com.cim.system.dict.SysDictItemRepository;
@@ -24,8 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p><b>为什么用 Java 而非 Flyway 种子 SQL</b>：sys_dict 表由 cim-system 的迁移
  * （V1000，独立 location）创建，MDS 自己的迁移（V1–999）排在它<b>之前</b>执行，
- * SQL 种子引用 sys_dict 会报「表不存在」。Java 种子随 ApplicationRunner 在全部
- * 迁移之后运行，天然规避时序问题。</p>
+ * SQL 种子引用 sys_dict 会报「表不存在」。Java 种子经 {@link CatalogSeed} 随
+ * SeedOrchestrator 在全部迁移之后运行，天然规避时序问题。</p>
  *
  * <p><b>幂等口径：已存在即跳过</b>——字典按 code 查重、明细按 (dictId, itemKey) 查重，
  * 管理端在线维护过的字典不被重启冲掉。同时把 V6 产品种子里的中文晶圆类型
@@ -33,7 +34,12 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Slf4j
 @Service
-public class MdsDictSeedService {
+public class MdsDictSeedService implements CatalogSeed {
+
+    @Override
+    public String id() {
+        return "dict";
+    }
 
     /**
      * MDS 业务字典目录（R1 SPI 后平台级静态部分为空）——全部字典已随各域 XxModule
@@ -75,13 +81,10 @@ public class MdsDictSeedService {
         return out;
     }
 
-    /** 种子结果（供日志）。 */
-    public record SeedReport(int dicts, int items, int alignedProducts) {
-    }
-
-    /** 执行种子（幂等，全在一个事务内）。 */
+    /** 执行种子（幂等，全在一个事务内；目录种子，失败即启动失败）。 */
     @Transactional
-    public SeedReport seed() {
+    @Override
+    public void seed() {
         int dictCount = 0;
         int itemCount = 0;
         for (DictDef def : allDicts()) {
@@ -126,10 +129,8 @@ public class MdsDictSeedService {
         }
         int aligned = alignProductSeedWaferTypes();
         int retired = retireConsumableToolItem();
-        SeedReport report = new SeedReport(dictCount, itemCount, aligned);
         log.info("[mds-dict] 字典种子完成：字典 +{} · 明细 +{} · 产品晶圆类型对齐 {} · 退役项清除 {}",
-                report.dicts(), report.items(), report.alignedProducts(), retired);
-        return report;
+                dictCount, itemCount, aligned, retired);
     }
 
     /** V6 产品种子的中文晶圆类型 → 字典 itemKey（一次性对齐；幂等：找不到中文值即 0）。 */

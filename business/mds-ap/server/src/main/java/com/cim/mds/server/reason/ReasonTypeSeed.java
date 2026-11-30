@@ -4,23 +4,19 @@ import java.util.List;
 import java.util.Optional;
 
 import com.cim.mds.server.console.MdsDictSeedService;
+import com.cim.mds.server.seed.CatalogSeed;
 
 import lombok.extern.slf4j.Slf4j;
 
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 原因码类型种子（V16）——8 类 WIP 事务语义域幂等写入（按 type_key 查重）。
  *
- * <p>用 Java 种子而非 Flyway SQL：与 {@link MdsDictSeedService} 同理——种子统一走
- * ApplicationRunner（迁移之后运行、幂等不冲掉页面维护数据）。测试上下文里 Runner
- * 同样执行，测试直接消费种子类型（见 {@code ReasonCodeTest}）。</p>
+ * <p>用 Java 种子而非 Flyway SQL：与 {@link MdsDictSeedService} 同理——种子统一经
+ * {@link CatalogSeed} 随 SeedOrchestrator 运行（迁移之后、幂等不冲掉页面维护数据）。
+ * 测试上下文里编排器同样执行，测试直接消费种子类型（见 {@code ReasonCodeTest}）。</p>
  */
 public final class ReasonTypeSeed {
 
@@ -29,7 +25,12 @@ public final class ReasonTypeSeed {
     /** 8 类种子（与 WIP 事务语义对齐；typeKey 与 {@link CimReasonCodeType} 常量一致）。 */
     @Slf4j
     @Service
-    static class SeedService {
+    static class SeedService implements CatalogSeed {
+
+        @Override
+        public String id() {
+            return "reason-type";
+        }
 
         record TypeDef(String typeKey, String typeName, int sortNo, String description) {}
 
@@ -50,6 +51,7 @@ public final class ReasonTypeSeed {
         }
 
         @Transactional
+        @Override
         public void seed() {
             int created = 0;
             for (TypeDef def : TYPES) {
@@ -69,23 +71,6 @@ public final class ReasonTypeSeed {
             if (created > 0) {
                 log.info("[mds-reason] 原因码类型种子完成：+{} / {} 类", created, TYPES.size());
             }
-        }
-    }
-
-    @Slf4j
-    @Component
-    @Order(Ordered.LOWEST_PRECEDENCE)
-    static class SeedRunner implements ApplicationRunner {
-
-        private final SeedService seedService;
-
-        SeedRunner(SeedService seedService) {
-            this.seedService = seedService;
-        }
-
-        @Override
-        public void run(ApplicationArguments args) {
-            seedService.seed();
         }
     }
 }

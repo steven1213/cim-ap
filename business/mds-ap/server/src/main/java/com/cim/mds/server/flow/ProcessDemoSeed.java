@@ -1,19 +1,17 @@
 package com.cim.mds.server.flow;
 
 import java.util.List;
+import java.util.Set;
 
-import com.cim.mds.server.console.MdsDictSeedService;
 import com.cim.mds.server.equipment.CapabilityAdminService;
 import com.cim.mds.server.equipment.CimCapabilityRepository;
 import com.cim.mds.server.equipment.CimEquipmentClassRepository;
 import com.cim.mds.server.equipment.EquipmentClassAdminService;
 import com.cim.mds.server.reticle.ReticleAdminService;
+import com.cim.mds.server.seed.DemoSeed;
 
 import lombok.extern.slf4j.Slf4j;
 
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,11 +32,9 @@ import org.springframework.transaction.annotation.Transactional;
  * validate 落 VALID → freeze → activate，生产线现行版本）。</p>
  *
  * <p>复用上游种子引用：技术 TECH-01 / 机型 ET-CLEAN·ET-LITHO·ET-ETCH /
- * 能力 CAP-CLEAN·CAP-6INCH（均 V7/V5 种子）。字典依赖显式化：光罩的尺寸/状态走
- * 字典值守门，{@code run()} 先幂等跑一遍字典种子（{@link MdsDictSeedService#seed()}
- * 已存在即 +0）再执行本链——不依赖 ApplicationRunner 的 @Order 排序
- * （LOWEST_PRECEDENCE+1 会整型溢出变最早，实测踩坑）。失败仅告警不阻断启动，
- * 管理员可在页面手工补建。</p>
+ * 能力 CAP-CLEAN·CAP-6INCH（均 V7/V5 种子）。字典依赖经 {@link DemoSeed#dependsOn()}
+ * 显式声明（{@code dict} 先行——光罩的尺寸/状态走字典值守门，R3 前靠 Runner 内
+ * 显式先跑 workaround，时序赌博已根治）。失败仅告警不阻断启动，管理员可在页面手工补建。</p>
  */
 public final class ProcessDemoSeed {
 
@@ -46,7 +42,17 @@ public final class ProcessDemoSeed {
 
     @Slf4j
     @Service
-    public static class SeedService {
+    public static class SeedService implements DemoSeed {
+
+        @Override
+        public String id() {
+            return "process-demo";
+        }
+
+        @Override
+        public Set<String> dependsOn() {
+            return Set.of("dict");
+        }
 
         // ------------------------------------------------------------------ 种子定义
 
@@ -258,31 +264,6 @@ public final class ProcessDemoSeed {
             flowAdminService.activate(id);
             log.info("[mds-process-seed] 流程种子完成：{} {}（ACTIVE，{} 个工序节点）",
                     FLOW_CODE, flow.flowName(), OPS.size());
-        }
-    }
-
-    @Slf4j
-    @Component
-    static class SeedRunner implements ApplicationRunner {
-
-        private final MdsDictSeedService dictSeedService;
-        private final SeedService seedService;
-
-        SeedRunner(MdsDictSeedService dictSeedService, SeedService seedService) {
-            this.dictSeedService = dictSeedService;
-            this.seedService = seedService;
-        }
-
-        @Override
-        public void run(ApplicationArguments args) {
-            try {
-                // 光罩种子的尺寸/状态字典值守门依赖字典先行：显式幂等跑一遍（已存在即 +0），
-                // 不依赖 Runner 排序——LOWEST_PRECEDENCE+1 整型溢出反而最早执行
-                dictSeedService.seed();
-                seedService.seed();
-            } catch (Exception e) {
-                log.warn("[mds-process-seed] 工艺链种子失败（可在页面手工补建）：{}", e.getMessage(), e);
-            }
         }
     }
 }

@@ -17,19 +17,15 @@ import com.cim.mds.server.wafemap.CimWaferMapTemplateRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * WIP 规则域演示数据种子（V40/V41）——五域一整套可操作闭环，幂等 ensure。
  *
- * <p>用 Java 种子而非 Flyway SQL（与 {@code EdcDemoSeed} 同理）：ApplicationRunner
- * 迁移后运行、按业务码查重「存在即跳过」，页面上的手工修改不被冲掉。</p>
+ * <p>用 Java 种子而非 Flyway SQL（与 {@code EdcDemoSeed} 同理）：种子统一经
+ * {@code DemoSeed} 随 SeedOrchestrator 迁移后运行、按业务码查重「存在即跳过」，
+ * 页面上的手工修改不被冲掉。</p>
  *
  * <p>数据链：5 个派工优先级（HOT/RUSH/NORMAL/TRIAL/REWORK，NORMAL=开批默认，
  * TRIAL→NORMAL→RUSH→HOT 三段升级链）→ 7 个 Hold 类型（type_key 七类固定枚举
@@ -39,9 +35,9 @@ import org.springframework.transaction.annotation.Transactional;
  * 运行时判定 + 光刻机通用有效）→ 3 条抽检计划（每 N 批绑检验标准带动态加严 /
  * 按机台计频随机抽片绑 EDC 参数集 / 时间间隔抽片）。</p>
  *
- * <p>依赖产物全部为静态迁移种子（V6 产品 / V7 机台 / V33 检验标准）或
- * {@code EdcDemoSeed} 参数集（EDCSET-ETCH/LITHO），不依赖任何 Runner 时序；
- * 失败仅告警不阻断启动，管理员可在页面手工补建。</p>
+ * <p>依赖（R3 dependsOn 显式化）：产品 PROD-01 来自 {@code process-demo}、
+ * EDC 参数集（EDCSET-ETCH/LITHO）来自 {@code edc-demo}；V6 机台 / V33 检验标准
+ * 为静态迁移种子。依赖缺失时宽容跳过（warn）——拓扑排序保证正常启动下不触发。</p>
  */
 public final class WipRuleDemoSeed {
 
@@ -50,7 +46,17 @@ public final class WipRuleDemoSeed {
     @Slf4j
     @Service
     @RequiredArgsConstructor
-    static class SeedService {
+    static class SeedService implements com.cim.mds.server.seed.DemoSeed {
+
+        @Override
+        public String id() {
+            return "wiprule-demo";
+        }
+
+        @Override
+        public java.util.Set<String> dependsOn() {
+            return java.util.Set.of("process-demo", "edc-demo");
+        }
 
         private final CimLotPriorityRepository lotPriorityRepository;
         private final CimHoldTypeRepository holdTypeRepository;
@@ -340,27 +346,6 @@ public final class WipRuleDemoSeed {
             }
             if (created > 0) {
                 log.info("[seed-wiprule] wafer map templates created={}", created);
-            }
-        }
-    }
-
-    @Slf4j
-    @Component
-    @Order(Ordered.LOWEST_PRECEDENCE)
-    static class SeedRunner implements ApplicationRunner {
-
-        private final SeedService seedService;
-
-        SeedRunner(SeedService seedService) {
-            this.seedService = seedService;
-        }
-
-        @Override
-        public void run(ApplicationArguments args) {
-            try {
-                seedService.seed();
-            } catch (Exception e) {
-                log.warn("[seed-wiprule] seed failed (non-blocking): {}", e.getMessage());
             }
         }
     }
