@@ -29,34 +29,11 @@ import java.util.Set;
 @Component
 public class EditLockSupport {
 
-    /** 类型 → 表名白名单（平台级静态部分；域模块经 {@link EditLockModuleContributor} 并入）。 */
-    private static final Map<String, String> BASE_TABLES = Map.ofEntries(
-            Map.entry("site", "cim_site"),
-            Map.entry("fab", "cim_fab"),
-            Map.entry("area", "cim_area"),
-            Map.entry("areaGroup", "cim_area_group"),
-            Map.entry("bay", "cim_bay"),
-            Map.entry("stage", "cim_stage"),
-            Map.entry("technology", "cim_technology"),
-            Map.entry("product", "cim_product"),
-            Map.entry("equipmentClass", "cim_equipment_class"),
-            Map.entry("equipment", "cim_equipment"),
-            Map.entry("toolGroup", "cim_tool_group"),
-            Map.entry("capability", "cim_capability"),
-            Map.entry("stockerBank", "cim_stocker_bank"),
-            Map.entry("edcSet", "cim_edc_param_set"),
-            Map.entry("edcReportTpl", "cim_edc_report_tpl"),
-            Map.entry("edcPlan", "cim_edc_plan"),
-            Map.entry("consumable", "cim_consumable"),
-            Map.entry("queryDef", "cim_query_def"),
-            Map.entry("viewModel", "cim_view_model"),
-            Map.entry("consBom", "cim_cons_bom"),
-            Map.entry("lotPriority", "cim_lot_priority"),
-            Map.entry("holdType", "cim_hold_type"),
-            Map.entry("batchRule", "cim_batch_rule"),
-            Map.entry("equipQual", "cim_equipment_qual"),
-            Map.entry("samplingPlan", "cim_sampling_plan"),
-            Map.entry("materialAlias", "cim_material_alias"));
+    /**
+     * 类型 → 表名白名单（R1 SPI 后平台级静态部分为空——全部编辑锁表已随各域
+     * XxModule 的 editLockTables() 声明，构造期经 {@link EditLockModuleContributor} 口径并入）。
+     */
+    private static final Map<String, String> BASE_TABLES = Map.of();
 
     /**
      * 生效白名单：静态部分 + 域模块贡献（构造期合并）。实例化于 Spring 容器，

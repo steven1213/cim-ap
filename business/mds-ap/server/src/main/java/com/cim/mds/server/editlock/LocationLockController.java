@@ -1,6 +1,5 @@
 package com.cim.mds.server.editlock;
 
-import com.cim.mds.server.security.MdsPermissions;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.spring.support.web.Result;
@@ -42,32 +41,9 @@ public class LocationLockController {
 
     public LocationLockController(EditLockSupport lockSupport, List<MdsDomainModule> modules) {
         this.lockSupport = lockSupport;
+        // R1 SPI 后平台级静态部分为空——全部 type→update 权限码随各域 XxModule 的
+        // editLockUpdatePerms() 声明，构造期合并（撞键 fail-fast）
         Map<String, String> merged = new LinkedHashMap<>();
-        merged.put("site", MdsPermissions.SITE_UPDATE);
-        merged.put("fab", MdsPermissions.FAB_UPDATE);
-        merged.put("area", MdsPermissions.AREA_UPDATE);
-        merged.put("areaGroup", MdsPermissions.AREA_UPDATE);
-        merged.put("bay", MdsPermissions.BAY_UPDATE);
-        merged.put("stage", MdsPermissions.STAGE_UPDATE);
-        merged.put("technology", MdsPermissions.TECH_UPDATE);
-        merged.put("product", MdsPermissions.PRODUCT_UPDATE);
-        merged.put("equipmentClass", MdsPermissions.EQC_UPDATE);
-        merged.put("equipment", MdsPermissions.EQUIPMENT_UPDATE);
-        merged.put("toolGroup", MdsPermissions.TOOL_GROUP_UPDATE);
-        merged.put("capability", MdsPermissions.CAPABILITY_UPDATE);
-        merged.put("edcSet", MdsPermissions.EDC_SET_UPDATE);
-        merged.put("edcReportTpl", MdsPermissions.EDC_TPL_UPDATE);
-        merged.put("edcPlan", MdsPermissions.EDC_PLAN_UPDATE);
-        merged.put("consumable", MdsPermissions.CONS_UPDATE);
-        merged.put("consBom", MdsPermissions.CONS_BOM_UPDATE);
-        merged.put("queryDef", MdsPermissions.DQ_UPDATE);
-        merged.put("viewModel", MdsPermissions.VM_UPDATE);
-        merged.put("lotPriority", MdsPermissions.LOTP_UPDATE);
-        merged.put("holdType", MdsPermissions.HOLD_TYPE_UPDATE);
-        merged.put("batchRule", MdsPermissions.BATCH_RULE_UPDATE);
-        merged.put("equipQual", MdsPermissions.EQUAL_UPDATE);
-        merged.put("samplingPlan", MdsPermissions.SAMPLING_UPDATE);
-        merged.put("materialAlias", MdsPermissions.MALIAS_UPDATE);
         modules.forEach(m -> m.editLockUpdatePerms().forEach((type, perm) -> {
             if (merged.put(type, perm) != null) {
                 throw new IllegalStateException("编辑锁准入 type 重复: " + type + " (module=" + m.key() + ")");

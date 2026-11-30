@@ -173,6 +173,16 @@ public class MdsConsoleSeedService {
                 throw new IllegalStateException("模块 %s 的 roleGrants 引用未知角色: %s".formatted(m.key(), roleCode));
             });
         }
+        // 超管显式清单补全：模块声明的权限码并入 ADMIN（授权界面回显完整性；
+        // 实际鉴权走 isSuper 展开，此处清单只影响种子授权行）
+        for (int i = 0; i < out.size(); i++) {
+            RoleDef r = out.get(i);
+            if (r.superRole()) {
+                Set<String> merged = new java.util.LinkedHashSet<>(r.perms());
+                modules.forEach(m -> m.perms().forEach(p -> merged.add(p.code())));
+                out.set(i, new RoleDef(r.code(), r.name(), r.superRole(), List.copyOf(merged)));
+            }
+        }
         return out;
     }
 
