@@ -3,8 +3,7 @@ package com.cim.mds.server.reticle;
 import java.time.LocalDate;
 import java.util.List;
 
-import com.cim.mds.server.equipment.CimEquipment;
-import com.cim.mds.server.equipment.CimEquipmentRepository;
+import com.cim.mds.server.equipment.EquipmentAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -35,7 +34,7 @@ public class ReticleAdminService {
     public static final String DICT_RETICLE_PLATE_SIZE = "mds.reticle_plate_size";
 
     private final CimReticleRepository reticleRepository;
-    private final CimEquipmentRepository equipmentRepository;
+    private final EquipmentAccess equipmentAccess;
     private final ReticleReferenceChecker referenceChecker;
     private final com.cim.mds.server.site.CimTechnologyRepository technologyRepository;
     private final SysDictService dictService;
@@ -149,8 +148,7 @@ public class ReticleAdminService {
         if (!StringUtils.hasText(equipmentId)) {
             return;
         }
-        if (equipmentRepository.findById(equipmentId)
-                .filter(e -> !Boolean.TRUE.equals(e.getDeleted())).isEmpty()) {
+        if (!equipmentAccess.equipmentIdExists(equipmentId)) {
             throw BizException.of(BizCode.DATA_NOT_FOUND,
                     "mds.biz.reticle.equipmentNotFound", equipmentId);
         }
@@ -172,12 +170,12 @@ public class ReticleAdminService {
     }
 
     private ReticleView toView(CimReticle r) {
-        CimEquipment eqp = r.getHomeEquipmentId() == null
-                ? null : equipmentRepository.findById(r.getHomeEquipmentId()).orElse(null);
+        String eqpCode = r.getHomeEquipmentId() == null
+                ? null : equipmentAccess.equipmentCodeById(r.getHomeEquipmentId()).orElse(null);
         return new ReticleView(r.getId(), r.getReticleCode(), r.getReticleName(),
                 r.getLayer(), r.getWaferSize(), r.getPlateSize(), r.getTechCode(),
                 r.getStatus(), r.getHomeEquipmentId(),
-                eqp == null ? null : eqp.getEquipmentCode(),
+                eqpCode,
                 r.getShelf(), r.getSlot(),
                 r.getUsageCount(), r.getUsageLimit(),
                 r.getExpiryDate() == null ? null : r.getExpiryDate().toString(),

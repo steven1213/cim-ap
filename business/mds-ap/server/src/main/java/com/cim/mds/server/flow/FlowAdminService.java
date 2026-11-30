@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.cim.mds.server.equipment.CimEquipmentClassRepository;
+import com.cim.mds.server.equipment.EquipmentAccess;
 import com.cim.mds.server.flow.CanvasXmlSupport.CanvasBin;
 import com.cim.mds.server.flow.CanvasXmlSupport.CanvasDoc;
 import com.cim.mds.server.flow.CanvasXmlSupport.CanvasEdge;
@@ -85,12 +85,10 @@ public class FlowAdminService {
     private final CimFlowBinRepository binRepository;
     private final CimFlowQtimeRepository qtimeRepository;
     private final CimTechnologyRepository technologyRepository;
-    private final CimEquipmentClassRepository equipmentClassRepository;
-    private final com.cim.mds.server.equipment.CimCapabilityRepository capabilityRepository;
+    private final EquipmentAccess equipmentAccess;
     private final CimOperationRepository operationRepository;
     private final com.cim.mds.server.reticle.CimReticleRepository reticleRepository;
     private final NamingRuleAdminService namingRuleService;
-    private final com.cim.mds.server.equipment.CimToolGroupRepository toolGroupRepository;
     // ICM（V22）：约束校验 / 指派 / KV / 绑定 / 校验明细
     private final FlowValidateService flowValidateService;
     private final CimFlowValidateResultRepository validateResultRepository;
@@ -602,12 +600,12 @@ public class FlowAdminService {
                 }
             }
             if (n.equipType() != null
-                    && equipmentClassRepository.findByClassCodeAndDeletedFalse(n.equipType()).isEmpty()) {
+                    && !equipmentAccess.equipmentClassExists(n.equipType())) {
                 throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.flow.equipTypeNotFound", n.equipType());
             }
             // V21：能力需求非空才校验存在（AMAT 口径——经设备能力关联匹配可加工设备）
             if (n.capabilityCode() != null
-                    && capabilityRepository.findByCapabilityCodeAndDeletedFalse(n.capabilityCode()).isEmpty()) {
+                    && !equipmentAccess.capabilityExists(n.capabilityCode())) {
                 throw BizException.of(BizCode.DATA_NOT_FOUND,
                         "mds.biz.flow.capabilityNotFound", n.capabilityCode(), n.stepCode());
             }
@@ -716,8 +714,7 @@ public class FlowAdminService {
             }
             // V42 设备组变体：非空必须引用真实设备组
             String toolGroupId = Guards.blankToNull(q.toolGroupId());
-            if (toolGroupId != null && toolGroupRepository.findById(toolGroupId)
-                    .filter(g -> !Boolean.TRUE.equals(g.getDeleted())).isEmpty()) {
+            if (toolGroupId != null && !equipmentAccess.toolGroupIdExists(toolGroupId)) {
                 throw BizException.of(BizCode.DATA_NOT_FOUND,
                         "mds.biz.flow.qtimeToolGroupNotFound", i + 1, toolGroupId);
             }

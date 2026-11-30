@@ -3,10 +3,7 @@ package com.cim.mds.server.flow;
 import java.util.List;
 import java.util.Set;
 
-import com.cim.mds.server.equipment.CimEquipment;
-import com.cim.mds.server.equipment.CimEquipmentClassRepository;
-import com.cim.mds.server.equipment.CimEquipmentRepository;
-import com.cim.mds.server.equipment.CimToolGroupRepository;
+import com.cim.mds.server.equipment.EquipmentAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -46,9 +43,7 @@ public class EquipAssignAdminService {
     private final CimFlowRepository flowRepository;
     private final CimFlowStepRepository stepRepository;
     private final CimOperationRepository operationRepository;
-    private final CimToolGroupRepository toolGroupRepository;
-    private final CimEquipmentRepository equipmentRepository;
-    private final CimEquipmentClassRepository equipmentClassRepository;
+    private final EquipmentAccess equipmentAccess;
     private final ObjectMapper objectMapper;
     private final FlowEventService flowEventService;
 
@@ -220,22 +215,20 @@ public class EquipAssignAdminService {
         entity.setEnabled(req.enabled() == null ? Boolean.TRUE : req.enabled());
         entity.setRemark(req.remark());
         entity.setDescription(req.description());
-        // assign_ref 存在且 enabled（GROUP/EQUIP），CLASS 只查存在
+        // assign_ref 存在且 enabled（GROUP/EQUIP），CLASS 只查存在（设备域跨域门面）
         switch (type) {
             case CimEquipAssign.TYPE_GROUP -> {
-                if (toolGroupRepository.findByGroupCodeAndDeletedFalse(ref)
-                        .filter(g -> Boolean.TRUE.equals(g.getEnabled())).isEmpty()) {
+                if (!equipmentAccess.enabledToolGroupExists(ref)) {
                     throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.assign.groupNotFound", ref);
                 }
             }
             case CimEquipAssign.TYPE_EQUIP -> {
-                if (equipmentRepository.findByEquipmentCodeAndDeletedFalse(ref)
-                        .filter(e -> Boolean.TRUE.equals(e.getEnabled())).isEmpty()) {
+                if (!equipmentAccess.enabledEquipmentExists(ref)) {
                     throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.assign.equipmentNotFound", ref);
                 }
             }
             case CimEquipAssign.TYPE_CLASS -> {
-                if (equipmentClassRepository.findByClassCodeAndDeletedFalse(ref).isEmpty()) {
+                if (!equipmentAccess.equipmentClassExists(ref)) {
                     throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.assign.classNotFound", ref);
                 }
             }

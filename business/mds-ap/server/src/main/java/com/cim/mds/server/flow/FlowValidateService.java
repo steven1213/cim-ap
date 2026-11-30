@@ -7,10 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.cim.mds.server.equipment.CimEquipment;
-import com.cim.mds.server.equipment.CimEquipmentClassRepository;
-import com.cim.mds.server.equipment.CimEquipmentRepository;
-import com.cim.mds.server.equipment.CimToolGroupRepository;
+import com.cim.mds.server.equipment.EquipmentAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -42,9 +39,7 @@ public class FlowValidateService {
     private final CimParamDefRepository paramDefRepository;
     private final CimOperationRepository operationRepository;
     private final CimFlowStepRepository stepRepository;
-    private final CimToolGroupRepository toolGroupRepository;
-    private final CimEquipmentRepository equipmentRepository;
-    private final CimEquipmentClassRepository equipmentClassRepository;
+    private final EquipmentAccess equipmentAccess;
     private final ObjectMapper objectMapper;
 
     /**
@@ -237,14 +232,9 @@ public class FlowValidateService {
         String where = n.stepCode() + " 的候选池行 [" + a.getAssignType() + ":" + a.getAssignRef() + "]";
         // ASSIGN_REF_VALID
         boolean refOk = switch (a.getAssignType()) {
-            case CimEquipAssign.TYPE_GROUP -> toolGroupRepository
-                    .findByGroupCodeAndDeletedFalse(a.getAssignRef())
-                    .map(g -> Boolean.TRUE.equals(g.getEnabled())).orElse(false);
-            case CimEquipAssign.TYPE_EQUIP -> equipmentRepository
-                    .findByEquipmentCodeAndDeletedFalse(a.getAssignRef())
-                    .map(e -> Boolean.TRUE.equals(e.getEnabled())).orElse(false);
-            case CimEquipAssign.TYPE_CLASS -> equipmentClassRepository
-                    .findByClassCodeAndDeletedFalse(a.getAssignRef()).isPresent();
+            case CimEquipAssign.TYPE_GROUP -> equipmentAccess.enabledToolGroupExists(a.getAssignRef());
+            case CimEquipAssign.TYPE_EQUIP -> equipmentAccess.enabledEquipmentExists(a.getAssignRef());
+            case CimEquipAssign.TYPE_CLASS -> equipmentAccess.equipmentClassExists(a.getAssignRef());
             default -> false;
         };
         if (!refOk) {
@@ -259,8 +249,8 @@ public class FlowValidateService {
             if (CimEquipAssign.TYPE_CLASS.equals(a.getAssignType())) {
                 rowClass = a.getAssignRef();
             } else if (CimEquipAssign.TYPE_EQUIP.equals(a.getAssignType())) {
-                rowClass = equipmentRepository.findByEquipmentCodeAndDeletedFalse(a.getAssignRef())
-                        .map(CimEquipment::getClassCode).orElse(null);
+                rowClass = equipmentAccess.byCode(a.getAssignRef())
+                        .map(EquipmentAccess.EquipmentBrief::classCode).orElse(null);
             }
             if (rowClass != null && !rowClass.equals(gate)) {
                 out.add(new Detail(n.nodeId(), R_ASSIGN_MATCHES_EQUIP_TYPE,

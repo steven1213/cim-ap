@@ -12,9 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.cim.mds.server.equipment.CimEquipmentClassRepository;
-import com.cim.mds.server.equipment.CimEquipmentRepository;
-import com.cim.mds.server.equipment.CimToolGroupRepository;
+import com.cim.mds.server.equipment.EquipmentAccess;
 import com.cim.mds.server.site.CimTechnologyRepository;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
@@ -63,9 +61,7 @@ public class FlowImportService {
     private final CimFlowRepository flowRepository;
     private final CimOperationRepository operationRepository;
     private final CimTechnologyRepository technologyRepository;
-    private final CimEquipmentClassRepository equipmentClassRepository;
-    private final CimToolGroupRepository toolGroupRepository;
-    private final CimEquipmentRepository equipmentRepository;
+    private final EquipmentAccess equipmentAccess;
     private final CimEquipAssignRepository assignRepository;
     private final CimConstraintAttrRepository attrRepository;
     private final CimParamDefRepository paramDefRepository;
@@ -454,7 +450,7 @@ public class FlowImportService {
                 }
             }
             if (s.equipType() != null
-                    && equipmentClassRepository.findByClassCodeAndDeletedFalse(s.equipType()).isEmpty()) {
+                    && !equipmentAccess.equipmentClassExists(s.equipType())) {
                 out.add(new ImportError(SHEET_STEP, rn, "equipType 不存在: " + s.equipType()));
             }
             knownFlows.add(s.flowCode());
@@ -587,14 +583,9 @@ public class FlowImportService {
             return false;
         }
         return switch (type) {
-            case CimEquipAssign.TYPE_GROUP -> toolGroupRepository
-                    .findByGroupCodeAndDeletedFalse(ref)
-                    .map(g -> Boolean.TRUE.equals(g.getEnabled())).orElse(false);
-            case CimEquipAssign.TYPE_EQUIP -> equipmentRepository
-                    .findByEquipmentCodeAndDeletedFalse(ref)
-                    .map(e -> Boolean.TRUE.equals(e.getEnabled())).orElse(false);
-            case CimEquipAssign.TYPE_CLASS -> equipmentClassRepository
-                    .findByClassCodeAndDeletedFalse(ref).isPresent();
+            case CimEquipAssign.TYPE_GROUP -> equipmentAccess.enabledToolGroupExists(ref);
+            case CimEquipAssign.TYPE_EQUIP -> equipmentAccess.enabledEquipmentExists(ref);
+            case CimEquipAssign.TYPE_CLASS -> equipmentAccess.equipmentClassExists(ref);
             default -> false;
         };
     }

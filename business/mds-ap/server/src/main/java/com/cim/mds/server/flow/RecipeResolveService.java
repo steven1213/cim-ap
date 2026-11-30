@@ -8,10 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.cim.mds.server.equipment.CimEquipment;
-import com.cim.mds.server.equipment.CimEquipmentRepository;
-import com.cim.mds.server.equipment.CimToolGroupMemberRepository;
-import com.cim.mds.server.equipment.CimToolGroupRepository;
+import com.cim.mds.server.equipment.EquipmentAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -44,9 +41,7 @@ public class RecipeResolveService {
 
     private final FlowAdminService flowAdminService;
     private final CimFlowRepository flowRepository;
-    private final CimEquipmentRepository equipmentRepository;
-    private final CimToolGroupRepository toolGroupRepository;
-    private final CimToolGroupMemberRepository toolGroupMemberRepository;
+    private final EquipmentAccess equipmentAccess;
     private final CimOperationRepository operationRepository;
     private final CimOperationVariableParamRepository varParamRepository;
     private final RmsRecipeClient rmsClient;
@@ -135,9 +130,8 @@ public class RecipeResolveService {
         }
 
         // ③ 机台闸：池行覆盖判定（EQUIP=code 精确 / CLASS=机型 / GROUP=组员）
-        CimEquipment equipment = equipmentRepository
-                .findByEquipmentCodeAndDeletedFalse(equipmentCode)
-                .filter(e -> Boolean.TRUE.equals(e.getEnabled()))
+        EquipmentAccess.EquipmentBrief equipment = equipmentAccess.byCode(equipmentCode)
+                .filter(EquipmentAccess.EquipmentBrief::enabled)
                 .orElse(null);
         if (equipment == null) {
             return blocked(req, product, flow, equipmentCode, "RECIPE_NOT_AUTHORIZED",
@@ -308,17 +302,14 @@ public class RecipeResolveService {
 
     // ------------------------------------------------------------------ 工具
 
-    /** 池行是否覆盖给定机台。 */
-    private boolean covers(CimEquipAssign a, CimEquipment equipment) {
+    /** 池行是否覆盖给定机台（机台为设备域摘要投影）。 */
+    private boolean covers(CimEquipAssign a, EquipmentAccess.EquipmentBrief equipment) {
         return switch (a.getAssignType()) {
-            case CimEquipAssign.TYPE_EQUIP -> equipment.getEquipmentCode().equals(a.getAssignRef());
+            case CimEquipAssign.TYPE_EQUIP -> equipment.equipmentCode().equals(a.getAssignRef());
             case CimEquipAssign.TYPE_CLASS -> a.getAssignRef() != null
-                    && a.getAssignRef().equals(equipment.getClassCode());
-            case CimEquipAssign.TYPE_GROUP -> toolGroupRepository
-                    .findByGroupCodeAndDeletedFalse(a.getAssignRef())
-                    .map(g -> toolGroupMemberRepository.findByGroupIdAndDeletedFalse(g.getId()).stream()
-                            .anyMatch(m -> equipment.getId().equals(m.getEquipmentId())))
-                    .orElse(false);
+                    && a.getAssignRef().equals(equipment.classCode());
+            case CimEquipAssign.TYPE_GROUP -> a.getAssignRef() != null
+                    && equipmentAccess.toolGroupHasMember(a.getAssignRef(), equipment.id());
             default -> false;
         };
     }

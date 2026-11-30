@@ -5,8 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.cim.mds.server.equipment.CimEquipment;
-import com.cim.mds.server.equipment.CimEquipmentRepository;
+import com.cim.mds.server.equipment.EquipmentAccess;
 import com.cim.mds.server.flow.CimFlow;
 import com.cim.mds.server.flow.CimFlowRepository;
 import com.cim.mds.server.flow.CimOperation;
@@ -52,7 +51,7 @@ public class ConsBomAdminService {
     private final CimProductRepository productRepository;
     private final CimFlowRepository flowRepository;
     private final CimOperationRepository operationRepository;
-    private final CimEquipmentRepository equipmentRepository;
+    private final EquipmentAccess equipmentAccess;
     private final CimParamDefRepository paramDefRepository;
     private final SysDictService dictService;
 
@@ -303,8 +302,7 @@ public class ConsBomAdminService {
         }
         Integer opVersion = requireOperation(req.operationId()).getVersionNo();
         if (Guards.trimToNull(req.equipmentId()) != null
-                && equipmentRepository.findById(req.equipmentId())
-                        .filter(e -> !Boolean.TRUE.equals(e.getDeleted())).isEmpty()) {
+                && !equipmentAccess.equipmentIdExists(req.equipmentId())) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.consBom.refMissing", "equipmentId");
         }
         return new OpRef(opVersion);
@@ -354,14 +352,14 @@ public class ConsBomAdminService {
         CimProduct product = productRepository.findById(b.getProductId()).orElse(null);
         CimFlow flow = flowRepository.findById(b.getFlowId()).orElse(null);
         CimOperation op = operationRepository.findById(b.getOperationId()).orElse(null);
-        CimEquipment eqp = b.getEquipmentId() == null ? null
-                : equipmentRepository.findById(b.getEquipmentId()).orElse(null);
+        String eqpCode = b.getEquipmentId() == null ? null
+                : equipmentAccess.equipmentCodeById(b.getEquipmentId()).orElse(null);
         return new BomView(b.getId(), b.getBomCode(), b.getBomName(),
                 b.getProductId(), product == null ? null : product.getProductCode(),
                 b.getFlowId(), flow == null ? null : flow.getFlowCode(),
                 b.getOperationId(), op == null ? null : op.getOpCode(),
                 op == null ? null : op.getVersionNo(),
-                b.getEquipmentId(), eqp == null ? null : eqp.getEquipmentCode(),
+                b.getEquipmentId(), eqpCode,
                 b.getStatus(), b.getVersionNo(), b.getSourceOpVersion(), b.getEnabled(),
                 (int) lineRepository.countByBomIdAndDeletedFalse(b.getId()),
                 b.getOccupied(), b.getOccupiedBy());

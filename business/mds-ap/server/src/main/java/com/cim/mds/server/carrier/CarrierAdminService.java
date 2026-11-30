@@ -2,8 +2,7 @@ package com.cim.mds.server.carrier;
 
 import java.util.List;
 
-import com.cim.mds.server.equipment.CimEquipment;
-import com.cim.mds.server.equipment.CimEquipmentRepository;
+import com.cim.mds.server.equipment.EquipmentAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -36,7 +35,7 @@ public class CarrierAdminService {
     public static final String DICT_WAFER_SIZE = "mds.wafer_size";
 
     private final CimCarrierRepository carrierRepository;
-    private final CimEquipmentRepository equipmentRepository;
+    private final EquipmentAccess equipmentAccess;
     private final SysDictService dictService;
 
     // ------------------------------------------------------------------ 视图 / 请求
@@ -131,8 +130,7 @@ public class CarrierAdminService {
         if (!StringUtils.hasText(equipmentId)) {
             return;
         }
-        if (equipmentRepository.findById(equipmentId)
-                .filter(e -> !Boolean.TRUE.equals(e.getDeleted())).isEmpty()) {
+        if (!equipmentAccess.equipmentIdExists(equipmentId)) {
             throw BizException.of(BizCode.DATA_NOT_FOUND,
                     "mds.biz.carrier.equipmentNotFound", equipmentId);
         }
@@ -153,12 +151,12 @@ public class CarrierAdminService {
     }
 
     private CarrierView toView(CimCarrier c) {
-        CimEquipment eqp = c.getHomeEquipmentId() == null
-                ? null : equipmentRepository.findById(c.getHomeEquipmentId()).orElse(null);
+        String eqpCode = c.getHomeEquipmentId() == null
+                ? null : equipmentAccess.equipmentCodeById(c.getHomeEquipmentId()).orElse(null);
         return new CarrierView(c.getId(), c.getCarrierCode(), c.getCarrierName(),
                 c.getCarrierType(), c.getWaferSize(), c.getCapacity(),
                 c.getStatus(), c.getHomeEquipmentId(),
-                eqp == null ? null : eqp.getEquipmentCode(),
+                eqpCode,
                 c.getCurrentLotId(), c.getWaferQty(), c.getEnabled(),
                 c.getOccupied(), c.getOccupiedBy());
     }

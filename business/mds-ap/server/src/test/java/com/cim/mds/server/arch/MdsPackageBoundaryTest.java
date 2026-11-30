@@ -24,11 +24,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * console（装配层）只允许被 {@code *Seed} 种子类引用。基础设施包
  * {@code support} / {@code editlock} / {@code security} 对全域开放。</p>
  *
- * <p><b>棘轮语义</b>：下方 ALLOWED_EDGES 是 2026-11-30 架构评审时的存量盘点
- * （跨域实体/仓储直引共 45 条边）——<b>只允许减少，不允许增加</b>。新增跨域引用
- * 会让本测试变红：请改走对方 AdminService 门面（如 {@code reticle} 删除守门经
- * {@code ReticleReferenceChecker} 防腐接口问 flow 域），或经评审把边录到这里并说明理由。
- * 存量边的收敛路线见 docs/business/mds-ap/server/arch-review-2026-11-30.md。</p>
+ * <p><b>棘轮语义</b>：下方 ALLOWED_EDGES 是 2026-11-30 架构评审时的存量盘点——
+ * <b>只允许减少，不允许增加</b>。新增跨域引用会让本测试变红：请改走对方域门面
+ * （如 {@code reticle} 删除守门经 {@code ReticleReferenceChecker} 防腐接口问 flow 域），
+ * 或经评审把边录到这里并说明理由。存量边的收敛路线见
+ * docs/business/mds-ap/server/arch-review-2026-11-30.md。</p>
+ *
+ * <p><b>种子豁免</b>：{@code *Seed} 类是跨域 demo 数据装配器（同 R2「console 只许被
+ * Seed 引用」的哲学——种子/console 同属装配层），R1 规则对其豁免；R2 收敛时
+ * 仅业务类产生的边列入 ALLOWED_EDGES。</p>
  */
 class MdsPackageBoundaryTest {
 
@@ -38,14 +42,8 @@ class MdsPackageBoundaryTest {
     /** 实体/仓储命名口径：Cim 开头（业务实体与 Repository 均如此）。 */
     private static final Pattern CIM_CLASS = Pattern.compile("import com\\.cim\\.mds\\.server\\.(\\w+)\\.(Cim\\w+);");
 
-    /** 存量跨域直引边（pkg -> tgt.Class），评审时快照——只减不增。 */
+    /** 存量跨域直引边（pkg -> tgt.Class），仅业务类（种子已豁免）——只减不增。 */
     private static final Set<String> ALLOWED_EDGES = Set.of(
-        "flow -> equipment.CimEquipmentClassRepository",
-        "flow -> equipment.CimEquipmentRepository",
-        "flow -> equipment.CimToolGroupRepository",
-        "flow -> equipment.CimToolGroupMemberRepository",
-        "flow -> equipment.CimEquipment",
-        "flow -> equipment.CimCapabilityRepository",
         "flow -> site.CimTechnologyRepository",
         "flow -> site.CimProduct",
         "flow -> site.CimProductRepository",
@@ -55,8 +53,6 @@ class MdsPackageBoundaryTest {
         "edc -> flow.CimFlowRepository",
         "edc -> flow.CimOperationRepository",
         "edc -> site.CimProductRepository",
-        "consumable -> equipment.CimEquipment",
-        "consumable -> equipment.CimEquipmentRepository",
         "consumable -> flow.CimFlow",
         "consumable -> flow.CimFlowRepository",
         "consumable -> flow.CimOperation",
@@ -67,24 +63,12 @@ class MdsPackageBoundaryTest {
         "consumable -> site.CimProductRepository",
         "wiprule -> site.CimProduct",
         "wiprule -> site.CimProductRepository",
-        "wiprule -> equipment.CimEquipmentRepository",
-        "wiprule -> equipment.CimEquipment",
         "wiprule -> edc.CimEdcParamSetRepository",
-        "wiprule -> edc.CimEdcParamSet",
         "wiprule -> inspection.CimInspectionStdRepository",
-        "wiprule -> inspection.CimInspectionStd",
-        "wiprule -> wafemap.CimWaferMapTemplate",
-        "wiprule -> wafemap.CimWaferMapTemplateRepository",
-        "carrier -> equipment.CimEquipment",
-        "carrier -> equipment.CimEquipmentRepository",
         "equipment -> site.CimAreaRepository",
         "equipment -> site.CimBayRepository",
         "equipment -> site.CimFabRepository",
-        "equipment -> site.CimStageRepository",
-        "reticle -> equipment.CimEquipment",
-        "reticle -> equipment.CimEquipmentRepository",
-        "shift -> control.CimControlSwitch",
-        "shift -> control.CimControlSwitchRepository"
+        "equipment -> site.CimStageRepository"
     );
 
     private static final Pattern IMPORT = Pattern.compile("^import (?:com\\.cim\\.mds\\.server)\\.(\\w+)\\.\\w+;", Pattern.MULTILINE);
@@ -111,12 +95,15 @@ class MdsPackageBoundaryTest {
                     continue;
                 }
                 String src = Files.readString(f);
-                // R1: 跨域 Cim* 实体/仓储直引（棘轮）
-                Matcher m = CIM_CLASS.matcher(src);
-                while (m.find()) {
-                    String edge = pkg + " -> " + m.group(1) + "." + m.group(2);
-                    if (!ALLOWED_EDGES.contains(edge)) {
-                        violations.computeIfAbsent(edge, k -> new TreeSet<>()).add(rel);
+                boolean isSeed = fileName.matches(".*Seed\\w*\\.java");
+                // R1: 跨域 Cim* 实体/仓储直引（棘轮；种子装配器豁免）
+                if (!isSeed) {
+                    Matcher m = CIM_CLASS.matcher(src);
+                    while (m.find()) {
+                        String edge = pkg + " -> " + m.group(1) + "." + m.group(2);
+                        if (!ALLOWED_EDGES.contains(edge)) {
+                            violations.computeIfAbsent(edge, k -> new TreeSet<>()).add(rel);
+                        }
                     }
                 }
                 // R2: console（装配层）只许种子类引用

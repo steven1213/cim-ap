@@ -3,8 +3,7 @@ package com.cim.mds.server.consumable;
 import java.math.BigDecimal;
 import java.util.List;
 
-import com.cim.mds.server.equipment.CimEquipment;
-import com.cim.mds.server.equipment.CimEquipmentRepository;
+import com.cim.mds.server.equipment.EquipmentAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 import com.cim.system.dict.SysDictService;
@@ -33,7 +32,7 @@ public class ConsumableAdminService {
     public static final String DICT_CONSUMABLE_LIFE_TYPE = "mds.consumable_life_type";
 
     private final CimConsumableRepository consumableRepository;
-    private final CimEquipmentRepository equipmentRepository;
+    private final EquipmentAccess equipmentAccess;
     private final SysDictService dictService;
 
     // ------------------------------------------------------------------ 视图 / 请求
@@ -195,8 +194,7 @@ public class ConsumableAdminService {
         if (!StringUtils.hasText(equipmentId)) {
             return;
         }
-        if (equipmentRepository.findById(equipmentId)
-                .filter(e -> !Boolean.TRUE.equals(e.getDeleted())).isEmpty()) {
+        if (!equipmentAccess.equipmentIdExists(equipmentId)) {
             throw BizException.of(BizCode.DATA_NOT_FOUND,
                     "mds.biz.consumable.equipmentNotFound", equipmentId);
         }
@@ -215,15 +213,15 @@ public class ConsumableAdminService {
     }
 
     private ConsumableView toView(CimConsumable c) {
-        CimEquipment eqp = c.getHomeEquipmentId() == null
-                ? null : equipmentRepository.findById(c.getHomeEquipmentId()).orElse(null);
+        String eqpCode = c.getHomeEquipmentId() == null
+                ? null : equipmentAccess.equipmentCodeById(c.getHomeEquipmentId()).orElse(null);
         return new ConsumableView(c.getId(), c.getConsCode(), c.getConsName(), c.getSpecModel(),
                 c.getConsType(), c.getUnit(), c.getLifeType(), c.getLifeLimit(), c.getLifeUsed(),
                 c.getWarnPercent(), c.getStockQty(), c.getMinQty(),
                 c.getVendor(), c.getPartNo(),
                 c.getExpiryDate() == null ? null : c.getExpiryDate().toString(),
                 c.getHomeEquipmentId(),
-                eqp == null ? null : eqp.getEquipmentCode(),
+                eqpCode,
                 c.getMaterialKind(), c.getLifecycle(),
                 c.getShelfLifeDays(), c.getLduHours(), c.getStorageTemp(), c.getThawTime(),
                 c.getTolerancePct(), c.getDensityFactor(), c.getSubstituteGroup(), c.getLotControl(),

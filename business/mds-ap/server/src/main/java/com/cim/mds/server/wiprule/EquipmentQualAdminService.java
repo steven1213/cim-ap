@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 
-import com.cim.mds.server.equipment.CimEquipmentRepository;
+import com.cim.mds.server.equipment.EquipmentAccess;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -30,7 +30,7 @@ import com.cim.mds.server.support.Guards;
 public class EquipmentQualAdminService {
 
     private final CimEquipmentQualRepository repository;
-    private final CimEquipmentRepository equipmentRepository;
+    private final EquipmentAccess equipmentAccess;
 
     // ------------------------------------------------------------------ 视图 / 请求
 
@@ -180,10 +180,10 @@ public class EquipmentQualAdminService {
     }
 
     private void requireEquipment(String equipmentId) {
-        equipmentRepository.findById(equipmentId.trim())
-                .filter(e -> !Boolean.TRUE.equals(e.getDeleted()))
-                .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
-                        "mds.biz.equipQual.equipmentNotFound", equipmentId));
+        if (!equipmentAccess.equipmentIdExists(equipmentId.trim())) {
+            throw BizException.of(BizCode.DATA_NOT_FOUND,
+                    "mds.biz.equipQual.equipmentNotFound", equipmentId);
+        }
     }
 
     private void requireTimePair(LocalDateTime from, LocalDateTime to) {

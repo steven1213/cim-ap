@@ -4,8 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 
-import com.cim.mds.server.equipment.CimCapabilityRepository;
-import com.cim.mds.server.equipment.CimEquipmentClassRepository;
+import com.cim.mds.server.equipment.EquipmentAccess;
 import com.cim.mds.server.site.CimTechnologyRepository;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
@@ -46,8 +45,7 @@ public class OperationAdminService {
     private final CimOperationRepository operationRepository;
     private final CimFlowStepRepository stepRepository;
     private final CimTechnologyRepository technologyRepository;
-    private final CimEquipmentClassRepository equipmentClassRepository;
-    private final CimCapabilityRepository capabilityRepository;
+    private final EquipmentAccess equipmentAccess;
     private final CimOperationVariableParamRepository varParamRepository;
     private final CimParamDefRepository paramDefRepository;
     private final com.cim.mds.server.edc.CimEdcPlanRepository edcPlanRepository;
@@ -360,7 +358,7 @@ public class OperationAdminService {
         if (!StringUtils.hasText(equipType)) {
             return null;
         }
-        if (equipmentClassRepository.findByClassCodeAndDeletedFalse(equipType).isEmpty()) {
+        if (!equipmentAccess.equipmentClassExists(equipType)) {
             throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.operation.equipTypeNotFound", equipType);
         }
         return equipType;
@@ -371,7 +369,7 @@ public class OperationAdminService {
         if (!StringUtils.hasText(capabilityCode)) {
             return null;
         }
-        if (capabilityRepository.findByCapabilityCodeAndDeletedFalse(capabilityCode).isEmpty()) {
+        if (!equipmentAccess.capabilityExists(capabilityCode)) {
             throw BizException.of(BizCode.DATA_NOT_FOUND, "mds.biz.operation.capabilityNotFound", capabilityCode);
         }
         return capabilityCode;
