@@ -131,8 +131,24 @@ ICM（BEFORE_TRACK_IN/BEFORE_DISPATCH/…，effect ALLOW/HOLD/SCRAP，内置模�
 ### 待拍板事项
 - ①V40 三件套是否按上述口径开工？②设备资格矩阵与 capability 的并存口径是否认可？③Step Logical Name/子流程块复用（V43，动 flow 骨架）是否纳入本期？
 
+> **拍板与落地记录（2026-11-28 → 11-30）**：三项均已拍板并落地——①按口径开工（V40）；②并存口径认可（V41）；③纳入且单独设计轮完成（docs/business/mds-ap/server/v43-subflow-design.md，四项拍板后实施）。
+
 ---
 
-## 6. 一句话结论
+## 5.1 落地台账（收官，2026-11-30）
 
-MDS 离「支撑 MES WIP 全量闭环」差的不是域骨架，而是 **8 个规则对象**（优先级/Hold/合批对齐/资格矩阵/抽检计划/Q-time 预警/返工覆盖/Pilot 配对）+ 2 类字典（Sorter Job/物料别名）。V40–V42 三轮迁移可全部补齐；V43 的流程结构增强（Logical Name/子流程块）建议单独设计轮评审后再动骨架。
+| 轮次 | 内容 | 提交 | 验证 |
+|---|---|---|---|
+| V40 | 优先级/Hold 类型/合批对齐（P1 三件套）+ 编辑锁权限映射补齐 + 保存错误统一 toast | 84d5f41 | 域测试全绿 |
+| V41 | 设备资格矩阵（运行时过期判定 GET /equipment-quals/check，SUSPENDED>EXPIRED>QUALIFIED × LOCK>WARN）+ 抽检计划 | 84d5f41 | QualSamplingDomainTest |
+| V42 | material_kind 扩 CHEMICAL/GAS/TARGET + 别名表 + 数量口径/Pilot + 返工 Spec 覆盖 + Q-time 预警/设备组变体 | ecb2afd | V42DomainTest |
+| V43 | Step Logical Name（flow 内唯一/空回退）+ SUBFLOW 运行时展开（layer/parentStepCode/path，深度封顶 5，DFS 防环）+ 画布/对比展开 | 5c86dbf | FlowV43Test，144 绿 |
+| V44 | Reticle 库位 shelf/slot + Wafer Map 模板最小集（wafemap 域，E142/E85 裁剪）+ Sorter Job 八类字典（备案不建表） | 6ea6646 | WaferMapDomainTest，146 绿 + tsc 绿 |
+
+演示种子：`WipRuleDemoSeed` 六域 23 条幂等（5 优先级/7 Hold/2 合批/4 资格/3 抽检/2 Wafer Map 模板）。
+
+---
+
+## 6. 一句话结论（收官更新）
+
+原判定的缺口已全部补齐：**8 个规则对象 + 2 类字典 + Wafer Map 模板 + 流程结构增强（Logical Name/SUBFLOW）均已在 V40–V44 落地**。MDS 主数据层对「MES WIP 全量闭环」的支撑就位；剩余 P3 项（实验管理 GAP-09、岗位资格矩阵 D5①依赖 IAM 人员域）留量产阶段评估。运行态（批级 Hold/跳批/动态抽样/批次上下文）按边界声明归 MES 执行域，MDS 不建模。
