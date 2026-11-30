@@ -69,6 +69,7 @@ type Level = Exclude<
   | 'equipQual'
   | 'samplingPlan'
   | 'materialAlias'
+  | 'waferMap'
 >;
 
 /** 每层的直接子层（stage 是位置树叶子）。 */

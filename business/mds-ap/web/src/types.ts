@@ -652,6 +652,8 @@ export interface Reticle {
   status: string | null;
   homeEquipmentId: string | null;
   homeEquipmentCode: string | null;
+  shelf: string | null;
+  slot: string | null;
   usageCount: number;
   usageLimit: number | null;
   expiryDate: string | null;
@@ -669,6 +671,8 @@ export interface ReticlePayload {
   techCode?: string | null;
   status?: string | null;
   homeEquipmentId?: string | null;
+  shelf?: string | null;
+  slot?: string | null;
   usageCount?: number;
   usageLimit?: number | null;
   expiryDate?: string | null;
@@ -1755,4 +1759,34 @@ export interface MaterialAliasPayload {
   consumableId: string;
   aliasType: string;
   aliasCode: string;
+}
+
+/** Wafer Map 模板（V44 收官轮）：E142/E85 最小集，映射本体归运行域。 */
+export interface WaferMapTemplate {
+  id: string;
+  templateCode: string;
+  templateName: string;
+  waferSize: string | null;
+  gridRows: number;
+  gridCols: number;
+  dieWidthUm: number | null;
+  dieHeightUm: number | null;
+  notchOrFlat: string | null;
+  dieOrigin: string | null;
+  enabled: boolean;
+  occupied: boolean;
+  occupiedBy: string | null;
+}
+
+export interface WaferMapPayload {
+  templateCode: string;
+  templateName: string;
+  waferSize?: string | null;
+  gridRows: number;
+  gridCols: number;
+  dieWidthUm?: number | null;
+  dieHeightUm?: number | null;
+  notchOrFlat?: string | null;
+  dieOrigin?: string | null;
+  enabled?: boolean;
 }

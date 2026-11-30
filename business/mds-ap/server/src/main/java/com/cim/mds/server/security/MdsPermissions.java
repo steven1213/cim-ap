@@ -155,6 +155,12 @@ public final class MdsPermissions {
     public static final String MALIAS_UPDATE = "mds:materialAlias:update";
     public static final String MALIAS_DELETE = "mds:materialAlias:delete";
 
+    /** Wafer Map 模板（V44 收官轮）：E142/E85 最小集，映射本体归运行域。 */
+    public static final String WMAP_VIEW = "mds:waferMap:view";
+    public static final String WMAP_CREATE = "mds:waferMap:create";
+    public static final String WMAP_UPDATE = "mds:waferMap:update";
+    public static final String WMAP_DELETE = "mds:waferMap:delete";
+
     /** 动态查询/视图引擎（V39）：Query 管理四权限 + ViewModel 管理四权限 + 运行时兜底访问权限。 */
     public static final String DQ_VIEW = "mds:queryDef:view";
     public static final String DQ_CREATE = "mds:queryDef:create";
@@ -387,6 +393,10 @@ public final class MdsPermissions {
         codes.add(MALIAS_CREATE);
         codes.add(MALIAS_UPDATE);
         codes.add(MALIAS_DELETE);
+        codes.add(WMAP_VIEW);
+        codes.add(WMAP_CREATE);
+        codes.add(WMAP_UPDATE);
+        codes.add(WMAP_DELETE);
         codes.add(DQ_VIEW);
         codes.add(DQ_CREATE);
         codes.add(DQ_UPDATE);

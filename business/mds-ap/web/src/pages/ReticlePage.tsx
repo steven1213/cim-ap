@@ -40,6 +40,8 @@ interface ReticleFormState {
   techCode: string;
   status: string;
   homeEquipmentId: string;
+  shelf: string;
+  slot: string;
   usageCount: string;
   usageLimit: string;
   expiryDate: string;
@@ -56,6 +58,8 @@ function formFrom(row: Reticle | null): ReticleFormState {
     techCode: row?.techCode ?? '',
     status: row?.status ?? '',
     homeEquipmentId: row?.homeEquipmentId ?? '',
+    shelf: row?.shelf ?? '',
+    slot: row?.slot ?? '',
     usageCount: row?.usageCount != null ? String(row.usageCount) : '0',
     usageLimit: row?.usageLimit != null ? String(row.usageLimit) : '',
     expiryDate: row?.expiryDate ?? '',
@@ -143,6 +147,8 @@ export default function ReticlePage() {
         techCode: form.techCode || null,
         status: form.status || null,
         homeEquipmentId: form.homeEquipmentId || null,
+        shelf: form.shelf.trim() || null,
+        slot: form.slot.trim() || null,
         usageCount: form.usageCount === '' ? 0 : Number(form.usageCount),
         usageLimit: form.usageLimit === '' ? null : Number(form.usageLimit),
         expiryDate: form.expiryDate || null,
@@ -171,6 +177,12 @@ export default function ReticlePage() {
       { key: 'techCode', titleKey: 'mds.reticle.techCode', width: 100, mono: true, render: (r) => r.techCode ?? '—' },
       { key: 'status', titleKey: 'mds.reticle.status', width: 100, render: (r) => r.status ?? '—' },
       { key: 'homeEquipmentCode', titleKey: 'mds.reticle.homeEqp', width: 140, render: (r) => r.homeEquipmentCode ?? '—' },
+      {
+        key: 'shelfSlot',
+        titleKey: 'mds.reticle.shelf',
+        width: 110,
+        render: (r) => (r.shelf || r.slot ? [r.shelf, r.slot].filter(Boolean).join(' / ') : '—'),
+      },
       {
         key: 'usage',
         titleKey: 'mds.reticle.usage',
@@ -236,6 +248,8 @@ export default function ReticlePage() {
         allowClear: true,
         options: equipmentOptions,
       },
+      { kind: 'text', key: 'shelf', labelKey: 'mds.reticle.shelf', mono: true },
+      { kind: 'text', key: 'slot', labelKey: 'mds.reticle.slot', mono: true },
       { kind: 'number', key: 'usageCount', labelKey: 'mds.reticle.usageCount', min: 0 },
       { kind: 'number', key: 'usageLimit', labelKey: 'mds.reticle.usageLimit', min: 0 },
       { kind: 'date', key: 'expiryDate', labelKey: 'mds.reticle.expiry', valueFormat: 'YYYY-MM-DD', displayFormat: 'YYYY-MM-DD' },

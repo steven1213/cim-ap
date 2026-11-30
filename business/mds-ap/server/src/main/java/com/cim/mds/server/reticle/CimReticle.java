@@ -61,6 +61,14 @@ public class CimReticle extends EditLockDefData {
     @Column(name = "home_equipment_id", length = 64)
     private String homeEquipmentId;
 
+    /** 库位语义（V44 评审 D4②）：存放库内架位号（例：S01-R2）。 */
+    @Column(name = "shelf", length = 64)
+    private String shelf;
+
+    /** 库位语义（V44）：架内槽位号（光罩盒在货架上的位置）。 */
+    @Column(name = "slot", length = 32)
+    private String slot;
+
     /** 已使用次数。 */
     @Column(name = "usage_count", nullable = false)
     private Integer usageCount = 0;

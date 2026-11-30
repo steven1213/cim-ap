@@ -172,6 +172,12 @@ export const MDS_PERMS = {
     update: 'mds:materialAlias:update',
     delete: 'mds:materialAlias:delete',
   },
+  waferMap: {
+    view: 'mds:waferMap:view',
+    create: 'mds:waferMap:create',
+    update: 'mds:waferMap:update',
+    delete: 'mds:waferMap:delete',
+  },
   // 状态模型：模型/状态集/转换矩阵均页面维护（SEMI E30 状态机口径）
   stateModel: {
     view: 'mds:stateModel:view',

@@ -291,6 +291,14 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.MALIAS_UPDATE, 20));
         m.add(button("btn.materialAlias.delete", "materialAliases", "mds.nav.materialAliases.action.delete",
                 MdsPermissions.MALIAS_DELETE, 30));
+        m.add(menu("waferMaps", "grp.quality", "/wafer-maps", "WaferMapPage",
+                "mds.nav.waferMaps", "grid", MdsPermissions.WMAP_VIEW, 50));
+        m.add(button("btn.waferMap.create", "waferMaps", "mds.nav.waferMaps.action.create",
+                MdsPermissions.WMAP_CREATE, 10));
+        m.add(button("btn.waferMap.update", "waferMaps", "mds.nav.waferMaps.action.update",
+                MdsPermissions.WMAP_UPDATE, 20));
+        m.add(button("btn.waferMap.delete", "waferMaps", "mds.nav.waferMaps.action.delete",
+                MdsPermissions.WMAP_DELETE, 30));
 
         // —— WIP 规则域（V40：派工优先级 / Hold 类型 / 合批对齐规则，MES 执行层的口径源）——
         m.add(dir("grp.wip", "mds.nav.group.wip", 39));
@@ -645,6 +653,11 @@ public final class MdsConsoleCatalog {
         p.add(new PermDef(MdsPermissions.MALIAS_CREATE, "物料别名新建"));
         p.add(new PermDef(MdsPermissions.MALIAS_UPDATE, "物料别名编辑"));
         p.add(new PermDef(MdsPermissions.MALIAS_DELETE, "物料别名删除"));
+        // Wafer Map 模板（V44 收官轮）
+        p.add(new PermDef(MdsPermissions.WMAP_VIEW, "Wafer Map 模板查看"));
+        p.add(new PermDef(MdsPermissions.WMAP_CREATE, "Wafer Map 模板新建"));
+        p.add(new PermDef(MdsPermissions.WMAP_UPDATE, "Wafer Map 模板编辑"));
+        p.add(new PermDef(MdsPermissions.WMAP_DELETE, "Wafer Map 模板删除"));
         // WIP 规则域（V40）
         p.add(new PermDef(MdsPermissions.LOTP_VIEW, "派工优先级查看"));
         p.add(new PermDef(MdsPermissions.LOTP_CREATE, "派工优先级新建"));
@@ -764,6 +777,7 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.CONS_BOM_DELETE,
                 MdsPermissions.MALIAS_VIEW, MdsPermissions.MALIAS_CREATE, MdsPermissions.MALIAS_UPDATE,
                 MdsPermissions.MALIAS_DELETE,
+                MdsPermissions.WMAP_VIEW, MdsPermissions.WMAP_CREATE, MdsPermissions.WMAP_UPDATE,
                 MdsPermissions.LOTP_VIEW, MdsPermissions.LOTP_CREATE, MdsPermissions.LOTP_UPDATE,
                 MdsPermissions.HOLD_TYPE_VIEW, MdsPermissions.HOLD_TYPE_CREATE, MdsPermissions.HOLD_TYPE_UPDATE,
                 MdsPermissions.BATCH_RULE_VIEW, MdsPermissions.BATCH_RULE_CREATE, MdsPermissions.BATCH_RULE_UPDATE,
@@ -790,6 +804,7 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.INSP_VIEW, MdsPermissions.CONS_VIEW,
                 MdsPermissions.CONS_BOM_VIEW,
                 MdsPermissions.MALIAS_VIEW,
+                MdsPermissions.WMAP_VIEW,
                 MdsPermissions.LOTP_VIEW, MdsPermissions.HOLD_TYPE_VIEW, MdsPermissions.BATCH_RULE_VIEW,
                 MdsPermissions.EQUAL_VIEW, MdsPermissions.SAMPLING_VIEW,
                 MdsPermissions.DQ_VIEW, MdsPermissions.VM_VIEW, MdsPermissions.DYNAMIC_VIEW,
@@ -961,6 +976,10 @@ public final class MdsConsoleCatalog {
         t.add(new TextDef("mds.nav.materialAliases.action.create", "别名·新建", "Alias · create"));
         t.add(new TextDef("mds.nav.materialAliases.action.update", "别名·编辑", "Alias · update"));
         t.add(new TextDef("mds.nav.materialAliases.action.delete", "别名·删除", "Alias · delete"));
+        t.add(new TextDef("mds.nav.waferMaps", "Wafer Map 模板", "Wafer map templates"));
+        t.add(new TextDef("mds.nav.waferMaps.action.create", "Map 模板·新建", "Map template · create"));
+        t.add(new TextDef("mds.nav.waferMaps.action.update", "Map 模板·编辑", "Map template · update"));
+        t.add(new TextDef("mds.nav.waferMaps.action.delete", "Map 模板·删除", "Map template · delete"));
         t.add(new TextDef("mds.nav.group.dq", "动态查询", "Dynamic Queries"));
         t.add(new TextDef("mds.nav.queryDefs", "查询定义", "Query Definitions"));
         t.add(new TextDef("mds.nav.queryDefs.action.create", "查询·新建", "Query · create"));

@@ -48,6 +48,7 @@ public class ReticleAdminService {
                               String layer, String waferSize, String plateSize, String techCode,
                               String status,
                               String homeEquipmentId, String homeEquipmentCode,
+                              String shelf, String slot,
                               Integer usageCount, Integer usageLimit,
                               String expiryDate, Boolean enabled,
                               Boolean occupied, String occupiedBy) {
@@ -56,6 +57,7 @@ public class ReticleAdminService {
     public record ReticleReq(String reticleCode, String reticleName, String layer,
                              String waferSize, String plateSize, String techCode,
                              String status, String homeEquipmentId,
+                             String shelf, String slot,
                              Integer usageCount, Integer usageLimit,
                              String expiryDate, Boolean enabled) {
     }
@@ -129,6 +131,8 @@ public class ReticleAdminService {
         entity.setTechCode(tech);
         entity.setStatus(trimToNull(req.status()));
         entity.setHomeEquipmentId(trimToNull(req.homeEquipmentId()));
+        entity.setShelf(trimToNull(req.shelf()));
+        entity.setSlot(trimToNull(req.slot()));
         entity.setUsageCount(req.usageCount() == null ? 0 : req.usageCount());
         entity.setUsageLimit(req.usageLimit());
         entity.setExpiryDate(req.expiryDate() == null || req.expiryDate().isBlank()
@@ -177,6 +181,7 @@ public class ReticleAdminService {
                 r.getLayer(), r.getWaferSize(), r.getPlateSize(), r.getTechCode(),
                 r.getStatus(), r.getHomeEquipmentId(),
                 eqp == null ? null : eqp.getEquipmentCode(),
+                r.getShelf(), r.getSlot(),
                 r.getUsageCount(), r.getUsageLimit(),
                 r.getExpiryDate() == null ? null : r.getExpiryDate().toString(),
                 r.getEnabled(), r.getOccupied(), r.getOccupiedBy());

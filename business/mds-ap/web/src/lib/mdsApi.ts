@@ -96,6 +96,8 @@ import type {
   SamplingPlanPayload,
   MaterialAlias,
   MaterialAliasPayload,
+  WaferMapTemplate,
+  WaferMapPayload,
 } from '@/types';
 
 const BASE = '/mds';
@@ -928,7 +930,8 @@ export type LocationType =
   | 'batchRule'
   | 'equipQual'
   | 'samplingPlan'
-  | 'materialAlias';
+  | 'materialAlias'
+  | 'waferMap';
 
 /** 抢锁：成功返回 claimed=true；失败后端抛「谁正在编辑」。 */
 export function claimLock(type: LocationType, id: string): Promise<{ claimed: boolean }> {
@@ -2062,4 +2065,28 @@ export function updateMaterialAlias(
 
 export function deleteMaterialAlias(id: string): Promise<void> {
   return http.del<void>(`${BASE}/material-aliases/${encodeURIComponent(id)}`);
+}
+
+// ---------- Wafer Map 模板（V44 收官轮：E142/E85 最小集，映射本体归运行域） ----------
+
+export function listWaferMaps(
+  params?: { waferSize?: string; keyword?: string },
+  signal?: AbortSignal,
+): Promise<WaferMapTemplate[]> {
+  return http.get<WaferMapTemplate[]>(`${BASE}/wafer-map-templates`, params, { signal });
+}
+
+export function createWaferMap(payload: WaferMapPayload): Promise<WaferMapTemplate> {
+  return http.post<WaferMapTemplate>(`${BASE}/wafer-map-templates`, payload);
+}
+
+export function updateWaferMap(
+  id: string,
+  payload: Partial<WaferMapPayload>,
+): Promise<WaferMapTemplate> {
+  return http.put<WaferMapTemplate>(`${BASE}/wafer-map-templates/${encodeURIComponent(id)}`, payload);
+}
+
+export function deleteWaferMap(id: string): Promise<void> {
+  return http.del<void>(`${BASE}/wafer-map-templates/${encodeURIComponent(id)}`);
 }

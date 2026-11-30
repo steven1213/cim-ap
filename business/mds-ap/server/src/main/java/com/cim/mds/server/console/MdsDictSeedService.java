@@ -182,6 +182,19 @@ public class MdsDictSeedService {
                     new ItemDef("DAMAGED", "损伤", 30),
                     new ItemDef("EXPIRED", "过期", 40),
                     new ItemDef("SCRAPPED", "报废", 90))),
+            // Sorter Job 类型（V44，GAP-04 备案）：行业八类（转移/分离/合并/组合/分类/翻转），
+            // 分类含四子模式（随机化/压缩/倒置/指定分布）；6 寸手动机台为主，Sorter
+            // 自动化后置——本轮仅字典备案，不建域表，执行域按 itemKey 引用
+            new DictDef("mds.sorter_job_type", "Sorter Job 类型", List.of(
+                    new ItemDef("TRANSFER", "转移（Stocker→Stocker）", 10),
+                    new ItemDef("SEPARATE", "分离（整批→多载具）", 20),
+                    new ItemDef("MERGE", "合并（多载具→整批）", 30),
+                    new ItemDef("COMBINE", "组合（跨产品拼载具）", 40),
+                    new ItemDef("RANDOMIZE", "随机化（分类）", 50),
+                    new ItemDef("COMPRESS", "压缩（分类）", 60),
+                    new ItemDef("INVERT", "倒置（分类）", 70),
+                    new ItemDef("ASSIGN_DIST", "指定分布（分类）", 80),
+                    new ItemDef("FLIP", "翻转", 90))),
             // 抽样方案（V33，检验标准头）
             new DictDef("mds.sampling_type", "抽样方案", List.of(
                     new ItemDef("FULL", "全检", 10),

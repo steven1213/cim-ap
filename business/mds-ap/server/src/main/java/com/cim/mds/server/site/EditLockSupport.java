@@ -60,7 +60,8 @@ public class EditLockSupport {
             Map.entry("batchRule", "cim_batch_rule"),
             Map.entry("equipQual", "cim_equipment_qual"),
             Map.entry("samplingPlan", "cim_sampling_plan"),
-            Map.entry("materialAlias", "cim_material_alias"));
+            Map.entry("materialAlias", "cim_material_alias"),
+            Map.entry("waferMap", "cim_wafer_map_template"));
 
     /** URL 上的位置层类型集合（供控制器校验）。 */
     public static final Set<String> TYPES = TABLES.keySet();

@@ -192,7 +192,7 @@ public final class ProcessDemoSeed {
             reticleAdminService.create(new ReticleAdminService.ReticleReq(
                     RETICLE.code(), RETICLE.name(), RETICLE.layer(),
                     "6", "6", RETICLE.techCode(), "IN_STOCK",
-                    null, null, null, null, true));
+                    null, "S01-R2", "3", null, null, null, true));
             log.info("[mds-process-seed] 光罩种子完成：{} {}", RETICLE.code(), RETICLE.name());
         }
 

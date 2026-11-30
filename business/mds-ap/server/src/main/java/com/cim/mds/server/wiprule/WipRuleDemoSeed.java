@@ -11,6 +11,8 @@ import com.cim.mds.server.inspection.CimInspectionStd;
 import com.cim.mds.server.inspection.CimInspectionStdRepository;
 import com.cim.mds.server.site.CimProduct;
 import com.cim.mds.server.site.CimProductRepository;
+import com.cim.mds.server.wafemap.CimWaferMapTemplate;
+import com.cim.mds.server.wafemap.CimWaferMapTemplateRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -59,6 +61,7 @@ public final class WipRuleDemoSeed {
         private final CimEquipmentRepository equipmentRepository;
         private final CimInspectionStdRepository inspectionStdRepository;
         private final CimEdcParamSetRepository edcParamSetRepository;
+        private final CimWaferMapTemplateRepository waferMapRepository;
 
         // ------------------------------------------------------------------ 种子定义
 
@@ -93,6 +96,7 @@ public final class WipRuleDemoSeed {
             seedBatchRules();
             seedEquipQuals();
             seedSamplingPlans();
+            seedWaferMaps();
         }
 
         // ------------------------------------------------------------------ 各域
@@ -298,6 +302,44 @@ public final class WipRuleDemoSeed {
             }
             if (created > 0) {
                 log.info("[seed-wiprule] sampling plans created={}", created);
+            }
+        }
+
+        /** Wafer Map 模板（V44）：6 寸平边标准网格 + 8 寸豁口高密度网格。 */
+        private void seedWaferMaps() {
+            int created = 0;
+            if (!waferMapRepository.existsByTemplateCodeAndDeletedFalse("WM-6IN-STD")) {
+                CimWaferMapTemplate t = new CimWaferMapTemplate();
+                t.setTemplateCode("WM-6IN-STD");
+                t.setTemplateName("6 寸标准 die 网格（平边）");
+                t.setWaferSize("6");
+                t.setGridRows(13);
+                t.setGridCols(13);
+                t.setDieWidthUm(8000);
+                t.setDieHeightUm(8000);
+                t.setNotchOrFlat(CimWaferMapTemplate.FLAT);
+                t.setDieOrigin(CimWaferMapTemplate.ORIGIN_UPPER_LEFT);
+                t.setDescription("6 寸线 CP 交接收口标准模板：13×13 网格 + die 坐标，gooddie 位图归运行域");
+                waferMapRepository.save(t);
+                created++;
+            }
+            if (!waferMapRepository.existsByTemplateCodeAndDeletedFalse("WM-8IN-DENSE")) {
+                CimWaferMapTemplate t = new CimWaferMapTemplate();
+                t.setTemplateCode("WM-8IN-DENSE");
+                t.setTemplateName("8 寸高密度 die 网格（豁口）");
+                t.setWaferSize("8");
+                t.setGridRows(31);
+                t.setGridCols(27);
+                t.setDieWidthUm(4200);
+                t.setDieHeightUm(4600);
+                t.setNotchOrFlat(CimWaferMapTemplate.NOTCH);
+                t.setDieOrigin(CimWaferMapTemplate.ORIGIN_LOWER_LEFT);
+                t.setDescription("8 寸混线产品 FT 交界映射模板：31×27 网格，原点左下角");
+                waferMapRepository.save(t);
+                created++;
+            }
+            if (created > 0) {
+                log.info("[seed-wiprule] wafer map templates created={}", created);
             }
         }
     }
