@@ -244,7 +244,7 @@ public final class ProcessDemoSeed {
             }
             FlowAdminService.FlowView flow = flowAdminService.create(new FlowAdminService.FlowReq(
                     FLOW_CODE, "6英寸标准工艺流程", "TECH-01",
-                    "工艺链演示种子生成的直线流程", null, null, null, null, null));
+                    "工艺链演示种子生成的直线流程", null, null, null, null, null, null));
             String id = flow.id();
             flowAdminService.generateDesign(id, new FlowAdminService.GenerateDesignReq(
                     OPS.stream().map(OpDef::opCode).toList()));

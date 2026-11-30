@@ -168,7 +168,7 @@ public class ConsumableAdminService {
     /** 物料边界守门：CONSUMABLE / DURABLE。 */
     private void checkKind(String kind) {
         String v = trimToNull(kind);
-        if (v == null || CimConsumable.KIND_CONSUMABLE.equals(v)
+        if (v == null || CimConsumable.BOM_ELIGIBLE_KINDS.contains(v)
                 || CimConsumable.KIND_DURABLE.equals(v)) {
             return;
         }

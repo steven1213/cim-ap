@@ -11,6 +11,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * 消耗品规格（Consumable Spec）——带过程控制约束的物料静态档案（V34 台账 / V37 规格升级）。
@@ -96,6 +97,13 @@ public class CimConsumable extends EditLockDefData {
     /** 物料边界常量：CONSUMABLE 消耗品 / DURABLE 耐用品。 */
     public static final String KIND_CONSUMABLE = "CONSUMABLE";
     public static final String KIND_DURABLE = "DURABLE";
+    /** 消耗家族扩展（V42 评审 P2）：化学品/气体/靶材——同属可被消耗品 BOM 引用的边界。 */
+    public static final String KIND_CHEMICAL = "CHEMICAL";
+    public static final String KIND_GAS = "GAS";
+    public static final String KIND_TARGET = "TARGET";
+    /** 可被消耗品 BOM 引用的全部类别（消耗家族）。 */
+    public static final java.util.List<String> BOM_ELIGIBLE_KINDS = List.of(
+            KIND_CONSUMABLE, KIND_CHEMICAL, KIND_GAS, KIND_TARGET);
 
     /** 计量单位（mds.measure_unit 字典：EA/BOX/SET/PACK/BOTTLE/CAN/ROLL）。 */
     @Column(name = "unit", length = 16)

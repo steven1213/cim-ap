@@ -45,6 +45,7 @@ public class ProductAdminService {
     public record ProductView(String id, String productCode, String productName, String techCode,
                               String usageType, String npwType, String productGroup, String substrateType,
                               String waferSize, java.math.BigDecimal dieSizeX, java.math.BigDecimal dieSizeY,
+                              String qtyUnitMode, Integer pilotQty, Integer pilotEveryN,
                               String owner, String remark, Boolean enabled, String description,
                               Boolean occupied, String occupiedBy) {
     }
@@ -52,6 +53,7 @@ public class ProductAdminService {
     public record ProductReq(String productCode, String productName, String techCode,
                              String usageType, String npwType, String productGroup, String substrateType,
                              String waferSize, java.math.BigDecimal dieSizeX, java.math.BigDecimal dieSizeY,
+                             String qtyUnitMode, Integer pilotQty, Integer pilotEveryN,
                              String owner, String remark, Boolean enabled, String description) {
     }
 
@@ -160,7 +162,33 @@ public class ProductAdminService {
         entity.setWaferSize(requireDictItem(DICT_WAFER_SIZE, req.waferSize(), "waferSize"));
         entity.setDieSizeX(req.dieSizeX());
         entity.setDieSizeY(req.dieSizeY());
+        applyWipCaliber(entity, req);
         entity.setOwner(blankToNull(req.owner()));
+    }
+
+    /** V42 数量口径 + Pilot 配对（成对守门：pilotEveryN 有值必须 pilotQty 有值，反之亦然，且均 >0）。 */
+    private void applyWipCaliber(CimProduct entity, ProductReq req) {
+        String mode = req.qtyUnitMode() == null || req.qtyUnitMode().isBlank()
+                ? CimProduct.QTY_WAFER : req.qtyUnitMode().trim();
+        if (!CimProduct.QTY_WAFER.equals(mode) && !CimProduct.QTY_DIE.equals(mode)) {
+            throw new BizException(BizCode.PARAM_INVALID,
+                    "qtyUnitMode 只支持 WAFER/DIE: " + mode);
+        }
+        entity.setQtyUnitMode(mode);
+        Integer pilotQty = req.pilotQty();
+        Integer pilotEveryN = req.pilotEveryN();
+        boolean hasQty = pilotQty != null;
+        boolean hasEveryN = pilotEveryN != null;
+        if (hasQty != hasEveryN) {
+            throw new BizException(BizCode.PARAM_INVALID,
+                    "Pilot 配对规则需成对配置：pilotQty 与 pilotEveryN");
+        }
+        if (hasQty && (pilotQty <= 0 || pilotEveryN <= 0)) {
+            throw new BizException(BizCode.PARAM_INVALID,
+                    "pilotQty 与 pilotEveryN 必须大于 0");
+        }
+        entity.setPilotQty(pilotQty);
+        entity.setPilotEveryN(pilotEveryN);
     }
 
     /** 字典值守门：非空值必须是该字典的启用 itemKey（防自由文本把分类打散）。 */
@@ -180,8 +208,10 @@ public class ProductAdminService {
     private static ProductView toView(CimProduct p) {
         return new ProductView(p.getId(), p.getProductCode(), p.getProductName(), p.getTechCode(),
                 p.getUsageType(), p.getNpwType(), p.getProductGroup(), p.getSubstrateType(),
-                p.getWaferSize(), p.getDieSizeX(), p.getDieSizeY(), p.getOwner(),
-                p.getRemark(), p.getEnabled(), p.getDescription(), p.getOccupied(), p.getOccupiedBy());
+                p.getWaferSize(), p.getDieSizeX(), p.getDieSizeY(),
+                p.getQtyUnitMode(), p.getPilotQty(), p.getPilotEveryN(),
+                p.getOwner(), p.getRemark(), p.getEnabled(), p.getDescription(),
+                p.getOccupied(), p.getOccupiedBy());
     }
 
     /** 编辑锁守门：被他人占用即拒绝（与位置五层同口径）。 */

@@ -94,6 +94,8 @@ import type {
   EquipQualPayload,
   SamplingPlan,
   SamplingPlanPayload,
+  MaterialAlias,
+  MaterialAliasPayload,
 } from '@/types';
 
 const BASE = '/mds';
@@ -925,7 +927,8 @@ export type LocationType =
   | 'holdType'
   | 'batchRule'
   | 'equipQual'
-  | 'samplingPlan';
+  | 'samplingPlan'
+  | 'materialAlias';
 
 /** 抢锁：成功返回 claimed=true；失败后端抛「谁正在编辑」。 */
 export function claimLock(type: LocationType, id: string): Promise<{ claimed: boolean }> {
@@ -2022,4 +2025,28 @@ export function dynamicData(
     body,
     { signal },
   );
+}
+
+// ---------- 物料别名（V42 评审 P2：三套料号映射桥） ----------
+
+export function listMaterialAliases(
+  params?: { consumableId?: string; aliasType?: string; keyword?: string },
+  signal?: AbortSignal,
+): Promise<MaterialAlias[]> {
+  return http.get<MaterialAlias[]>(`${BASE}/material-aliases`, params, { signal });
+}
+
+export function createMaterialAlias(payload: MaterialAliasPayload): Promise<MaterialAlias> {
+  return http.post<MaterialAlias>(`${BASE}/material-aliases`, payload);
+}
+
+export function updateMaterialAlias(
+  id: string,
+  payload: Partial<MaterialAliasPayload>,
+): Promise<MaterialAlias> {
+  return http.put<MaterialAlias>(`${BASE}/material-aliases/${encodeURIComponent(id)}`, payload);
+}
+
+export function deleteMaterialAlias(id: string): Promise<void> {
+  return http.del<void>(`${BASE}/material-aliases/${encodeURIComponent(id)}`);
 }

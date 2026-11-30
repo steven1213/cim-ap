@@ -283,6 +283,14 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.CONS_BOM_UPDATE, 20));
         m.add(button("btn.consBom.delete", "consBoms", "mds.nav.consBoms.action.delete",
                 MdsPermissions.CONS_BOM_DELETE, 30));
+        m.add(menu("materialAliases", "grp.quality", "/material-aliases", "MaterialAliasPage",
+                "mds.nav.materialAliases", "key-round", MdsPermissions.MALIAS_VIEW, 40));
+        m.add(button("btn.materialAlias.create", "materialAliases", "mds.nav.materialAliases.action.create",
+                MdsPermissions.MALIAS_CREATE, 10));
+        m.add(button("btn.materialAlias.update", "materialAliases", "mds.nav.materialAliases.action.update",
+                MdsPermissions.MALIAS_UPDATE, 20));
+        m.add(button("btn.materialAlias.delete", "materialAliases", "mds.nav.materialAliases.action.delete",
+                MdsPermissions.MALIAS_DELETE, 30));
 
         // —— WIP 规则域（V40：派工优先级 / Hold 类型 / 合批对齐规则，MES 执行层的口径源）——
         m.add(dir("grp.wip", "mds.nav.group.wip", 39));
@@ -633,6 +641,10 @@ public final class MdsConsoleCatalog {
         p.add(new PermDef(MdsPermissions.CONS_BOM_CREATE, "消耗品 BOM 新建"));
         p.add(new PermDef(MdsPermissions.CONS_BOM_UPDATE, "消耗品 BOM 编辑/明细维护/激活/停用"));
         p.add(new PermDef(MdsPermissions.CONS_BOM_DELETE, "消耗品 BOM 删除"));
+        p.add(new PermDef(MdsPermissions.MALIAS_VIEW, "物料别名查看"));
+        p.add(new PermDef(MdsPermissions.MALIAS_CREATE, "物料别名新建"));
+        p.add(new PermDef(MdsPermissions.MALIAS_UPDATE, "物料别名编辑"));
+        p.add(new PermDef(MdsPermissions.MALIAS_DELETE, "物料别名删除"));
         // WIP 规则域（V40）
         p.add(new PermDef(MdsPermissions.LOTP_VIEW, "派工优先级查看"));
         p.add(new PermDef(MdsPermissions.LOTP_CREATE, "派工优先级新建"));
@@ -750,6 +762,8 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.CONS_VIEW, MdsPermissions.CONS_CREATE, MdsPermissions.CONS_UPDATE,
                 MdsPermissions.CONS_BOM_VIEW, MdsPermissions.CONS_BOM_CREATE, MdsPermissions.CONS_BOM_UPDATE,
                 MdsPermissions.CONS_BOM_DELETE,
+                MdsPermissions.MALIAS_VIEW, MdsPermissions.MALIAS_CREATE, MdsPermissions.MALIAS_UPDATE,
+                MdsPermissions.MALIAS_DELETE,
                 MdsPermissions.LOTP_VIEW, MdsPermissions.LOTP_CREATE, MdsPermissions.LOTP_UPDATE,
                 MdsPermissions.HOLD_TYPE_VIEW, MdsPermissions.HOLD_TYPE_CREATE, MdsPermissions.HOLD_TYPE_UPDATE,
                 MdsPermissions.BATCH_RULE_VIEW, MdsPermissions.BATCH_RULE_CREATE, MdsPermissions.BATCH_RULE_UPDATE,
@@ -775,6 +789,7 @@ public final class MdsConsoleCatalog {
                 MdsPermissions.CARRIER_VIEW, MdsPermissions.RETICLE_VIEW,
                 MdsPermissions.INSP_VIEW, MdsPermissions.CONS_VIEW,
                 MdsPermissions.CONS_BOM_VIEW,
+                MdsPermissions.MALIAS_VIEW,
                 MdsPermissions.LOTP_VIEW, MdsPermissions.HOLD_TYPE_VIEW, MdsPermissions.BATCH_RULE_VIEW,
                 MdsPermissions.EQUAL_VIEW, MdsPermissions.SAMPLING_VIEW,
                 MdsPermissions.DQ_VIEW, MdsPermissions.VM_VIEW, MdsPermissions.DYNAMIC_VIEW,
@@ -942,6 +957,10 @@ public final class MdsConsoleCatalog {
         t.add(new TextDef("mds.nav.consBoms.action.create", "BOM·新建", "BOM · create"));
         t.add(new TextDef("mds.nav.consBoms.action.update", "BOM·编辑", "BOM · update"));
         t.add(new TextDef("mds.nav.consBoms.action.delete", "BOM·删除", "BOM · delete"));
+        t.add(new TextDef("mds.nav.materialAliases", "物料别名", "Material aliases"));
+        t.add(new TextDef("mds.nav.materialAliases.action.create", "别名·新建", "Alias · create"));
+        t.add(new TextDef("mds.nav.materialAliases.action.update", "别名·编辑", "Alias · update"));
+        t.add(new TextDef("mds.nav.materialAliases.action.delete", "别名·删除", "Alias · delete"));
         t.add(new TextDef("mds.nav.group.dq", "动态查询", "Dynamic Queries"));
         t.add(new TextDef("mds.nav.queryDefs", "查询定义", "Query Definitions"));
         t.add(new TextDef("mds.nav.queryDefs.action.create", "查询·新建", "Query · create"));

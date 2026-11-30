@@ -149,6 +149,12 @@ public final class MdsPermissions {
     public static final String SAMPLING_UPDATE = "mds:samplingPlan:update";
     public static final String SAMPLING_DELETE = "mds:samplingPlan:delete";
 
+    /** 物料别名（V42 评审 P2）：ERP/厂商/内部三套料号映射桥。 */
+    public static final String MALIAS_VIEW = "mds:materialAlias:view";
+    public static final String MALIAS_CREATE = "mds:materialAlias:create";
+    public static final String MALIAS_UPDATE = "mds:materialAlias:update";
+    public static final String MALIAS_DELETE = "mds:materialAlias:delete";
+
     /** 动态查询/视图引擎（V39）：Query 管理四权限 + ViewModel 管理四权限 + 运行时兜底访问权限。 */
     public static final String DQ_VIEW = "mds:queryDef:view";
     public static final String DQ_CREATE = "mds:queryDef:create";
@@ -377,6 +383,10 @@ public final class MdsPermissions {
         codes.add(SAMPLING_CREATE);
         codes.add(SAMPLING_UPDATE);
         codes.add(SAMPLING_DELETE);
+        codes.add(MALIAS_VIEW);
+        codes.add(MALIAS_CREATE);
+        codes.add(MALIAS_UPDATE);
+        codes.add(MALIAS_DELETE);
         codes.add(DQ_VIEW);
         codes.add(DQ_CREATE);
         codes.add(DQ_UPDATE);

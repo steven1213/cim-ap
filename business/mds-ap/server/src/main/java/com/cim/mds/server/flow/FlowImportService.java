@@ -212,9 +212,9 @@ public class FlowImportService {
         for (FlowRow f : p.flows()) {
             CimFlow existing = flowRepository.findByFlowCodeAndDeletedFalse(f.flowCode()).orElse(null);
             if (existing == null) {
-                FlowAdminService.FlowView created = flowAdminService.create(new FlowAdminService.FlowReq(
-                        f.flowCode(), f.flowName(), f.techCode(), f.remark(), null,
-                        f.flowKind(), f.stageCode(), f.reworkOfFamily(), f.reworkCountLimit()));
+            FlowAdminService.FlowView created = flowAdminService.create(new FlowAdminService.FlowReq(
+                    f.flowCode(), f.flowName(), f.techCode(), f.remark(), null,
+                    f.flowKind(), f.stageCode(), f.reworkOfFamily(), f.reworkCountLimit(), null));
                 flowIdByCode.put(f.flowCode(), created.id());
                 flowsCreated++;
             } else {

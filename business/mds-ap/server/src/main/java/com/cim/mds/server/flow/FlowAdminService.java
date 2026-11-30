@@ -88,6 +88,7 @@ public class FlowAdminService {
     private final CimOperationRepository operationRepository;
     private final com.cim.mds.server.reticle.CimReticleRepository reticleRepository;
     private final NamingRuleAdminService namingRuleService;
+    private final com.cim.mds.server.equipment.CimToolGroupRepository toolGroupRepository;
     // ICM（V22）：约束校验 / 指派 / KV / 绑定 / 校验明细
     private final FlowValidateService flowValidateService;
     private final CimFlowValidateResultRepository validateResultRepository;
@@ -109,6 +110,7 @@ public class FlowAdminService {
                            String familyCode, Integer versionNo,
                            String validateState, String validateMsg, String validateTime,
                            String stageCode, String reworkOfFamily, Integer reworkCountLimit,
+                           String reworkSpecMode,
                            Boolean isOccupied, String occupiedBy) {
     }
 
@@ -133,7 +135,8 @@ public class FlowAdminService {
 
     /** 跨站 Q-time 视图（from/to = XML 节点 id；alarmCode V23）。 */
     public record QtimeView(String id, String fromNodeId, String toNodeId,
-                            Integer maxMinutes, String action, String alarmCode) {
+                            Integer maxMinutes, String action, String alarmCode,
+                            Integer warnBeforeMin, String toolGroupId) {
     }
 
     /** 流程详情（主档含 XML + 全部解析产物；画布页一次拉全）。 */
@@ -149,7 +152,8 @@ public class FlowAdminService {
      */
     public record FlowReq(String flowCode, String flowName, String techCode,
                           String remark, String description, String flowKind,
-                          String stageCode, String reworkOfFamily, Integer reworkCountLimit) {
+                          String stageCode, String reworkOfFamily, Integer reworkCountLimit,
+                          String reworkSpecMode) {
     }
 
     /** 画布保存请求：整份 XML 回传（单一事实源口径）。 */
@@ -203,6 +207,7 @@ public class FlowAdminService {
         entity.setStageCode(blankToNull(req.stageCode()));
         entity.setReworkOfFamily(blankToNull(req.reworkOfFamily()));
         entity.setReworkCountLimit(req.reworkCountLimit());
+        entity.setReworkSpecMode(requireReworkSpecMode(req.reworkSpecMode()));
         entity.setStatus(CimFlow.STATUS_UNFROZEN);
         entity.setFamilyCode(code); // 新建 = 自成版本族
         entity.setVersionNo(1);
@@ -227,6 +232,7 @@ public class FlowAdminService {
         entity.setStageCode(blankToNull(req.stageCode()));
         entity.setReworkOfFamily(blankToNull(req.reworkOfFamily()));
         entity.setReworkCountLimit(req.reworkCountLimit());
+        entity.setReworkSpecMode(requireReworkSpecMode(req.reworkSpecMode()));
         flowEventService.record(id, entity.getFlowCode(), FlowEventService.T_FLOW,
                 "UPDATE", FlowEventService.summary("flowName", entity.getFlowName(),
                         "stageCode", entity.getStageCode(), "reworkOfFamily", entity.getReworkOfFamily()));
@@ -636,7 +642,22 @@ public class FlowAdminService {
                 throw BizException.of(BizCode.PARAM_INVALID,
                         "mds.biz.flow.qtimeActionInvalid", i + 1, q.action());
             }
-            if (!qtimePairs.add(q.from() + "->" + q.to())) {
+            // V42 预警提前量：可空；非空必须 >0 且 < maxMinutes（等于/超过上限毫无意义）
+            Integer warnBeforeMin = parseNullableInt(q.warnBeforeMin(), "warnBeforeMin",
+                    nodeCode(nodes, q.from()));
+            if (warnBeforeMin != null && (warnBeforeMin <= 0 || warnBeforeMin >= maxMinutes)) {
+                throw BizException.of(BizCode.PARAM_INVALID,
+                        "mds.biz.flow.qtimeWarnInvalid", i + 1, warnBeforeMin, maxMinutes);
+            }
+            // V42 设备组变体：非空必须引用真实设备组
+            String toolGroupId = blankToNull(q.toolGroupId());
+            if (toolGroupId != null && toolGroupRepository.findById(toolGroupId)
+                    .filter(g -> !Boolean.TRUE.equals(g.getDeleted())).isEmpty()) {
+                throw BizException.of(BizCode.DATA_NOT_FOUND,
+                        "mds.biz.flow.qtimeToolGroupNotFound", i + 1, toolGroupId);
+            }
+            // 同对站去重按 from->to+设备组维度（默认口径一条；特定设备组变体并存）
+            if (!qtimePairs.add(q.from() + "->" + q.to() + ":" + toolGroupId)) {
                 throw BizException.of(BizCode.DATA_DUPLICATE,
                         "mds.biz.flow.qtimeDuplicate",
                         nodeCode(nodes, q.from()), nodeCode(nodes, q.to()));
@@ -769,6 +790,8 @@ public class FlowAdminService {
             entity.setMaxMinutes(parseNullableInt(q.maxMinutes(), "maxMinutes", nodeCode(nodes, q.from())));
             entity.setAction(q.action());
             entity.setAlarmCode(q.alarmCode());
+            entity.setWarnBeforeMin(parseNullableInt(q.warnBeforeMin(), "warnBeforeMin", nodeCode(nodes, q.from())));
+            entity.setToolGroupId(blankToNull(q.toolGroupId()));
             qtimeRepository.save(entity);
         }
         // ICM（V22）：本次保存中消失的节点 → 级联删 STEP 级 assign/attr（事务内，防孤儿行）
@@ -1107,6 +1130,8 @@ public class FlowAdminService {
             clone.setMaxMinutes(q.getMaxMinutes());
             clone.setAction(q.getAction());
             clone.setAlarmCode(q.getAlarmCode());
+            clone.setWarnBeforeMin(q.getWarnBeforeMin());
+            clone.setToolGroupId(q.getToolGroupId());
             qtimeRepository.save(clone);
         }
         // ICM（V22）复制搬运：scope=FLOW / scope=STEP 的 assign 行全量复制（node_id 原样克隆，
@@ -1536,6 +1561,15 @@ public class FlowAdminService {
         return k;
     }
 
+    /** V42 返工规格继承口径（可空默认 INHERIT）。 */
+    private String requireReworkSpecMode(String mode) {
+        String m = blankToNull(mode) == null ? CimFlow.REWORK_INHERIT : blankToNull(mode);
+        if (!CimFlow.REWORK_INHERIT.equals(m) && !CimFlow.REWORK_OVERRIDE.equals(m)) {
+            throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.flow.reworkSpecModeInvalid", m);
+        }
+        return m;
+    }
+
     private static FlowView toView(CimFlow f, int stepCount) {
         return new FlowView(f.getId(), f.getFlowCode(), f.getFlowName(), f.getTechCode(),
                 f.getStatus(), f.getFlowXml(), f.getRemark(), f.getDescription(),
@@ -1545,6 +1579,7 @@ public class FlowAdminService {
                 f.getValidateState(), f.getValidateMsg(),
                 f.getValidateTime() == null ? null : f.getValidateTime().toString(),
                 f.getStageCode(), f.getReworkOfFamily(), f.getReworkCountLimit(),
+                f.getReworkSpecMode(),
                 f.getIsOccupied(), f.getOccupiedBy());
     }
 
@@ -1562,7 +1597,8 @@ public class FlowAdminService {
 
     private static QtimeView toQtimeView(CimFlowQtime q) {
         return new QtimeView(q.getId(), q.getFromNodeId(), q.getToNodeId(),
-                q.getMaxMinutes(), q.getAction(), q.getAlarmCode());
+                q.getMaxMinutes(), q.getAction(), q.getAlarmCode(),
+                q.getWarnBeforeMin(), q.getToolGroupId());
     }
 
     private static EdgeView toEdgeView(CimFlowEdge e) {

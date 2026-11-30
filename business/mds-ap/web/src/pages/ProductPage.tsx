@@ -42,6 +42,9 @@ interface ProductFormState {
   waferSize: string;
   dieSizeX: string;
   dieSizeY: string;
+  qtyUnitMode: string;
+  pilotQty: string;
+  pilotEveryN: string;
   owner: string;
   remark: string;
   enabled: boolean;
@@ -59,6 +62,9 @@ function formFrom(row: Product | null): ProductFormState {
     waferSize: row?.waferSize ?? '',
     dieSizeX: row?.dieSizeX != null ? String(row.dieSizeX) : '',
     dieSizeY: row?.dieSizeY != null ? String(row.dieSizeY) : '',
+    qtyUnitMode: row?.qtyUnitMode ?? 'WAFER',
+    pilotQty: row?.pilotQty != null ? String(row.pilotQty) : '',
+    pilotEveryN: row?.pilotEveryN != null ? String(row.pilotEveryN) : '',
     owner: row?.owner ?? '',
     remark: row?.remark ?? '',
     enabled: row?.enabled ?? true,
@@ -161,6 +167,9 @@ export default function ProductPage() {
         waferSize: form.waferSize || null,
         dieSizeX: form.dieSizeX === '' ? null : Number(form.dieSizeX),
         dieSizeY: form.dieSizeY === '' ? null : Number(form.dieSizeY),
+        qtyUnitMode: form.qtyUnitMode || 'WAFER',
+        pilotQty: form.pilotQty === '' ? null : Number(form.pilotQty),
+        pilotEveryN: form.pilotEveryN === '' ? null : Number(form.pilotEveryN),
         owner: form.owner || null,
         remark: form.remark || null,
         enabled: form.enabled,
@@ -294,6 +303,18 @@ export default function ProductPage() {
       { kind: 'select', key: 'waferSize', labelKey: 'mds.product.waferSize', dict: 'mds.wafer_size', allowClear: true },
       { kind: 'number', key: 'dieSizeX', labelKey: 'mds.product.dieSizeX', min: 0, step: 0.001 },
       { kind: 'number', key: 'dieSizeY', labelKey: 'mds.product.dieSizeY', min: 0, step: 0.001 },
+      {
+        kind: 'select',
+        key: 'qtyUnitMode',
+        labelKey: 'mds.product.qtyUnitMode',
+        hintKey: 'mds.product.qtyUnitModeHint',
+        options: [
+          { value: 'WAFER', label: t('mds.product.qtyWafer') },
+          { value: 'DIE', label: t('mds.product.qtyDie') },
+        ],
+      },
+      { kind: 'number', key: 'pilotQty', labelKey: 'mds.product.pilotQty', hintKey: 'mds.product.pilotHint', min: 1 },
+      { kind: 'number', key: 'pilotEveryN', labelKey: 'mds.product.pilotEveryN', hintKey: 'mds.product.pilotHint', min: 1 },
       { kind: 'text', key: 'owner', labelKey: 'mds.product.owner' },
       { kind: 'switch', key: 'enabled', labelKey: 'mds.topo.status' },
       { kind: 'textarea', key: 'remark', labelKey: 'mds.common.remark', span: 2 },

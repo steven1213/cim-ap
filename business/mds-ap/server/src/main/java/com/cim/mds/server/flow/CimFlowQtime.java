@@ -25,7 +25,7 @@ import lombok.Setter;
 @Setter
 @Entity
 @Table(name = "cim_flow_qtime", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_cim_flow_qtime", columnNames = {"flow_id", "from_node_id", "to_node_id", "deleted"})
+        @UniqueConstraint(name = "uk_cim_flow_qtime", columnNames = {"flow_id", "from_node_id", "to_node_id", "tool_group_id", "deleted"})
 })
 public class CimFlowQtime extends BaseDefData {
 
@@ -57,4 +57,14 @@ public class CimFlowQtime extends BaseDefData {
     /** 超限联动告警码（V23；逻辑引用告警定义，MVP 不守门存在性；可空=不告警）。 */
     @Column(name = "alarm_code", length = 64)
     private String alarmCode;
+
+    /** 预警提前量（V42 评审 P2；分钟，剩余时长 ≤ N 分钟先告警不阻断；空 = 不预警；
+     *  必须 < maxMinutes，应用层守门）。 */
+    @Column(name = "warn_before_min")
+    private Integer warnBeforeMin;
+
+    /** 设备组维度变体（V42；逻辑引用 cim_tool_group，空 = 流程默认口径）：
+     *  同 from→to 边可对特定设备组收紧/放宽 max_minutes，UK 扩列后同边多变体并存。 */
+    @Column(name = "tool_group_id", length = 64)
+    private String toolGroupId;
 }

@@ -67,6 +67,18 @@ public class CimProduct extends EditLockDefData {
     @Column(name = "die_size_y", precision = 8, scale = 3)
     private java.math.BigDecimal dieSizeY;
 
+    /** 数量口径（V42 评审 P2）：WAFER 按片 / DIE 按 die——放行/计数口径源，避免执行层硬编码。 */
+    @Column(name = "qty_unit_mode", nullable = false, length = 16)
+    private String qtyUnitMode = QTY_WAFER;
+
+    /** Pilot 批片数（V42 母批/Pilot 配对；与 pilotEveryN 成对配置；空 = 该产品不插 Pilot）。 */
+    @Column(name = "pilot_qty")
+    private Integer pilotQty;
+
+    /** Pilot 插入频率（每 N 个生产批插一枚 Pilot 批；与 pilotQty 成对配置）。 */
+    @Column(name = "pilot_every_n")
+    private Integer pilotEveryN;
+
     /** 业务责任人账号（可空，不关联组织架构）。 */
     @Column(name = "owner", length = 64)
     private String owner;
@@ -78,4 +90,9 @@ public class CimProduct extends EditLockDefData {
     /** 是否启用。 */
     @Column(name = "is_enabled", nullable = false)
     private Boolean enabled = Boolean.TRUE;
+
+    /** 数量口径：按片。 */
+    public static final String QTY_WAFER = "WAFER";
+    /** 数量口径：按 die。 */
+    public static final String QTY_DIE = "DIE";
 }

@@ -328,7 +328,7 @@ public class ConsBomAdminService {
             throw BizException.of(BizCode.PARAM_INVALID,
                     "mds.biz.consBom.specInvalid", spec.getConsCode(), spec.getLifecycle());
         }
-        if (!CimConsumable.KIND_CONSUMABLE.equals(spec.getMaterialKind())) {
+        if (!CimConsumable.BOM_ELIGIBLE_KINDS.contains(spec.getMaterialKind())) {
             throw BizException.of(BizCode.PARAM_INVALID,
                     "mds.biz.consBom.specInvalid", spec.getConsCode(), spec.getMaterialKind());
         }

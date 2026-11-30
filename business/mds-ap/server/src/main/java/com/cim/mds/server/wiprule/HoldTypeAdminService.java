@@ -67,10 +67,11 @@ public class HoldTypeAdminService {
         if (!TYPE_KEYS.contains(key)) {
             throw BizException.of(BizCode.PARAM_INVALID, "mds.biz.holdType.keyInvalid", key);
         }
+        // 参数校验优先于撞键判定（枚举键可能已被种子占用，坏 scope 不应被 409 掩盖）
+        String scope = validateScope(req.scope());
         if (repository.existsByTypeKeyAndDeletedFalse(key)) {
             throw BizException.of(BizCode.DATA_DUPLICATE, "mds.biz.holdType.keyDuplicate", key);
         }
-        String scope = validateScope(req.scope());
         CimHoldType entity = new CimHoldType();
         entity.setTypeKey(key);
         apply(entity, req, scope);

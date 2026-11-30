@@ -166,6 +166,12 @@ export const MDS_PERMS = {
     update: 'mds:samplingPlan:update',
     delete: 'mds:samplingPlan:delete',
   },
+  materialAlias: {
+    view: 'mds:materialAlias:view',
+    create: 'mds:materialAlias:create',
+    update: 'mds:materialAlias:update',
+    delete: 'mds:materialAlias:delete',
+  },
   // 状态模型：模型/状态集/转换矩阵均页面维护（SEMI E30 状态机口径）
   stateModel: {
     view: 'mds:stateModel:view',

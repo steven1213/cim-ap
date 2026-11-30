@@ -474,6 +474,38 @@ export const zhCN: Record<string, string> = {
   'mds.sampling.tightenOnFail': '失败动态加严',
   'mds.sampling.nameRequired': '请填写计划名称',
 
+  // —— 物料别名（V42 评审 P2）——
+  'mds.alias.listTitle': '物料别名',
+  'mds.alias.createTitle': '新建物料别名',
+  'mds.alias.searchPlaceholder': '搜索别名编码或耗材编码',
+  'mds.alias.consumable': '耗材',
+  'mds.alias.consumableRequired': '请选择耗材',
+  'mds.alias.type': '别名类型',
+  'mds.alias.typeErp': 'ERP 料号',
+  'mds.alias.typeVendor': '厂商料号',
+  'mds.alias.typeInternal': '内部料号',
+  'mds.alias.code': '别名编码',
+  'mds.alias.codeHint': '建后不可改（外部体系引用锚点）',
+  'mds.alias.codeRequired': '请填写别名编码',
+
+  // —— 产品数量口径 + Pilot 配对（V42）——
+  'mds.product.qtyUnitMode': '数量口径',
+  'mds.product.qtyUnitModeHint': '放行/计数口径源：按片还是按 die',
+  'mds.product.qtyWafer': '按片（WAFER）',
+  'mds.product.qtyDie': '按 die（DIE）',
+  'mds.product.pilotQty': 'Pilot 批片数',
+  'mds.product.pilotEveryN': 'Pilot 插入频率',
+  'mds.product.pilotHint': '每 N 个生产批插一枚 Pilot 批；两者成对配置，留空不插 Pilot',
+
+  // —— 流程返工口径 + Q-time 增强（V42）——
+  'mds.flow.field.reworkSpecMode': '返工规格口径',
+  'mds.flow.field.reworkSpecModeHint': 'INHERIT 沿用原流程规格 / OVERRIDE 返工流程自带规格',
+  'mds.flow.reworkSpecMode.INHERIT': '沿用原流程（INHERIT）',
+  'mds.flow.reworkSpecMode.OVERRIDE': '自带规格（OVERRIDE）',
+  'mds.flow.qtime.warnBefore': '预警(min)',
+  'mds.flow.qtime.warnInvalid': '预警提前量必须大于 0 且小于上限分钟数',
+  'mds.flow.qtime.defaultCaliber': '流程默认口径',
+
   // —— 光罩（V32）——
   'mds.reticle.code': '光罩编码',
   'mds.reticle.name': '光罩名称',
@@ -581,6 +613,9 @@ export const zhCN: Record<string, string> = {
   'mds.dq.dynamic.export': '导出 CSV',
   'mds.dq.dynamic.pageTotal': '共 {0} 条',
   'mds.consumable.kind.CONSUMABLE': '消耗品',
+  'mds.consumable.kind.CHEMICAL': '化学品',
+  'mds.consumable.kind.GAS': '气体',
+  'mds.consumable.kind.TARGET': '靶材',
   'mds.consumable.kind.DURABLE': '耐用品',
   'mds.consumable.lifecycle.ACTIVE': '在用',
   'mds.consumable.lifecycle.END_OF_SALE': '停售',
@@ -2011,6 +2046,38 @@ export const enUS: Record<string, string> = {
   'mds.sampling.tightenOnFail': 'Tighten on fail',
   'mds.sampling.nameRequired': 'Plan name is required',
 
+  // —— Material aliases (V42) ——
+  'mds.alias.listTitle': 'Material aliases',
+  'mds.alias.createTitle': 'New material alias',
+  'mds.alias.searchPlaceholder': 'Search alias code or consumable code',
+  'mds.alias.consumable': 'Consumable',
+  'mds.alias.consumableRequired': 'Please select a consumable',
+  'mds.alias.type': 'Alias type',
+  'mds.alias.typeErp': 'ERP part no.',
+  'mds.alias.typeVendor': 'Vendor part no.',
+  'mds.alias.typeInternal': 'Internal part no.',
+  'mds.alias.code': 'Alias code',
+  'mds.alias.codeHint': 'Immutable after create (external system anchor)',
+  'mds.alias.codeRequired': 'Alias code is required',
+
+  // —— Product qty caliber + Pilot pairing (V42) ——
+  'mds.product.qtyUnitMode': 'Qty unit mode',
+  'mds.product.qtyUnitModeHint': 'Release/count caliber: per wafer or per die',
+  'mds.product.qtyWafer': 'Per wafer (WAFER)',
+  'mds.product.qtyDie': 'Per die (DIE)',
+  'mds.product.pilotQty': 'Pilot lot qty (wafers)',
+  'mds.product.pilotEveryN': 'Pilot frequency',
+  'mds.product.pilotHint': 'Insert one pilot lot every N production lots; pair both, empty = no pilot',
+
+  // —— Flow rework caliber + Q-time enhancement (V42) ——
+  'mds.flow.field.reworkSpecMode': 'Rework spec mode',
+  'mds.flow.field.reworkSpecModeHint': 'INHERIT keeps original spec / OVERRIDE uses rework flow spec',
+  'mds.flow.reworkSpecMode.INHERIT': 'Inherit original (INHERIT)',
+  'mds.flow.reworkSpecMode.OVERRIDE': 'Own spec (OVERRIDE)',
+  'mds.flow.qtime.warnBefore': 'Warn (min)',
+  'mds.flow.qtime.warnInvalid': 'Warn-before must be > 0 and < limit minutes',
+  'mds.flow.qtime.defaultCaliber': 'Flow default caliber',
+
   // —— Reticle (V32) ——
   'mds.reticle.code': 'Reticle code',
   'mds.reticle.name': 'Reticle name',
@@ -2117,6 +2184,9 @@ export const enUS: Record<string, string> = {
   'mds.dq.dynamic.export': 'Export CSV',
   'mds.dq.dynamic.pageTotal': 'Total {0}',
   'mds.consumable.kind.CONSUMABLE': 'Consumable',
+  'mds.consumable.kind.CHEMICAL': 'Chemical',
+  'mds.consumable.kind.GAS': 'Gas',
+  'mds.consumable.kind.TARGET': 'Target',
   'mds.consumable.kind.DURABLE': 'Durable',
   'mds.consumable.lifecycle.ACTIVE': 'Active',
   'mds.consumable.lifecycle.END_OF_SALE': 'End of sale',

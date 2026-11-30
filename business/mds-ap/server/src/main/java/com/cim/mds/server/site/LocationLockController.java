@@ -64,7 +64,8 @@ public class LocationLockController {
             Map.entry("holdType", MdsPermissions.HOLD_TYPE_UPDATE),
             Map.entry("batchRule", MdsPermissions.BATCH_RULE_UPDATE),
             Map.entry("equipQual", MdsPermissions.EQUAL_UPDATE),
-            Map.entry("samplingPlan", MdsPermissions.SAMPLING_UPDATE));
+            Map.entry("samplingPlan", MdsPermissions.SAMPLING_UPDATE),
+            Map.entry("materialAlias", MdsPermissions.MALIAS_UPDATE));
 
     /** GET /locations/{type}/{id}/lock —— 锁状态（前端渲染「被谁编辑中」徽标）。 */
     @GetMapping("/{type}/{id}/lock")

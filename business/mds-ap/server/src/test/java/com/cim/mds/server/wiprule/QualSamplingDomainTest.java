@@ -332,8 +332,8 @@ class QualSamplingDomainTest {
                 .andExpect(jsonPath("$.data.frequencyType").value("BY_INTERVAL"))
                 .andExpect(jsonPath("$.data.frequencyValue").value(120));
 
-        // 列表 + 删除
-        mvc.perform(get("/api/v1/mds/sampling-plans"))
+        // 列表 + 删除（keyword 隔离种子数据：列表按编码升序，种子计划在前面）
+        mvc.perform(get("/api/v1/mds/sampling-plans").param("keyword", "SP-IT"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].planCode").value("SP-IT-01"));
         mvc.perform(delete("/api/v1/mds/sampling-plans/" + planId))

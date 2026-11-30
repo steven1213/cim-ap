@@ -69,8 +69,9 @@ public final class CanvasXmlSupport {
     public record CanvasBin(String nodeId, String binCode, String binName, String binType, int sortNo) {
     }
 
-    /** 解析出的跨站 Q-time 约束（XML 里 <canvas> 下的 <qtime> 子元素，原顺序；V14；alarmCode V23）。 */
-    public record CanvasQtime(String from, String to, String maxMinutes, String action, String alarmCode) {
+    /** 解析出的跨站 Q-time 约束（XML 里 <canvas> 下的 <qtime> 子元素，原顺序；V14；alarmCode V23；warnBeforeMin/toolGroupId V42）。 */
+    public record CanvasQtime(String from, String to, String maxMinutes, String action,
+                              String alarmCode, String warnBeforeMin, String toolGroupId) {
     }
 
     /** 解析结果（保持 XML 原顺序）。 */
@@ -143,7 +144,7 @@ public final class CanvasXmlSupport {
             Element el = (Element) qtimeEls.item(i);
             qtimes.add(new CanvasQtime(attr(el, "from", i, "qtime"), attr(el, "to", i, "qtime"),
                     attr(el, "maxMinutes", i, "qtime"), attr(el, "action", i, "qtime"),
-                    opt(el, "alarmCode")));
+                    opt(el, "alarmCode"), opt(el, "warnBeforeMin"), opt(el, "toolGroupId")));
         }
         return new CanvasDoc(nodes, edges, bins, qtimes);
     }

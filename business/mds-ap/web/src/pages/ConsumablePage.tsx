@@ -272,7 +272,7 @@ export default function ConsumablePage() {
         kind: 'select',
         key: 'materialKind',
         labelKey: 'mds.consumable.materialKind',
-        options: ['CONSUMABLE', 'DURABLE'].map((v) => ({ value: v, label: t(`mds.consumable.kind.${v}`) })),
+        options: ['CONSUMABLE', 'CHEMICAL', 'GAS', 'TARGET', 'DURABLE'].map((v) => ({ value: v, label: t(`mds.consumable.kind.${v}`) })),
       },
       {
         kind: 'select',

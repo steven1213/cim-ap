@@ -211,6 +211,9 @@ export interface Product {
   waferSize: string | null;
   dieSizeX: number | null;
   dieSizeY: number | null;
+  qtyUnitMode: string;
+  pilotQty: number | null;
+  pilotEveryN: number | null;
   owner: string | null;
   remark: string | null;
   enabled: boolean;
@@ -229,6 +232,9 @@ export interface ProductPayload {
   waferSize?: string | null;
   dieSizeX?: number | null;
   dieSizeY?: number | null;
+  qtyUnitMode?: string;
+  pilotQty?: number | null;
+  pilotEveryN?: number | null;
   owner?: string | null;
   remark?: string | null;
   enabled?: boolean;
@@ -1203,6 +1209,8 @@ export interface FlowView {
   reworkOfFamily?: string | null;
   /** 返工流程整体计数上限（V23；reworkOfFamily 非空时生效）。 */
   reworkCountLimit?: number | null;
+  /** 返工规格继承口径（V42 评审 P2）：INHERIT 沿用原流程 / OVERRIDE 自带规格。 */
+  reworkSpecMode?: string | null;
   /** 编辑锁（人 vs 人；画布 XML 整份回传覆盖的并发保护）。 */
   isOccupied?: boolean | null;
   occupiedBy?: string | null;
@@ -1256,7 +1264,7 @@ export interface FlowEdgeView {
   conditionExpr?: string | null;
 }
 
-/** 跨站 Q-time 约束（V14；from/to = XML 节点 id；alarmCode V23）。 */
+/** 跨站 Q-time 约束（V14；from/to = XML 节点 id；alarmCode V23；warnBeforeMin/toolGroupId V42）。 */
 export interface FlowQtimeView {
   id: string;
   fromNodeId: string;
@@ -1265,6 +1273,10 @@ export interface FlowQtimeView {
   action: 'HOLD' | 'SCRAP';
   /** 超限联动告警码（V23；可空 = 不告警）。 */
   alarmCode?: string | null;
+  /** 预警提前量（V42；分钟；可空 = 不预警）。 */
+  warnBeforeMin?: number | null;
+  /** 设备组变体（V42；tool_group id；可空 = 流程默认）。 */
+  toolGroupId?: string | null;
 }
 
 /** 流程详情（主档含 XML + 全部解析产物；画布页一次拉全）。 */
@@ -1300,6 +1312,8 @@ export interface FlowPayload {
   reworkOfFamily?: string | null;
   /** 返工流程整体计数上限（V23）。 */
   reworkCountLimit?: number | null;
+  /** 返工规格继承口径（V42）：INHERIT/OVERRIDE。 */
+  reworkSpecMode?: string | null;
 }
 
 /** 画布保存请求：整份 XML 回传（单一事实源口径）。 */
@@ -1722,4 +1736,21 @@ export interface DynamicMeta {
 export interface DynamicPageData {
   total: number;
   rows: Array<Record<string, unknown>>;
+}
+
+/** 物料别名（V42 评审 P2）：ERP/厂商/内部三套料号映射桥。 */
+export interface MaterialAlias {
+  id: string;
+  consumableId: string;
+  consCode: string | null;
+  aliasType: string;
+  aliasCode: string;
+  occupied: boolean;
+  occupiedBy: string | null;
+}
+
+export interface MaterialAliasPayload {
+  consumableId: string;
+  aliasType: string;
+  aliasCode: string;
 }

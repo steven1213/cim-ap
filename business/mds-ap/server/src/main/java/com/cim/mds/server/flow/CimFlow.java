@@ -128,6 +128,15 @@ public class CimFlow extends BaseDefData {
     @Column(name = "rework_count_limit")
     private Integer reworkCountLimit;
 
+    /** 返工规格继承口径（V42 评审 P2）：INHERIT 沿用原流程规格 / OVERRIDE 返工流程自带规格。 */
+    @Column(name = "rework_spec_mode", nullable = false, length = 16)
+    private String reworkSpecMode = REWORK_INHERIT;
+
+    /** 返工规格继承口径：沿用原流程。 */
+    public static final String REWORK_INHERIT = "INHERIT";
+    /** 返工规格继承口径：返工流程自带规格。 */
+    public static final String REWORK_OVERRIDE = "OVERRIDE";
+
     // ---------------- 编辑锁三列（V22；画布 XML 整份回传覆盖是并发最高危点） ----------------
 
     /** 编辑锁（人 vs 人互斥；saveCanvas/覆盖数据编辑/refresh-operations 前判锁，同 EditLockSupport 模式）。 */

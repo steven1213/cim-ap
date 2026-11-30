@@ -143,6 +143,10 @@ interface QtimeDef {
   action: 'HOLD' | 'SCRAP';
   /** 超限联动告警码（V23；可空 = 不告警）。 */
   alarmCode?: string;
+  /** 预警提前量（V42；分钟，>0 且 < maxMinutes；可空 = 不预警）。 */
+  warnBeforeMin?: string;
+  /** 设备组变体（V42；tool_group id，可空 = 流程默认口径）。 */
+  toolGroupId?: string;
 }
 
 /** X6 边数据：语义 + 条件 + 拐点（vertices 持久化进 XML）。 */
@@ -217,7 +221,10 @@ function serializeCanvasXml(graph: Graph, qtimes: QtimeDef[]): string {
   }
   sb.push('  </edges>');
   for (const q of qtimes) {
-    sb.push(`  <qtime from="${esc(q.from)}" to="${esc(q.to)}" maxMinutes="${esc(q.maxMinutes)}" action="${esc(q.action)}"${q.alarmCode ? ` alarmCode="${esc(q.alarmCode)}"` : ''}/>`);
+    const extra = (q.alarmCode ? ` alarmCode="${esc(q.alarmCode)}"` : '')
+      + (q.warnBeforeMin ? ` warnBeforeMin="${esc(q.warnBeforeMin)}"` : '')
+      + (q.toolGroupId ? ` toolGroupId="${esc(q.toolGroupId)}"` : '');
+    sb.push(`  <qtime from="${esc(q.from)}" to="${esc(q.to)}" maxMinutes="${esc(q.maxMinutes)}" action="${esc(q.action)}"${extra}/>`);
   }
   sb.push('</canvas>');
   return sb.join('\n');
@@ -299,6 +306,8 @@ function parseCanvasXml(xml: string): { nodes: ParsedNode[]; edges: ParsedEdge[]
         maxMinutes: el.getAttribute('maxMinutes') ?? '',
         action: (el.getAttribute('action') ?? 'HOLD') as QtimeDef['action'],
         alarmCode: el.getAttribute('alarmCode') ?? undefined,
+        warnBeforeMin: el.getAttribute('warnBeforeMin') ?? undefined,
+        toolGroupId: el.getAttribute('toolGroupId') ?? undefined,
       });
     }
   }
@@ -731,6 +740,22 @@ function CanvasPane({
   const [dirty, setDirty] = useState(false);
   const [nodeModal, setNodeModal] = useState<X6Node | null>(null);  const [edgeModal, setEdgeModal] = useState<X6Edge | null>(null);
   const [qtimeModal, setQtimeModal] = useState(false);
+  // V42：Q-time 设备组变体下拉候选（进画布页拉一次）
+  const [toolGroups, setToolGroups] = useState<Array<{ id: string; label: string }>>([]);
+  useEffect(() => {
+    let alive = true;
+    void api.listToolGroups().then((rows) => {
+      if (alive) {
+        setToolGroups(rows.filter((g) => g.enabled)
+          .map((g) => ({ id: g.id, label: `${g.groupCode} ${g.groupName}` })));
+      }
+    }).catch(() => {
+      if (alive) setToolGroups([]);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [designModal, setDesignModal] = useState(false);
   const [histModal, setHistModal] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -1228,6 +1253,7 @@ function CanvasPane({
       {qtimeModal && (
         <QtimeModal
           qtimes={qtimes}
+          toolGroups={toolGroups}
           nodes={graphRef.current
             ? graphRef.current.getNodes().map((n) => {
                 const d = n.getData() as StepNodeData;
@@ -1316,6 +1342,7 @@ function FlowMasterModal({
     stageCode: initial?.stageCode ?? '',
     reworkOfFamily: initial?.reworkOfFamily ?? '',
     reworkCountLimit: initial?.reworkCountLimit != null ? String(initial.reworkCountLimit) : '',
+    reworkSpecMode: initial?.reworkSpecMode ?? 'INHERIT',
   });
 
   // 技术下拉（可空：流程可暂不挂技术）；取数放 useEffect，不在 render 阶段发起副作用
@@ -1355,6 +1382,13 @@ function FlowMasterModal({
       { kind: 'text' as const, key: 'stageCode' as const, labelKey: 'mds.flow.field.stageCode', mono: true },
       { kind: 'text' as const, key: 'reworkOfFamily' as const, labelKey: 'mds.flow.field.reworkOfFamily', mono: true },
       { kind: 'number' as const, key: 'reworkCountLimit' as const, labelKey: 'mds.flow.field.reworkCountLimit' },
+      {
+        kind: 'select' as const,
+        key: 'reworkSpecMode' as const,
+        labelKey: 'mds.flow.field.reworkSpecMode',
+        hintKey: 'mds.flow.field.reworkSpecModeHint',
+        options: (['INHERIT', 'OVERRIDE'] as const).map((m) => ({ value: m, label: t(`mds.flow.reworkSpecMode.${m}`) })),
+      },
     ],
     [techs],
   );
@@ -1374,6 +1408,7 @@ function FlowMasterModal({
         stageCode: form.stageCode.trim() || null,
         reworkOfFamily: form.reworkOfFamily.trim() || null,
         reworkCountLimit: form.reworkCountLimit === '' ? null : Number(form.reworkCountLimit),
+        reworkSpecMode: form.reworkSpecMode || 'INHERIT',
       };
       const flow = initial
         ? await api.updateFlow(initial.id, payload)
@@ -1899,16 +1934,20 @@ function HistoryModal({ flowId, onClose }: { flowId: string; onClose: () => void
 /**
  * 跨站 Q-time 约束编辑器（V14；flow 级，序列化为画布 XML 的 <qtime> 元素）。
  * from/to 用节点下拉（stepCode 展示）；maxMinutes 分钟数；action HOLD/SCRAP。
- * 后端守门同口径：引用真实/非自站/maxMinutes>0/白名单/同对站唯一/from 主线可达 to。
+ * V42：warnBeforeMin 预警提前量（可空，>0 且 < maxMinutes）+ toolGroupId 设备组
+ * 变体（可空；同对站可按设备组并存变体——去重键含设备组）。
+ * 后端守门同口径：引用真实/非自站/maxMinutes>0/白名单/对站+设备组唯一/from 主线可达 to。
  */
 function QtimeModal({
   qtimes,
   nodes,
+  toolGroups,
   onClose,
   onDone,
 }: {
   qtimes: QtimeDef[];
   nodes: Array<{ id: string; code: string; name: string }>;
+  toolGroups: Array<{ id: string; label: string }>;
   onClose: () => void;
   onDone: (next: QtimeDef[]) => void;
 }) {
@@ -1938,7 +1977,14 @@ function QtimeModal({
         toast.error(t('mds.flow.qtime.minutesInvalid'));
         return;
       }
-      const pair = `${r.from}->${r.to}`;
+      // V42 预警提前量：可空；非空必须 >0 且 < maxMinutes（后端同口径守门）
+      if (r.warnBeforeMin && Number.isFinite(Number(r.warnBeforeMin))
+        && (Number(r.warnBeforeMin) <= 0 || Number(r.warnBeforeMin) >= minutes)) {
+        toast.error(t('mds.flow.qtime.warnInvalid'));
+        return;
+      }
+      // 同对站去重按 from->to+设备组维度（默认口径一条；特定设备组变体并存）
+      const pair = `${r.from}->${r.to}:${r.toolGroupId ?? ''}`;
       if (seen.has(pair)) {
         toast.error(t('mds.flow.qtime.duplicate') + ': ' + `${codeOf(r.from)} → ${codeOf(r.to)}`);
         return;
@@ -2004,6 +2050,24 @@ function QtimeModal({
               value={r.alarmCode ?? ''}
               onChange={(e) => patchRow(idx, { alarmCode: e.target.value || undefined })}
             />
+            <input
+              className="flow-qtime-input flow-qtime-warn"
+              type="number"
+              min={1}
+              placeholder={t('mds.flow.qtime.warnBefore')}
+              value={r.warnBeforeMin ?? ''}
+              onChange={(e) => patchRow(idx, { warnBeforeMin: e.target.value || undefined })}
+            />
+            <select
+              className="flow-qtime-input flow-qtime-group"
+              value={r.toolGroupId ?? ''}
+              onChange={(e) => patchRow(idx, { toolGroupId: e.target.value || undefined })}
+            >
+              <option value="">{t('mds.flow.qtime.defaultCaliber')}</option>
+              {toolGroups.map((g) => (
+                <option key={g.id} value={g.id}>{g.label}</option>
+              ))}
+            </select>
             <CimButton size="small" danger onClick={() => setRows((rs) => rs.filter((_, i) => i !== idx))}>
               ×
             </CimButton>

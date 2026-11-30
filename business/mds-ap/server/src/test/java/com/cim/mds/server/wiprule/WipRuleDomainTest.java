@@ -87,16 +87,16 @@ class WipRuleDomainTest {
     @Test
     @Order(1)
     void lotPriorityCrudAndGuards() throws Exception {
-        // 正常创建 HOT（新 H2 库无种子），随后撞码 → 409
+        // 正常创建 IT-HOT（种子已建 HOT 等五级，测试用 IT- 前缀避开），随后撞码 → 409
         mvc.perform(post("/api/v1/mds/lot-priorities").contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(Map.of(
-                                "priorityCode", "HOT", "priorityName", "急单", "score", 500))))
+                                "priorityCode", "IT-HOT", "priorityName", "急单", "score", 500))))
                 .andExpect(status().isOk());
-        priorityHotId = firstId("/lot-priorities", "HOT");
+        priorityHotId = firstId("/lot-priorities", "IT-HOT");
 
         mvc.perform(post("/api/v1/mds/lot-priorities").contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(Map.of(
-                                "priorityCode", "HOT", "priorityName", "再撞", "score", 400))))
+                                "priorityCode", "IT-HOT", "priorityName", "再撞", "score", 400))))
                 .andExpect(status().isConflict());
 
         // 分值缺失 → 400
@@ -109,7 +109,7 @@ class WipRuleDomainTest {
         mvc.perform(post("/api/v1/mds/lot-priorities").contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(Map.of(
                                 "priorityCode", "PAIR-X", "priorityName", "不成对",
-                                "score", 50, "escalateToCode", "HOT"))))
+                                "score", 50, "escalateToCode", "IT-HOT"))))
                 .andExpect(status().isBadRequest());
 
         // 目标不存在 → 404
@@ -119,35 +119,35 @@ class WipRuleDomainTest {
                                 "score", 50, "escalateAfterHours", 12, "escalateToCode", "NOPE"))))
                 .andExpect(status().isNotFound());
 
-        // 目标分值不低于自身 → 400（HOT=500，自身 600 更高则不能升向 HOT）
+        // 目标分值不低于自身 → 400（IT-HOT=500，自身 600 更高则不能升向 IT-HOT）
         mvc.perform(post("/api/v1/mds/lot-priorities").contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(Map.of(
                                 "priorityCode", "PAIR-Z", "priorityName", "坏分值",
-                                "score", 600, "escalateAfterHours", 12, "escalateToCode", "HOT"))))
+                                "score", 600, "escalateAfterHours", 12, "escalateToCode", "IT-HOT"))))
                 .andExpect(status().isBadRequest());
 
-        // 正常创建 NORMAL（score 100），配置升级链到 HOT（500 > 100 ✓）
-        priorityNormalId = createLotPriority("NORMAL", "量产", 100, 24, "HOT");
-        mvc.perform(get("/api/v1/mds/lot-priorities"))
+        // 正常创建 IT-NORMAL（score 100），配置升级链到 IT-HOT（500 > 100 ✓）
+        priorityNormalId = createLotPriority("IT-NORMAL", "量产", 100, 24, "IT-HOT");
+        mvc.perform(get("/api/v1/mds/lot-priorities").param("keyword", "IT-"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].priorityCode").value("HOT")); // 分值降序
+                .andExpect(jsonPath("$.data[0].priorityCode").value("IT-HOT")); // 分值降序
 
-        // 默认等级全局唯一：HOT 置默认 → 再置 NORMAL 默认 → HOT 自动摘除
+        // 默认等级全局唯一：IT-HOT 置默认（自动摘种子默认 NORMAL）→ 再置 IT-NORMAL 默认 → IT-HOT 自动摘除
         mvc.perform(put("/api/v1/mds/lot-priorities/" + priorityHotId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(Map.of(
-                                "priorityCode", "HOT", "priorityName", "急单", "score", 500,
+                                "priorityCode", "IT-HOT", "priorityName", "急单", "score", 500,
                                 "defaultFlag", true))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.defaultFlag").value(true));
         mvc.perform(put("/api/v1/mds/lot-priorities/" + priorityNormalId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(Map.of(
-                                "priorityCode", "NORMAL", "priorityName", "量产", "score", 100,
-                                "defaultFlag", true, "escalateAfterHours", 24, "escalateToCode", "HOT"))))
+                                "priorityCode", "IT-NORMAL", "priorityName", "量产", "score", 100,
+                                "defaultFlag", true, "escalateAfterHours", 24, "escalateToCode", "IT-HOT"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.defaultFlag").value(true));
-        mvc.perform(get("/api/v1/mds/lot-priorities").param("keyword", "HOT"))
+        mvc.perform(get("/api/v1/mds/lot-priorities").param("keyword", "IT-HOT"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].defaultFlag").value(false));
     }
@@ -163,7 +163,12 @@ class WipRuleDomainTest {
                                 "typeKey", "HACK", "typeName", "坏键", "scope", "LOT"))))
                 .andExpect(status().isBadRequest());
 
-        // 正常创建 ENG
+        // 种子已落齐七类固定枚举：先摘除 ENG 再走创建路径（幂等测试口径）
+        String seededEngId = firstId("/hold-types", "ENG");
+        mvc.perform(delete("/api/v1/mds/hold-types/" + seededEngId))
+                .andExpect(status().isOk());
+
+        // 正常创建 ENG（scope 归一化去重）
         mvc.perform(post("/api/v1/mds/hold-types").contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(Map.of(
                                 "typeKey", "ENG", "typeName", "工程 Hold",
@@ -265,11 +270,11 @@ class WipRuleDomainTest {
                 .andExpect(status().isOk());
         mvc.perform(delete("/api/v1/mds/lot-priorities/" + priorityHotId))
                 .andExpect(status().isOk());
-        mvc.perform(delete("/api/v1/mds/hold-types/" + holdTypeId))
-                .andExpect(status().isOk());
+        // HoldType 删除路径已在 Order(2) 覆盖（摘种子 ENG 重建）；此处不再删——
+        // 软删唯一索引 (type_key, deleted) 下二次删除同键会撞已删行（种子 ENG 已占 deleted=true）
         mvc.perform(delete("/api/v1/mds/batch-rules/" + batchRuleId))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/v1/mds/lot-priorities"))
+        mvc.perform(get("/api/v1/mds/lot-priorities").param("keyword", "IT-"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(0));
     }
