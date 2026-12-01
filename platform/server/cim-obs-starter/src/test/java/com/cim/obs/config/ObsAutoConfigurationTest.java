@@ -1,6 +1,8 @@
 package com.cim.obs.config;
 
 import com.cim.obs.metrics.MetricsRegistry;
+import com.cim.spring.support.config.SpringSupportAutoConfiguration;
+import com.cim.spring.support.metrics.MetricsPort;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.config.MeterFilter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -50,6 +52,24 @@ class ObsAutoConfigurationTest {
                     MeterRegistry registry = context.getBean(MeterRegistry.class);
                     context.getBean(MetricsRegistry.class).counter("order.created").increment();
                     assertThat(registry.find("app.order.created").counter()).isNotNull();
+                });
+    }
+
+    @Test
+    @DisplayName("与 spring-support 同加载时：MetricsPort 必须是 micrometer 实现而非 NoOp（装配顺序回归）")
+    void overridesSpringSupportNoOpMetricsPort() {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(
+                        SpringSupportAutoConfiguration.class, ObsAutoConfiguration.class))
+                .withUserConfiguration(TestConfig.class)
+                .withPropertyValues("cim.obs.enabled=true")
+                .run(context -> {
+                    assertThat(context).hasSingleBean(MetricsPort.class);
+                    assertThat(context.getBean(MetricsPort.class))
+                            .as("obs 的 micrometer 实现必须覆盖 spring-support 的 NoOp")
+                            .isInstanceOf(com.cim.obs.metrics.MicrometerMetricsPort.class);
+                    context.getBean(MetricsPort.class).increment("cim.errors", "code=5000", "http=500");
+                    assertThat(context.getBean(MeterRegistry.class).find("cim.errors").counter()).isNotNull();
                 });
     }
 

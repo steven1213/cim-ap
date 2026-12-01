@@ -87,19 +87,13 @@ public class SpringSupportAutoConfiguration {
         return new DataSourceSeedLock(dataSource, properties.getTtl(), properties.getMaxWait());
     }
 
-    /** 指标端口空实现；宿主装配 cim-obs-starter 时被 micrometer 实现覆盖。 */
-    @Bean
-    @ConditionalOnMissingBean(MetricsPort.class)
-    public MetricsPort metricsPort() {
-        return new NoOpMetricsPort();
-    }
-
     /** 全局异常处理器（依赖 {@link MessageResolver}；错误指标经 {@link MetricsPort} 打点）。 */
     @Bean
     @ConditionalOnMissingBean
     public GlobalExceptionHandler globalExceptionHandler(MessageResolver messageResolver,
-            MetricsPort metricsPort) {
-        return new GlobalExceptionHandler(messageResolver, metricsPort);
+            ObjectProvider<MetricsPort> metricsPort) {
+        return new GlobalExceptionHandler(messageResolver,
+                metricsPort.getIfAvailable(NoOpMetricsPort::new));
     }
 
     /** 消息解析默认实现（被 {@code cim-i18n-starter} 的数据库实现覆盖）。 */
