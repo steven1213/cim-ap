@@ -141,17 +141,29 @@ public class DataSourceSeedLock implements SeedLock {
                 return true;
             }
         } catch (SQLException e) {
-            // 主键冲突＝与并发方竞速落败，按「锁被占用」处理；
-            // 探测仍未过则可能是真故障，再探测一次区分
+            // SQLState 23xxx = 完整性约束违反（主键冲突）——与并发方竞速落败，按占用处理
+            if (isDuplicateKey(e)) {
+                return false;
+            }
+            // 其余 SQLException 可能是真 I/O 故障：再探测一次区分
+            // 「他人持锁」与「数据库不可用」，绝不能静默当占用空等到超时
+            // （否则 DB 断连时误导为「另一实例正在编排种子」，掩盖真实故障）。
             try (Connection conn = dataSource.getConnection()) {
                 if (hasValidLease(conn, System.currentTimeMillis())) {
                     return false;
                 }
-            } catch (SQLException ignored) {
-                // 探测也失败：按占用处理，交给 deadline 终止
+            } catch (SQLException probeFailure) {
+                throw new IllegalStateException("种子锁探测失败（数据库不可用）: "
+                        + probeFailure.getMessage(), probeFailure);
             }
-            return false;
+            throw new IllegalStateException("写入种子租约失败: " + e.getMessage(), e);
         }
+    }
+
+    /** SQLState 23xxx＝完整性约束违反（H2/MySQL/PostgreSQL 主键冲突均落此段）。 */
+    private static boolean isDuplicateKey(SQLException e) {
+        String state = e.getSQLState();
+        return state != null && state.startsWith("23");
     }
 
     /** 是否存在未过期的有效租约（他人持有）。 */

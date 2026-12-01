@@ -31,9 +31,10 @@ import java.util.Map;
  * 校验异常 → 字段级 {@code errors} + 400；其余 → 500 + {@code traceId} + 通用语（不泄露细节）。
  * 所有响应统一经 {@link Result}，并写入 MDC {@code traceId}。</p>
  *
- * <p>错误指标：全部失败响应按业务码计数（{@code cim.errors}，tags: code/http）——
- * 异常监控在唯一收口处接线即覆盖全域（架构原则 5.4 监控设计）。宿主未装配
- * {@link MetricsPort} 时为 NoOp，零开销。</p>
+ * <p>错误指标：本处理器产生的全部失败响应按业务码计数（{@code cim.errors}，
+ * tags: code/http——http 用纯数字状态码）。异常监控在唯一收口处接线即覆盖全域
+ * （架构原则 5.4 监控设计）。401/403 由 {@code cim-auth-starter} 的专用 advice
+ * 处理、不经本类，故不计入本指标；宿主未装配 {@link MetricsPort} 时为 NoOp，零开销。</p>
  *
  * <p>安全异常（401/403）由 {@code cim-auth-starter} 的专用 advice 处理，避免本模块引入
  * Spring Security 依赖。</p>
@@ -143,6 +144,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
     public ResponseEntity<Result<Void>> handleNotFound(Exception ex) {
         BizCode code = BizCode.DATA_NOT_FOUND;
+        count(code);
         String msg = messageResolver.resolve(code.getI18nKey(), null, code.getDefaultMessage());
         log.debug("[NotFound] {} traceId={}", ex.getClass().getSimpleName(), TraceContext.currentTraceId());
         return ResponseEntity.status(code.getHttpStatus()).body(Result.fail(code, msg));
@@ -170,8 +172,10 @@ public class GlobalExceptionHandler {
 
     /** 校验异常与兜底异常的错误计数（按业务码维度，见类 javadoc）。 */
     private void count(BizCode code) {
+        // 必须用 value() 取纯数字状态码：HttpStatus.toString() 是 "404 NOT_FOUND"，
+        // 直接拼接会污染 Prometheus 标签值（cim.errors{http="404 NOT_FOUND"}）。
         metrics.increment("cim.errors",
-                "code=" + code.getCode(), "http=" + code.getHttpStatus());
+                "code=" + code.getCode(), "http=" + code.getHttpStatus().value());
     }
 
     /** 安全相关异常（不引入 Spring Security 依赖，按包名/类型名识别，并沿 cause 链检查）。 */

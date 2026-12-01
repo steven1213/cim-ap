@@ -2,6 +2,8 @@ package com.cim.spring.support.seed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -90,6 +92,25 @@ class DataSourceSeedLockTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("超时")
                 .hasMessageContaining("cim.seed.lock.enabled=false");
+    }
+
+    @Test
+    void dbOutageFailsFastInsteadOfWaitingForTimeout() throws SQLException {
+        // 前两次连接正常（ensureTable + cleanExpired），第三次起模拟 DB 断连
+        DataSource flaky = mock(DataSource.class);
+        when(flaky.getConnection())
+                .thenAnswer(inv -> dataSource.getConnection())
+                .thenAnswer(inv -> dataSource.getConnection())
+                .thenThrow(new SQLException("simulated DB outage"));
+        DataSourceSeedLock lock = new DataSourceSeedLock(flaky, 60_000, 5_000, 20);
+        long start = System.currentTimeMillis();
+        assertThatThrownBy(lock::acquire)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("探测失败")
+                .hasMessageNotContaining("超时");
+        assertThat(System.currentTimeMillis() - start)
+                .as("真 I/O 故障应 fail-fast，不空等 5s 租约超时（旧实现静默按占用处理）")
+                .isLessThan(1_000);
     }
 
     @Test

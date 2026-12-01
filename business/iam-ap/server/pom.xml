@@ -66,6 +66,12 @@
             <artifactId>cim-spring-support</artifactId>
             <version>${cim.version}</version>
         </dependency>
+        <!-- 可观测：接上 MicrometerMetricsPort，cim.errors 计数才不落 NoOp（与 mds/rms 对齐） -->
+        <dependency>
+            <groupId>com.cim</groupId>
+            <artifactId>cim-obs-starter</artifactId>
+            <version>${cim.version}</version>
+        </dependency>
         <dependency>
             <groupId>com.cim</groupId>
             <artifactId>cim-jpa-starter</artifactId>

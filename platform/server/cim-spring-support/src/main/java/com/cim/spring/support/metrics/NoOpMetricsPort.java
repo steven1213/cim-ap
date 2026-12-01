@@ -2,8 +2,9 @@ package com.cim.spring.support.metrics;
 
 /**
  * 指标端口的空实现——宿主未装配 micrometer（无 cim-obs-starter/actuator）时的缺省，
- * 业务代码零感知；宿主接入观测后由 obs-starter 的 micrometer 实现覆盖
- * （{@code @ConditionalOnMissingBean}）。
+ * 业务代码零感知。消费端一律用 {@code ObjectProvider.getIfAvailable(NoOpMetricsPort::new)}
+ * 取端口：本类刻意<b>不注册成 Bean</b>，否则会占住 bean 类型、使 obs-starter 的
+ * {@code @ConditionalOnMissingBean(MetricsPort.class)} 永不生效（装配陷阱，见 MEMORY）。
  */
 public class NoOpMetricsPort implements MetricsPort {
 

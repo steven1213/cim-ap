@@ -503,8 +503,8 @@ com.cim.obs
 指标（Prometheus）/链路（OTel）/结构化日志（见 [README §14](README.md#14-可观测性指标--链路--日志)），日志按三层分离（技术/操作/登录，见 [§24](README.md#24-日志与审计操作日志--登录日志--链路追踪)）并脱敏。
 
 **T4.4 落地要点**：
-- 指标：`MetricsRegistry` 封装 `MeterRegistry`，统一 `cim.` 前缀；`commonTags` 经 `MeterFilter` 注入（真实运行态由 actuator 的 `MeterRegistryConfigurer` 套用到所有注册表）。`/actuator/prometheus` 由 actuator 直接暴露。
-- 日志脱敏：`SensitiveDataMasker` 为纯静态工具（手机号/邮箱/身份证/银行卡 + `key=value` 形式口令令牌），可供应用代码与 `MaskedMessageConverter`（Logback `%maskedMsg`）共用，确保「日志无敏感信息」。
+- 指标：`MetricsRegistry` 封装 `MeterRegistry`，统一 `cim.` 前缀；公共标签走 Spring Boot `management.metrics.tags.*`（Boot 的 `PropertiesMeterFilter` 套用到所有注册表，本 starter 不另注册 `MeterFilter`）。`/actuator/prometheus` 由 actuator 直接暴露。
+- 日志脱敏：`SensitiveDataMasker` 为纯静态工具（手机号/邮箱/身份证/银行卡 + `key=value` 形式口令令牌），可供应用代码主动调用；`MaskedMessageConverter` 提供 Logback `%maskedMsg` 转换器，<b>须宿主在 `logback-spring.xml` 注册 `conversionRule` 并在 pattern 中改用 `%maskedMsg` 才对落盘日志生效</b>——starter 不擅自改写宿主日志配置（现状各 AP 未注册，脱敏仅对显式调用点生效）。
 - 链路：`OtelTracingConfig` 仅当 `io.micrometer.tracing.Tracer` 在 classpath 时激活；离线沙箱无链路依赖，链路由 `cim-spring-support` 的 `TraceContext`(MDC traceId) 兜底。
 
 ### 2.9 cim-gen-starter（代码生成器，`provided`）

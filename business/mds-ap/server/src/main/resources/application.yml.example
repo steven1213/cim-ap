@@ -84,6 +84,14 @@ cim:
     cluster:
       enabled: true
 
+  # 种子编排多实例互斥（架构原则评审 2026-12-01 §G2）：DB 租约 cim_seed_lock 幂等自建，
+  # 同库多实例同时启动只跑一方；单实例部署可设 enabled: false 免去该表。
+  seed:
+    lock:
+      enabled: true
+      ttl: 300000       # 租约有效期（毫秒），须大于一次完整种子编排耗时
+      max-wait: 120000  # 等待互斥锁超时（毫秒），超时后启动失败（fail-fast）
+
   mds:
     console:
       # 启动时把权限码 / 菜单 / 角色 / 译文幂等写入本 ap 的库。
