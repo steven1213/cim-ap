@@ -220,6 +220,22 @@ L5 运维与质量（PM/校准 → 原因码 → 缺陷/Bin → 处置规则 →
 | 告警 | ① 热路径延迟超阈；② 订阅滞后 > 阈值；③ `mds_md_delivery` 出现 `NACK`/`EXPIRED`；④ 白名单回写连续失败；⑤ 质量规则校验失败率上升；⑥ 归档任务失败 |
 | 大盘 | 「主数据健康度」：域覆盖、发布批次、下游版本分布、质量规则通过率 |
 
+### 7.1 已接线指标清单（平台级，2026-12-01 起生效）
+
+平台已把「设计期监控」落到唯一收口处，业务域**零改动**即被覆盖（架构原则 5.4）：
+
+| 指标 | 类型 | 接线点 | 含义 |
+| --- | --- | --- | --- |
+| `cim.errors{code,http}` | Counter | `GlobalExceptionHandler`（spring-support） | 全部失败响应按业务码计数——业务异常/校验失败/500 兜底一处接线全域生效；**告警首选项**（如 `code=5000` 突增＝未知异常） |
+| `cim.seed.duration{unit}` | Timer | `SeedOrchestrator`（spring-support） | 每个种子单元耗时（启动期健康度） |
+| `cim.seed.failure{unit,kind}` | Counter | `SeedOrchestrator` | 种子失败（kind=demo/catalog） |
+
+接线方式：宿主装配 `cim-obs-starter`（已装配）→ `MicrometerMetricsPort` 进入 MeterRegistry，
+经 `management.*` 导出 Prometheus/OTLP；未装配 obs 的宿主自动 NoOp。
+
+**必须存在的探活**：`GET /actuator/health`（cim-bootstrap 已带 actuator；k8s/systemd 就绪判断用它）。
+OTel 采样与端点样例见 `business/mds-ap/server/src/main/resources/application.yml.example` 的 `management:` 段。
+
 ---
 
 ## 8. 与 MES 衔接的容量与性能含义

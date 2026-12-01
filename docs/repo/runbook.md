@@ -26,6 +26,21 @@
 | rms-ap web (Vite) | 5174 | |
 | approval-ap web (Vite) | 5175 | |
 
+### 2.1 ⚠️ 多实例水平扩展部署检查项（架构原则评审 2026-12-01）
+
+同库多实例部署（N+1 冗余 / 水平扩展）前逐项核对，任何一项不满足都会**静默不一致**而非报错：
+
+| # | 检查项 | 不满足的后果 |
+| --- | --- | --- |
+| 1 | Redis 可达（本就硬前置） | 见 §1；以下 2–5 全部失效 |
+| 2 | 种子互斥：`cim.seed.lock.enabled=true`（默认） | 两实例同时启动并发跑种子，CatalogSeed 竞争落败方启动中止；锁表 `cim_seed_lock` 由编排器幂等自建 |
+| 3 | MQ 消费幂等走 `RedisIdempotencyStore`（Redis 缺席会静默降级 InMemory） | 跨实例重复消费 |
+| 4 | 缓存 L1 配合 `CacheInvalidationBroadcaster`（Redis 广播失效） | 各实例读到本实例旧值 |
+| 5 | SSE 通知走 `RedisSseFanout`（非 `LocalSseFanout`） | 连接在其他实例上的客户端收不到事件（丢消息） |
+| 6 | 数据库层编辑锁（cim-jpa-starter EditLockSupport）本就 DB 实现，无需动作 | — |
+
+> 平台约定：凡 `InMemory*/Local*` 前缀的平台默认实现都是**仅单实例正确**，javadoc 有 ⚠ 标注；多实例必须启用对应 Redis 实现。
+
 ## 3. 启动 / 停止服务
 
 ### 3.1 停止

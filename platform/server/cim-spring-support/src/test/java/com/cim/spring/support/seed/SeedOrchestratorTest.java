@@ -3,6 +3,8 @@ package com.cim.spring.support.seed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.cim.spring.support.metrics.MetricsPort;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -154,5 +156,34 @@ class SeedOrchestratorTest {
                 catalog("dict", Set.of(), journal));
         new SeedOrchestrator(units).run(null);
         assertThat(journal).containsExactly("dict", "process-demo", "consbom-demo");
+    }
+
+    // ------------------------------------------------------------------ 指标接线
+
+    /** 捕获型指标桩。 */
+    private record CapturingMetrics(List<String> counts, List<String> durations)
+            implements MetricsPort {
+        @Override
+        public void increment(String name, String... tags) {
+            counts.add(name + tags.length);
+        }
+
+        @Override
+        public void record(String name, long millis, String... tags) {
+            durations.add(name);
+        }
+    }
+
+    @Test
+    void successRecordsDurationAndFailureCountsByKind() {
+        List<String> journal = new ArrayList<>();
+        List<SeedUnit> units = List.of(
+                new StubDemo("broken-demo", Set.of(), new RuntimeException("演示链断"), journal),
+                catalog("after", Set.of(), journal));
+        CapturingMetrics metrics = new CapturingMetrics(new ArrayList<>(), new ArrayList<>());
+        new SeedOrchestrator(units, null, metrics).run(null);
+        // 成功单元记耗时；失败演示种子按 kind=demo 计数
+        assertThat(metrics.durations()).containsExactly("cim.seed.duration");
+        assertThat(metrics.counts()).containsExactly("cim.seed.failure2");
     }
 }

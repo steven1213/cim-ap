@@ -90,6 +90,24 @@ flowchart TB
 
 > `cim-core` 的「零 Spring」允许 `jakarta.persistence` 规范注解（`@MappedSuperclass` / `@Id`，见 [README §9](README.md#9-通用数据模型审计基类--分级历史参考成熟实践并优化)）；JPA **实现**（EMF/Repository 实现/Flyway）一律在 `cim-jpa-starter`。这是对 README §1「零 Spring」与 §2「不 import JPA 注解」的调和：**规范注解可入 core，实现与容器依赖不入 core**。
 
+### 1.1.1 四视图总图（TOGAF 对齐，2026-12-01）
+
+> 出处：架构原则符合性评审 §3-G5。一页纸回答「为什么这样拆」与「mes-ap 将怎么接入」。
+
+| 视图 | 内容 | 详见 |
+| --- | --- | --- |
+| **业务架构** | 晶圆厂 CIM 域业务能力：统一身份与准入 → 主数据中心（MDS：产品/工艺/设备/载具等主数据 + 分发订阅）→ 规则/审批（RMS、approval）→ 制造执行（MES，规划中） | [`business/*/docs`](../../business/) 各 ap 的 00-blueprint |
+| **应用架构** | **五个独立部署单元**：iam-ap(8081) / mds-ap(8082) / mes-ap(8083) / rms-ap(8084) / approval-ap(8085)。拆分依据＝**故障隔离 + 演进节奏独立**（文章原则 5.7）：IAM 是安全边界必须独立演进；MDS/RMS/approval 业务生命周期不同；不是微服务——每个 AP 内部是模块化单体（域模块 SPI） | 本表 + [README §1](README.md#1-maven-多模块) |
+| **数据架构** | **一 AP 一库**（mds_ap / iam 库等互不直查）；双方言 Flyway 编号域隔离（宿主 V1–999 / system V1000– / i18n V2000–）；每实体主历成对；审计列/编辑锁/租户列由 cim-jpa-starter 统一处理 | §6 数据模型与迁移规范 |
+| **技术架构** | 12 个平台模块分层：core（零 Spring 契约）→ spring-support（web/seed/metrics/租户）→ 各 starter（auth/jpa/i18n/cache/mq/notify/obs/gen）→ cim-system（库内 RBAC）→ cim-bootstrap（装配）；跨 AP 集成一律集成事件（[api-convention §8](api-convention.md)） | §1.1 + §2 |
+
+**mes-ap 接入契约（预留现状：仅空壳 Application 类）**：
+
+1. mes-ap 作为**独立部署单元**接入，依赖同一套平台 starter（与 MDS 同构）；
+2. **禁止**跨 AP HTTP 直调：MDS→MES 的主数据分发走既有集成事件/订阅机制（[md-distribution-design](../../business/mds-ap/server/md-distribution-design.md)），MES→MDS 的请求走 resolve 只读端点或集成事件；
+3. mes-ap 内部业务域沿用「域模块 SPI + 前端域自注册」范式（R1–R4 收官范式），不得自造第三种注册方式；
+4. 启用前先补：准入 app-code 登记（IAM bootstrap.apps）、多实例部署检查项（[runbook §2.1](../../repo/runbook.md)）。
+
 ### 1.2 统一包结构约定
 
 ```

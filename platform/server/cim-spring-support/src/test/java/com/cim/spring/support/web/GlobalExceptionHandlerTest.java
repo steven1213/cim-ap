@@ -1,6 +1,7 @@
 package com.cim.spring.support.web;
 
 import com.cim.spring.support.i18n.MessageResolver;
+import com.cim.spring.support.metrics.MetricsPort;
 import com.cim.spring.support.trace.TraceContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,7 +40,17 @@ class GlobalExceptionHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new GlobalExceptionHandler(messageResolver);
+        handler = new GlobalExceptionHandler(messageResolver, new MetricsPort() {
+            @Override
+            public void increment(String name, String... tags) {
+                // no-op
+            }
+
+            @Override
+            public void record(String name, long millis, String... tags) {
+                // no-op
+            }
+        });
         // MessageResolver 缺席时降级为默认文案（第三参兜底）
         when(messageResolver.resolve(any(), any(), any())).thenAnswer(i -> i.getArgument(2));
         TraceContext.put("trace-unit-test");

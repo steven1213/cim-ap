@@ -4,7 +4,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * 进程内互斥锁（单实例防击穿）。多实例部署必须改用 {@link RedisLockProvider} 才能跨实例互斥。
+ * 进程内互斥锁（单实例防击穿）。
+ *
+ * <p>⚠ 仅单实例语义：跨实例不互斥，多实例水平扩展部署 <b>必须</b> 改用
+ * {@link RedisLockProvider}，否则缓存并发重建静默失效。多实例部署检查项见
+ * docs/repo/runbook.md。</p>
  */
 public class LocalLockProvider implements LockProvider {
 

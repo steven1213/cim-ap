@@ -19,9 +19,26 @@ spring:
   flyway:
     enabled: true
 
+# 可观测（架构原则评审 2026-12-01 §G1：actuator 探活 + 指标导出 + OTel 链路）
+management:
+  endpoints:
+    web:
+      exposure:
+        # prometheus 依赖 micrometer-registry-prometheus（cim-obs-starter 已带）
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true          # /actuator/health/liveness|readiness（就绪探针）
+  tracing:
+    sampling:
+      probability: 0.1         # OTel 采样率（生产 0.1，排障期可临时调 1.0）
+  otlp:
+    tracing:
+      endpoint: http://otel-collector:4318/v1/traces
+
 cim:
-  # HTTP 响应契约（cim-spring-support；规约见 docs/platform/server/api-convention.md）
-  # 本 ap 目前没有 @RawResponse 例外：全部端点返回 Result<T>。
+  # HTTP 响应契约（cim-spring-support；规约见 docs/platform/server/api-convention.md）  # 本 ap 目前没有 @RawResponse 例外：全部端点返回 Result<T>。
   api:
     response:
       verify: true

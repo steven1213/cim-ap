@@ -86,6 +86,12 @@
             <artifactId>spring-boot-starter-web</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- 仅测试用：DataSourceSeedLock 需要 JDBC 方言验证（H2 与生产 MySQL 同走 DDL/租约路径）。 -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

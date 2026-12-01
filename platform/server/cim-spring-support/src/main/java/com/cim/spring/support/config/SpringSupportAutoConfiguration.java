@@ -6,7 +6,12 @@ import com.cim.core.port.TenantPort;
 import com.cim.spring.support.event.SpringEventPublisher;
 import com.cim.spring.support.i18n.DefaultMessageResolver;
 import com.cim.spring.support.i18n.MessageResolver;
+import com.cim.spring.support.metrics.MetricsPort;
+import com.cim.spring.support.metrics.NoOpMetricsPort;
 import com.cim.spring.support.security.AnonymousCurrentUserPort;
+import com.cim.spring.support.seed.DataSourceSeedLock;
+import com.cim.spring.support.seed.SeedLock;
+import com.cim.spring.support.seed.SeedLockProperties;
 import com.cim.spring.support.seed.SeedOrchestrator;
 import com.cim.spring.support.seed.SeedUnit;
 import com.cim.spring.support.tenant.HeaderTenantResolver;
@@ -20,12 +25,16 @@ import com.cim.spring.support.web.ApiResponseProperties;
 import com.cim.spring.support.web.GlobalExceptionHandler;
 import java.util.List;
 
+import javax.sql.DataSource;
+
 import org.springframework.beans.factory.ListableBeanFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 
@@ -35,8 +44,9 @@ import org.springframework.context.annotation.Bean;
  * <p>提供统一响应/异常、链路、租户上下文的默认实现；均以
  * {@code @ConditionalOnMissingBean} 允许业务覆盖（可插拔，见 README §8）。</p>
  */
-@AutoConfiguration
-@EnableConfigurationProperties({TenantProperties.class, ApiResponseProperties.class})
+@AutoConfiguration(after = DataSourceAutoConfiguration.class)
+@EnableConfigurationProperties({TenantProperties.class, ApiResponseProperties.class,
+        SeedLockProperties.class})
 public class SpringSupportAutoConfiguration {
 
     /**
@@ -52,21 +62,44 @@ public class SpringSupportAutoConfiguration {
     }
 
     /**
-     * 种子编排器：宿主存在 {@link SeedUnit} Bean 时装配为唯一 ApplicationRunner，
+     * 种子编排器：宿主存在 {@link SeedUnit} Bean 时装配为唯一种子 ApplicationRunner，
      * 拓扑排序驱动全部种子（见 {@code seed} 包 javadoc）；无种子的宿主不装配。
+     *
+     * <p>多实例互斥：宿主有 DataSource 且 {@code cim.seed.lock.enabled}（默认）时
+     * 装配 DB 租约锁，编排先取锁再执行——同库多实例同时启动只跑一方。</p>
      */
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnBean(SeedUnit.class)
-    public SeedOrchestrator seedOrchestrator(List<SeedUnit> units) {
-        return new SeedOrchestrator(units);
+    public SeedOrchestrator seedOrchestrator(List<SeedUnit> units,
+            ObjectProvider<SeedLock> lock, ObjectProvider<MetricsPort> metrics) {
+        return new SeedOrchestrator(units, lock.getIfAvailable(),
+                metrics.getIfAvailable(NoOpMetricsPort::new));
     }
 
-    /** 全局异常处理器（依赖 {@link MessageResolver}）。 */
+    /** 种子互斥锁（DB 租约）：宿主有 DataSource 时装配；单实例部署可关（cim.seed.lock.enabled=false）。 */
+    @Bean
+    @ConditionalOnMissingBean(SeedLock.class)
+    @ConditionalOnBean(DataSource.class)
+    @ConditionalOnProperty(prefix = "cim.seed.lock", name = "enabled",
+            havingValue = "true", matchIfMissing = true)
+    public SeedLock seedLock(DataSource dataSource, SeedLockProperties properties) {
+        return new DataSourceSeedLock(dataSource, properties.getTtl(), properties.getMaxWait());
+    }
+
+    /** 指标端口空实现；宿主装配 cim-obs-starter 时被 micrometer 实现覆盖。 */
+    @Bean
+    @ConditionalOnMissingBean(MetricsPort.class)
+    public MetricsPort metricsPort() {
+        return new NoOpMetricsPort();
+    }
+
+    /** 全局异常处理器（依赖 {@link MessageResolver}；错误指标经 {@link MetricsPort} 打点）。 */
     @Bean
     @ConditionalOnMissingBean
-    public GlobalExceptionHandler globalExceptionHandler(MessageResolver messageResolver) {
-        return new GlobalExceptionHandler(messageResolver);
+    public GlobalExceptionHandler globalExceptionHandler(MessageResolver messageResolver,
+            MetricsPort metricsPort) {
+        return new GlobalExceptionHandler(messageResolver, metricsPort);
     }
 
     /** 消息解析默认实现（被 {@code cim-i18n-starter} 的数据库实现覆盖）。 */

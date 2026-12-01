@@ -5,9 +5,11 @@ import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 内存幂等去重（无 Redis 时的降级实现，单实例有效）。
+ * 内存幂等去重（无 Redis 时的降级实现）。
  *
- * <p>跨实例不共享；生产环境请改用 {@link RedisIdempotencyStore}。键随 TTL 惰性过期。</p>
+ * <p>⚠ 仅单实例语义：跨实例不共享，多实例水平扩展部署 <b>必须</b> 启用
+ * {@link RedisIdempotencyStore}，否则消费幂等静默失效（重复消费）。键随 TTL 惰性过期。
+ * 多实例部署检查项见 docs/repo/runbook.md。</p>
  */
 public class InMemoryIdempotencyStore implements IdempotencyStore {
 

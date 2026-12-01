@@ -1,6 +1,7 @@
 package com.cim.spring.support.web;
 
 import com.cim.spring.support.i18n.MessageResolver;
+import com.cim.spring.support.metrics.MetricsPort;
 import com.cim.spring.support.trace.TraceContext;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -30,6 +31,10 @@ import java.util.Map;
  * 校验异常 → 字段级 {@code errors} + 400；其余 → 500 + {@code traceId} + 通用语（不泄露细节）。
  * 所有响应统一经 {@link Result}，并写入 MDC {@code traceId}。</p>
  *
+ * <p>错误指标：全部失败响应按业务码计数（{@code cim.errors}，tags: code/http）——
+ * 异常监控在唯一收口处接线即覆盖全域（架构原则 5.4 监控设计）。宿主未装配
+ * {@link MetricsPort} 时为 NoOp，零开销。</p>
+ *
  * <p>安全异常（401/403）由 {@code cim-auth-starter} 的专用 advice 处理，避免本模块引入
  * Spring Security 依赖。</p>
  */
@@ -39,11 +44,13 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     private final MessageResolver messageResolver;
+    private final MetricsPort metrics;
 
     /** 业务异常。 */
     @ExceptionHandler(BizException.class)
     public ResponseEntity<Result<Void>> handleBiz(BizException ex) {
         BizCode code = ex.getBizCode();
+        count(code);
         // 键优先级：业务级 i18nKey（BizException.of 创建）> code 级 bizCode.i18nKey
         String key = ex.getI18nKey() != null ? ex.getI18nKey() : code.getI18nKey();
         String msg = messageResolver.resolve(key, ex.getArgs(), code.getDefaultMessage());
@@ -56,6 +63,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ValidationException.class)
     public ResponseEntity<Result<Void>> handleValidation(ValidationException ex) {
         BizCode code = BizCode.PARAM_INVALID;
+        count(code);
         String msg = messageResolver.resolve(code.getI18nKey(), null, code.getDefaultMessage());
         return ResponseEntity.status(code.getHttpStatus()).body(Result.fail(code, msg, ex.getErrors()));
     }
@@ -79,6 +87,7 @@ public class GlobalExceptionHandler {
             errors.putIfAbsent(fe.getField(), fe.getDefaultMessage());
         }
         BizCode code = BizCode.PARAM_INVALID;
+        count(code);
         String msg = messageResolver.resolve(code.getI18nKey(), null, code.getDefaultMessage());
         return ResponseEntity.status(code.getHttpStatus()).body(Result.fail(code, msg, errors));
     }
@@ -91,6 +100,7 @@ public class GlobalExceptionHandler {
             errors.putIfAbsent(String.valueOf(v.getPropertyPath()), v.getMessage());
         }
         BizCode code = BizCode.PARAM_INVALID;
+        count(code);
         String msg = messageResolver.resolve(code.getI18nKey(), null, code.getDefaultMessage());
         return ResponseEntity.status(code.getHttpStatus()).body(Result.fail(code, msg, errors));
     }
@@ -103,6 +113,7 @@ public class GlobalExceptionHandler {
     })
     public ResponseEntity<Result<Void>> handleBadRequest(Exception ex) {
         BizCode code = BizCode.PARAM_INVALID;
+        count(code);
         String msg = messageResolver.resolve(code.getI18nKey(), null, code.getDefaultMessage());
         return ResponseEntity.status(code.getHttpStatus()).body(Result.fail(code, msg));
     }
@@ -112,6 +123,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Result<Void>> handleMethodNotSupported(HttpServletRequest request,
             HttpRequestMethodNotSupportedException ex) {
         BizCode code = BizCode.OPERATION_NOT_ALLOWED;
+        count(code);
         String msg = messageResolver.resolve(code.getI18nKey(), null, code.getDefaultMessage());
         log.warn("[MethodNotSupported] {} {} supported={} traceId={}", request.getMethod(),
                 request.getRequestURI(), ex.getSupportedMethods() == null ? "-"
@@ -149,10 +161,17 @@ public class GlobalExceptionHandler {
             throw new RuntimeException(ex);
         }
         BizCode code = BizCode.SYSTEM_ERROR;
+        count(code);
         String traceId = TraceContext.currentTraceId();
         log.error("[SystemError] traceId={} ", traceId, ex);
         String msg = messageResolver.resolve(code.getI18nKey(), null, code.getDefaultMessage());
         return ResponseEntity.status(code.getHttpStatus()).body(Result.fail(code, msg));
+    }
+
+    /** 校验异常与兜底异常的错误计数（按业务码维度，见类 javadoc）。 */
+    private void count(BizCode code) {
+        metrics.increment("cim.errors",
+                "code=" + code.getCode(), "http=" + code.getHttpStatus());
     }
 
     /** 安全相关异常（不引入 Spring Security 依赖，按包名/类型名识别，并沿 cause 链检查）。 */
