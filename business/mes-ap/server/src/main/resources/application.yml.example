@@ -1,0 +1,65 @@
+# MES-AP 生产/联调配置样例
+# 设计依据：docs/business/mes-ap/server/mds-mes-integration-design.md
+server:
+  port: 8083
+
+spring:
+  application:
+    name: mes-ap
+  datasource:
+    # 一厂一库（D4：tenant=部署隔离，Site=业务主数据）；MDS 与 MES 分库是产品默认。
+    url: jdbc:mysql://localhost:3306/mes_ap?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: ${DB_USER:mes}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+cim:
+  tenant:
+    default-tenant: default
+
+  auth:
+    # 生产：经 IAM 统一登录，本地 JWKS 验签；准入 app-code=mes-ap
+    enabled: true
+    jwks-uri: http://localhost:8081/.well-known/jwks.json
+    jwks-cache-ttl: 60m
+    admission:
+      app-code: mes-ap
+      enabled: false   # 与 MDS/RMS/approval 口径一致：验签通过即准入，ap 内 RBAC 自理
+
+  jpa:
+    id:
+      mode: SNOWFLAKE
+      worker-id: ${CIM_WORKER_ID:3}
+      datacenter-id: ${CIM_DATACENTER_ID:1}
+
+  obs:
+    enabled: true
+
+  # 跨 AP 集成事件（D2）：outbox 保不丢 + MQ 秒级推送；禁 HTTP 直调 MDS 内部接口。
+  mq:
+    enabled: true
+    type: kafka
+    default-topic: mds.md.released
+    idempotent:
+      store: redis          # ⚠️ 多实例必须 redis；InMemory 仅单实例正确
+    outbox:
+      enabled: true
+      relay-enabled: true
+    kafka:
+      bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+
+# 可观测（监控最小接线见 nonfunctional-design §7.1）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    tags:
+      application: mes-ap

@@ -201,7 +201,12 @@ mds_md_release (发布批次: domain_code + scope + version + checksum)
 断点续传：
    subscription.last_ack_release 记录锚点；下游重连从锚点+1 拉取
 ```
-- **DELTA 来源**：各域的 `@History(SNAPSHOT)` 变更日志（平台既有能力）——**不额外造轮子**。
+- **DELTA 来源（2026-12-02 修正）**：发布侧按「发布批次时点 + 实体表当前态」生成
+  `release_item`，以实体 `@Version` 作版本锚点。原设计假设各域均声明 `@History(SNAPSHOT)`，
+  但代码核对（MDS 业务域仅 1 处命中，且 `cim_flow_event_hist` 是 `FlowEventService` 手写流水，
+  非平台 `@History` 机制）证明该假设不成立——不能把设计建在不存在的机制上。
+  后续如某域确实补了 `@History(SNAPSHOT)`，可作为该域的变更采集适配器接入，
+  但**发布机制本身不依赖它**。
 
 ### 4.3 范围订阅与载荷外置（MD4）
 - `scope_type/scope_ref` 让下游只拿自己关心的子集（EAP 只要自己厂区的设备点表）；
@@ -237,7 +242,8 @@ mds_md_release (发布批次: domain_code + scope + version + checksum)
 | 平台能力 | 应用 |
 | --- | --- |
 | `BaseDefData` | 分发实体继承（`@Version`/审计/`tenant_id`/`deleted`） |
-| `@History(SNAPSHOT)` | **增量变更的数据来源**（本机制的核心依赖） |
+| `@Version`（`BaseDefData`） | **版本锚点**：发布批次记录实体当前版本，下游按版本单调应用（Δ 源修正见 §4.2） |
+| `@History(SNAPSHOT)` | 可选：某域若声明，可作为该域变更采集适配器；**非本机制依赖** |
 | `cimTenantFilter` + `TenantContext` | 多租户过滤 |
 | T2.5 软删唯一 | 唯一键含 `deleted` |
 | `IdGenerator` | 主键 + 批次号序列（`mds_naming_seq`） |
@@ -395,4 +401,15 @@ com.cim.mds.distribution
 - **载荷格式约定**：每域定义标准 JSON 载荷 schema（供下游解析）；可与 [equipment-interface-design §8](equipment-interface-design.md) 的点表导出共用。
 - **PUSH 通道**：依赖平台 M4 的 mq 能力（Kafka/MQTT/HTTP 回调）。
 - **一致性与对账**：定期比对下游版本与 MDS 版本，发现"未同步"告警（用 `_delivery` + `last_ack_release`）。
-- **与既有文档闭环**：本文为 [constraint-design §4.7](constraint-design.md) 的规则包、[equipment-interface-design §8](equipment-interface-design.md) 的点表、[sampling-spc-design §8](sampling-spc-design.md) 的 SPC 规则集、[uom-dict-design §8](uom-dict-design.md) 的码表提供**统一交付通道**；增量来源为各域 `@History(SNAPSHOT)`（平台 design §2）；触发方为 [change-mgmt-design §4.5](change-mgmt-design.md) 的 ECN 生效；域登记见 [md-governance-design §3.1](md-governance-design.md)。
+- **与既有文档闭环**：本文为 [constraint-design §4.7](constraint-design.md) 的规则包、[equipment-interface-design §8](equipment-interface-design.md) 的点表、[sampling-spc-design §8](sampling-spc-design.md) 的 SPC 规则集、[uom-dict-design §8](uom-dict-design.md) 的码表提供**统一交付通道**；增量采集见 §4.2 修正（不依赖 `@History`）；触发方为 [change-mgmt-design §4.5](change-mgmt-design.md) 的 ECN 生效；域登记见 [md-governance-design §3.1](md-governance-design.md)。
+
+---
+
+## 9. 落地裁决（2026-12-02，详见 [mds-mes-integration-design](../../mes-ap/server/mds-mes-integration-design.md)）
+
+1. **同库排除**：MDS 单一事实源 + 发布订阅；MES 只建执行态投影表，不复制建模表。
+2. **五项拍板**：MES 只做 WIP 执行（D1）；秒级事件推送（D2）；客户强制同库=部署形态非代码分支（D3）；
+   一厂一库、Site 为业务主数据（D4）；写入/ECN 生效自动发布、人工仅重发（D5）。
+3. **实施分三阶段**：P1 = mes-ap 骨架 + FLOW 投影 + 事件闭环；P2 = 本文五表 + SNAPSHOT/DELTA/ACK/断点续传；
+   P3 = 扩域 + 生产 MQ/Redis 配置。P1 不做五表管理面、PULL、SNAPSHOT——是阶段边界，不是简版兼容。
+4. **事件边界**：跨 AP 只用 `IntegrationEvent`（outbox + MQ），禁 HTTP 直调（api-convention §8）。

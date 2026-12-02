@@ -100,6 +100,8 @@ public class FlowAdminService {
     private final FlowEventService flowEventService;
     // 实时通知（P3-3）：validate ERROR / 绑定变更 → 编辑锁占用者
     private final FlowNotifyService flowNotifyService;
+    // MDS → MES 主数据分发（P1）：受控状态变更经 outbox 发布，MQ 未装配时 no-op
+    private final com.cim.mds.server.distribution.MdReleasePublisher mdReleasePublisher;
 
     // ------------------------------------------------------------------ 视图 / 请求
 
@@ -1087,7 +1089,11 @@ public class FlowAdminService {
         flow.setStatus(CimFlow.STATUS_ACTIVE);
         flowEventService.record(id, flow.getFlowCode(), FlowEventService.T_FLOW, "ACTIVATE",
                 FlowEventService.summary("family", family, "versionNo", flow.getVersionNo()));
-        return toView(flowRepository.save(flow), countSteps(id));
+        FlowView view = toView(flowRepository.save(flow), countSteps(id));
+        mdReleasePublisher.publishFlow(new com.cim.mds.server.distribution.MdReleasePublisher.FlowState(
+                flow.getId(), flow.getFlowCode(), flow.getFlowName(), flow.getVersion(), flow.getTenantId()),
+                CimFlow.STATUS_ACTIVE);
+        return view;
     }
 
     /** 禁用：FROZEN / ACTIVE → DISABLED（淘汰，不再允许任何使用）；有 ACTIVE 产品绑定 → 2004 先解绑。 */
@@ -1108,7 +1114,11 @@ public class FlowAdminService {
         }
         flow.setStatus(CimFlow.STATUS_DISABLED);
         flowEventService.record(id, flow.getFlowCode(), FlowEventService.T_FLOW, "DISABLE", null);
-        return toView(flowRepository.save(flow), countSteps(id));
+        FlowView view = toView(flowRepository.save(flow), countSteps(id));
+        mdReleasePublisher.publishFlow(new com.cim.mds.server.distribution.MdReleasePublisher.FlowState(
+                flow.getId(), flow.getFlowCode(), flow.getFlowName(), flow.getVersion(), flow.getTenantId()),
+                CimFlow.STATUS_DISABLED);
+        return view;
     }
 
     /**

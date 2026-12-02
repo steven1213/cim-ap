@@ -30,6 +30,7 @@ MDS 的主数据不是平铺的，而是**五层**结构。分层决定了引用
 | 变更治理 | 改不改、谁批、何时生效 | [change-mgmt-design](change-mgmt-design.md) |
 | 元治理 | 谁负责、按什么规则管、怎么证明 | [md-governance-design](md-governance-design.md) |
 | **分发订阅** | 怎么可靠交付给下游 | [md-distribution-design](md-distribution-design.md) |
+| **MDS↔MES 裁决** | 分库 + 发布订阅 + 执行态投影（P1 FLOW 已落地） | [mds-mes-integration-design](../../mes-ap/server/mds-mes-integration-design.md) |
 | **实时态契约** | 谁拥有实时态、怎么衔接 | [realtime-contract-design](realtime-contract-design.md) |
 | **多工厂策略** | 哪些全局共享、哪些 fab 本地 | [multi-site-design](multi-site-design.md) |
 | 接口 | 对外 API 契约 | [api-design](api-design.md) |

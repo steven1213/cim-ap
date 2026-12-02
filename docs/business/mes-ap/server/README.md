@@ -1,7 +1,8 @@
-# MES-AP 后端设计文档（骨架）
+# MES-AP 后端设计文档
 
-> 本文件为 **骨架占位**，仅记录已确认的认证边界与对接方式。详细业务设计待后续按章填充。
 > MES（制造执行系统）是业务层的一个 ap，与 `iam-ap`、`mds-ap` 同构。
+> 与 MDS 的集成裁决见 [mds-mes-integration-design](mds-mes-integration-design.md)
+> （分库 + 发布订阅 + 执行态投影；P1 FLOW 域已落地）。
 
 ## 0. 定位
 
@@ -23,12 +24,20 @@
 - 菜单 / 按钮 / 数据权限由 `mes-ap` 的 RBAC 承载，不依赖 IAM。
 - 员工在某 ap 内的**业务角色**由该 ap 自己分配（IAM 只管粗角色组与准入）。
 
-## 3. 待补章节（后续填充）
+## 3. 已落地：MDS 执行态投影（P1）
+
+- `projection` 包：`MesMdProjection`（投影表实体）+ `MdProjectionService`（`@MqListener` 消费）
+  + `ProjectionController`（本库派工查询 `GET /api/v1/mes/projections`）。
+- 迁移：`db/migration/{h2,mysql}/V1__mes_projection.sql`（宿主段 V1–V999）。
+- 幂等键 `(domain, entity_id)`；版本单调门；载荷不含建模态 XML。
+- 详见 [mds-mes-integration-design](mds-mes-integration-design.md) §6.1。
+
+## 4. 待补章节（后续填充）
 
 | 章节 | 内容 |
 | --- | --- |
-| §1 业务域与实体 | MES 业务模型、与平台通用数据模型（§9）的衔接 |
-| §2 认证与准入对接 | 验签、JWKS 拉取、`apps` claim 校验 |
-| §3 内部 RBAC | 菜单 / 按钮 / 数据权限（平台 §21.1） |
-| §4 API 设计 | 模块接口、版本策略 |
-| §5 快速开始与部署 | 基于 platform 的启动、部署形态 |
+| §1 WIP 执行域 | 派工 / 追踪 / 报工模型（消费 MDS 投影，不复制建模表） |
+| §2 内部 RBAC | 菜单 / 按钮 / 数据权限（平台 §21.1） |
+| §3 ACK 与对账 | P2：`mds_md_delivery` 回执 + 版本对账（md-distribution §9） |
+| §4 扩域 | P3：RECIPE / EQUIPMENT / REF_DATA 投影 |
+| §5 生产部署 | Kafka/Pulsar + Redis 幂等（application.yml.example） |
