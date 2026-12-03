@@ -22,6 +22,8 @@ export default defineConfig({
       '@cim/shell': path.resolve(__dirname, '../../../platform/web/packages/shell/src'),
       '@cim/i18n': path.resolve(__dirname, '../../../platform/web/packages/i18n/src'),
       '@cim/admin': path.resolve(__dirname, '../../../platform/web/packages/admin/src'),
+      // 通知客户端同为源码直引（@cim/shell 的 ShellNotifyBell 依赖它）：
+      '@cim/notify-client': path.resolve(__dirname, '../../../platform/web/cim-notify-client/src/index.ts'),
       // antd 装在**本应用**的 node_modules：@cim/ui 是源码直引，其内部的 `import 'antd'`
       // 会从 shared 包所在目录向上查找，找不到业务的 node_modules，故显式指向本地副本。
       // 这样 antd 内部 `import 'react'` 也能解析到本应用的 React，不会出现两份 React。
@@ -44,7 +46,7 @@ export default defineConfig({
     port: 5171,
     fs: {
       // dev server 默认只允许读工程根，共享包在根之外，需显式放行
-      allow: ['.', path.resolve(__dirname, '../../../platform/web/packages')],
+      allow: ['.', path.resolve(__dirname, '../../../platform/web/cim-notify-client'), path.resolve(__dirname, '../../../platform/web/packages')],
     },
     proxy: {
       '/api': {

@@ -8,14 +8,16 @@ import { useTabStore } from '@/store/tabStore';
 import { applyTheme, persistTheme, readTheme } from '@/lib/theme';
 import { resolveIcon } from '@/lib/iconRegistry';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
+import NotificationBell from '@/components/NotificationBell';
 
 /**
  * 控制台外壳——薄接线层。
  *
- * <p>外壳框架与接线逻辑来自共享包（ConsoleShell + useShellWiring，与 MDS / RMS /
- * approval 同一份）。本文件只保留 IAM 自己的差异：菜单从哪来（信封形树，归一后注入）、
+ * <p>外壳框架与接线逻辑来自共享包（ConsoleShell + useShellWiring，与 MDS / MES /
+ * RMS / approval 同一份）。本文件只保留 IAM 自己的差异：菜单从哪来（信封形树，归一后注入）、
  * 页面副标题（`{i18nCode}.desc`，IAM 菜单库逐页配置说明）、顶栏插槽与登出流转。
- * 超管徽标由接线统一判定（permissions 含平台通配码 SUPER_ADMIN）。</p>
+ * 超管徽标由接线统一判定（permissions 含平台通配码 SUPER_ADMIN）。通知铃与语言切换
+ * 是外壳一等结构（bell / localeSwitcher props），顺序由外壳固定。</p>
  *
  * <p><b>菜单完全由后端驱动</b>：结构来自 {@link useMenuStore}（`GET /sys/me/menus`，
  * 已按角色过滤），文案来自 i18n（`t(i18nCode)`），图标来自 {@link resolveIcon}。
@@ -60,7 +62,8 @@ export default function Layout() {
       }}
       roleBadge={wiring.roleBadge}
       env={wiring.env}
-      topbarExtra={<LanguageSwitcher />}
+      bell={<NotificationBell />}
+      localeSwitcher={<LanguageSwitcher />}
       footerApp="CIM-AP / IAM-AP"
       footerTagline={t('iam.shell.tagline')}
       theme={wiring.theme}

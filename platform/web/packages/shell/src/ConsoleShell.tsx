@@ -7,9 +7,12 @@
 //
 // <p><b>配置驱动 + 插槽兜底</b>（设计稿 §12-1 定稿）：菜单是数据（`ShellNavGroup[]`），
 // 不是 `<Shell.Side>` 这类组合件——因为三个 ap 的菜单<b>来源</b>不同但<b>形态</b>相同，
-// 组合件会让每个 ap 重写一遍分组/激活态/权限过滤；而顶栏确实各家不同
-// （IAM 有超管徽标、approval 有身份切换、RMS 有通知铃），那部分用 `topbarExtra`
-// 插槽交还各 ap。判据很简单：<b>结构性差异进模型，内容性差异进插槽</b>。</p>
+// 组合件会让每个 ap 重写一遍分组/激活态/权限过滤。顶栏曾经也全靠 `topbarExtra`
+// 插槽，结果五个 ap 各塞各的——有的有通知铃有的没有、顺序各异，header 永远对不齐。
+// 现在「所有 ap 都有的东西」收编为一等 props 并<b>固定渲染顺序</b>：
+// 超管徽标 → 环境标识 → topbarExtra（真正 ap 特有的，如 approval dev 身份切换）
+// → 通知铃 → 语言切换 → 主题 → 用户块 → 登出。判据不变：
+// <b>结构性差异进模型，内容性差异进插槽</b>。</p>
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { IconCheck, IconChevron, IconLogout, IconPalette, IconSearch, IconShield, IconSidebar, IconX } from './icons';
@@ -78,10 +81,15 @@ export interface ConsoleShellProps {
   /** 环境标识（构建模式）；不传则不渲染。 */
   env?: ShellEnv;
   /**
-   * 顶栏插槽：环境标识与主题按钮之间的区域。
-   * 语言切换、通知铃、身份切换都放这里——它们在三个 ap 里的位置本来就在这段区间内。
+   * 顶栏插槽：环境标识之后、通知铃之前——只放<b>真正 ap 特有</b>的东西
+   * （approval dev 态的身份切换）。所有 ap 都有的元素（通知铃/语言切换）用
+   * `bell` / `localeSwitcher`，不要塞这里，否则顺序又开始漂移。
    */
   topbarExtra?: ReactNode;
+  /** 顶栏通知铃（平台统一结构，五个 ap 都渲染；数据侧由 ap 注入，见 ShellNotifyBell）。 */
+  bell?: ReactNode;
+  /** 顶栏语言切换（平台统一结构）。 */
+  localeSwitcher?: ReactNode;
   footerApp: string;
   footerTagline: string;
   theme: ShellTheme;
@@ -113,6 +121,8 @@ export function ConsoleShell({
   roleBadge,
   env,
   topbarExtra,
+  bell,
+  localeSwitcher,
   footerApp,
   footerTagline,
   theme,
@@ -491,6 +501,10 @@ export function ConsoleShell({
             )}
 
             {topbarExtra}
+
+            {bell}
+
+            {localeSwitcher}
 
             <div className="theme-wrap">
               <button

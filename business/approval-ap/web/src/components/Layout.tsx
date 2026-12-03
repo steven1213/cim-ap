@@ -16,7 +16,8 @@ import LanguageSwitcher from '@/components/LanguageSwitcher';
  *
  * <p>外壳框架与接线逻辑来自共享包（ConsoleShell + useShellWiring，与 IAM / MDS /
  * RMS 同一份）。本文件只保留 approval 自己的差异：i18n 键无应用前缀（`shell.*`）、
- * 身份区按通道二选一（统一登录态用户块 vs dev 态身份切换）、双通道登出流转。</p>
+ * 身份区按通道二选一（统一登录态用户块 vs dev 态身份切换）、双通道登出流转。
+ * 通知铃与语言切换是外壳一等结构（bell / localeSwitcher props），顺序由外壳固定。</p>
  *
  * <p>侧栏数据源是<b>后端菜单树</b>（`/me/menus`：sso 通道按角色过滤，dev 通道为全量树，
  * authStore 内已归一为 CimMenuNode）——菜单与按钮全部在 {@code sys_menu} 里在线维护。</p>
@@ -52,13 +53,9 @@ export default function Layout() {
       collapsibleGroups
       sidebarNote={t('shell.crypto')}
       env={wiring.env}
-      topbarExtra={
-        <>
-          {isDevChannel && <IdentitySwitcher />}
-          <NotificationBell />
-          <LanguageSwitcher />
-        </>
-      }
+      bell={<NotificationBell />}
+      localeSwitcher={<LanguageSwitcher />}
+      topbarExtra={isDevChannel ? <IdentitySwitcher /> : undefined}
       user={
         isDevChannel
           ? null

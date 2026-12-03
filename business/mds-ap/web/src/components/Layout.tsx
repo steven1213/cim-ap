@@ -7,6 +7,7 @@ import { applyTheme, persistTheme, readTheme } from '@/lib/theme';
 import { useTabStore } from '@/store/tabStore';
 import { useAuthStore } from '@/store/authStore';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
+import NotificationBell from '@/components/NotificationBell';
 
 /**
  * MDS 控制台外壳——薄接线层。
@@ -47,7 +48,8 @@ export default function Layout() {
       collapsibleGroups
       env={wiring.env}
       roleBadge={wiring.roleBadge}
-      topbarExtra={<LanguageSwitcher />}
+      bell={<NotificationBell />}
+      localeSwitcher={<LanguageSwitcher />}
       user={{ name: me?.username ?? me?.userId ?? '—', meta: me?.tenantId ? `tenant:${me.tenantId}` : 'local' }}
       footerApp="CIM-AP / MDS-AP"
       footerTagline={t('mds.shell.tagline')}

@@ -54,6 +54,15 @@ export {
   type NotificationBellProps,
   type ShellNotifyItem,
 } from './NotificationBell';
+export {
+  ShellNotifyBell,
+  useShellNotify,
+  type ShellNotifyBellLabels,
+  type ShellNotifyBellProps,
+  type ShellNotifyBizEvent,
+  type UseShellNotifyOptions,
+  type UseShellNotifyResult,
+} from './ShellNotifyBell';
 
 export {
   IconChevron,

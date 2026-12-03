@@ -102,8 +102,16 @@
             <version>${cim.version}</version>
         </dependency>
 
-        <!-- 注：cache/mq/obs 等 starter 按生产需要再引入；本里程碑聚焦「令牌版本 + ap 准入
-             + 控制台菜单/按钮权限/多语言」，故仅引入上述必要底座，避免耦合 Redis/MQ/OTLP。 -->
+        <!-- 实时推送（cim-notify-starter）：顶栏通知铃的平台底座（/sys/notify/stream SSE 端点）。
+             顶栏结构五 ap 统一后通知铃为必备元素；IAM 侧目前无业务推送方，铃恒为空列表。 -->
+        <dependency>
+            <groupId>com.cim</groupId>
+            <artifactId>cim-notify-starter</artifactId>
+            <version>${cim.version}</version>
+        </dependency>
+
+        <!-- 注：cache/mq 等 starter 按生产需要再引入；notify-starter 因顶栏结构统一（通知铃
+             为五 ap 必备元素）而引入，其 Redis 扇出走本地 6379（见 application.yml cim.notify）。 -->
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

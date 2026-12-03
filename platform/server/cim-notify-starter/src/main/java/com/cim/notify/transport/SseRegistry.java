@@ -65,14 +65,26 @@ public class SseRegistry {
     /**
      * 建立订阅，返回 {@link SseEmitter}。
      *
-     * @throws IllegalStateException 单用户并发连接超过 {@code maxConnectionsPerUser}
+     * <p>单用户并发连接达 {@code maxConnectionsPerUser} 上限时<b>不拒绝</b>，而是
+     * 摘掉该用户最旧的连接（最新连接胜出）：浏览器重连风暴/快速刷新会产生大量
+     * 死连接，而 TCP 写缓冲对已断 socket 的首次 send 不抛错、心跳也探测不到，
+     * 死连接最长占住名额到 emitter 超时（5m）——若超限即拒绝，前端会持续 500
+     * 卡死整个窗口（实踩）。挤旧策略让重连永远自愈。</p>
      */
     public SseEmitter subscribe(String tenantId, String userId, Set<String> roles) {
         String userKey = tenantId + "|" + userId;
         Set<SseConnection> userConns = byUser.computeIfAbsent(userKey, k -> ConcurrentHashMap.newKeySet());
-        if (userConns.size() >= props.getMaxConnectionsPerUser()) {
-            throw new IllegalStateException(
-                    "cim-notify: max connections per user exceeded (" + props.getMaxConnectionsPerUser() + ")");
+        int max = props.getMaxConnectionsPerUser();
+        while (userConns.size() >= max) {
+            SseConnection oldest = userConns.stream()
+                    .min(java.util.Comparator.comparingLong(SseConnection::getLastHeartbeatAt))
+                    .orElse(null);
+            if (oldest == null) {
+                break;
+            }
+            log.info("[cim-notify] cap reached for tenant={} user={} (max={}), evicting oldest conn={}",
+                    tenantId, userId, max, oldest.getId());
+            unregister(oldest);
         }
         SseEmitter emitter = new SseEmitter(props.getTimeout().toMillis());
         SseConnection conn = new SseConnection(UUID.randomUUID().toString(), tenantId, userId, roles, emitter);
@@ -111,8 +123,10 @@ public class SseRegistry {
                 metrics.increment("notify.sent", "tenant", event.getTenantId(),
                         "appCode", event.getAppCode() == null ? "?" : event.getAppCode(),
                         "target", event.getTargetType().name());
-            } catch (IOException e) {
-                log.debug("[cim-notify] emit failed, unregister conn={}", conn.getId());
+            } catch (Exception e) {
+                // 客户端断开后 SseEmitter.send 抛 IllegalStateException（RuntimeException），
+                // 与 IOException 一样按「连接已死」摘链；只 catch IOException 会漏。
+                log.debug("[cim-notify] emit failed ({}), unregister conn={}", e.getClass().getSimpleName(), conn.getId());
                 unregister(conn);
             }
         }
@@ -156,7 +170,10 @@ public class SseRegistry {
             try {
                 conn.emit(SseEmitter.event().comment("hb"));
                 conn.setLastHeartbeatAt(now);
-            } catch (IOException e) {
+            } catch (Exception e) {
+                // ⚠️ 必须 catch Exception：断开连接的 send 抛 IllegalStateException，
+                // 若冲出本方法，scheduleAtFixedRate 会永久停摆 → 死连接永不清理
+                // → 单用户连接数只增不减 → 订阅全部 500（实踩）。
                 unregister(conn);
             }
         }

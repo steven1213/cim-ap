@@ -46,12 +46,15 @@ class SseRegistryMatchingTest {
     }
 
     @Test
-    void enforcesMaxConnectionsPerUser() {
+    void evictsOldestConnectionWhenCapReached() {
         props.setMaxConnectionsPerUser(2);
         registry.subscribe("T1", "u1", Set.of());
         registry.subscribe("T1", "u1", Set.of());
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> registry.subscribe("T1", "u1", Set.of()))
-                .isInstanceOf(IllegalStateException.class);
+        // 超限不再抛错，而是摘掉最旧连接（最新胜出）→ 永远能建连，活跃数恒 ≤ cap
+        SseEmitter third = registry.subscribe("T1", "u1", Set.of());
+        assertThat(third).isNotNull();
+        NotifyEvent toU1 = new NotifyEvent("T1", NotifyEvent.TargetType.USER, List.of("u1"), "x", "t", "{}");
+        assertThat(registry.resolveTargets(toU1)).hasSize(2);
     }
 
     @Test
