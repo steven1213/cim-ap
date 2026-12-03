@@ -58,7 +58,16 @@ public class JwtVerifier {
             throw new InvalidTokenException("unsupported alg: " + alg);
         }
         String kid = header.path("kid").asText(null);
-        java.security.interfaces.RSAPublicKey key = keyProvider.getPublicKey(kid);
+        java.security.interfaces.RSAPublicKey key;
+        try {
+            key = keyProvider.getPublicKey(kid);
+        } catch (JwksKeyNotFoundException e) {
+            // ⚠️ 令牌的 kid 在当前 JWKS 里不存在 = 签名密钥已轮换/令牌来历不明。
+            // 必须翻译成 InvalidTokenException（映射 401），否则异常冒到容器变 500——
+            // 前端对 500 走「后端不可用」分支、永远不清旧令牌，用户被死循环卡在报错页；
+            // 401 才能触发前端清态→中继 IAM→拿新令牌自愈（IAM 密钥轮换后的存量令牌即此场景）。
+            throw new InvalidTokenException("unknown kid: " + kid + " (key rotated or foreign token)", e);
+        }
 
         // 2) 用对应 kid 的 RSA 公钥验签（jjwt 按密钥类型强制 RS256，拒绝 HS/none）
         Jws<Claims> jws;

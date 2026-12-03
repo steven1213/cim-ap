@@ -47,12 +47,15 @@ public class JwksKeyProvider {
             throw new JwksKeyNotFoundException("<null>");
         }
         if (needsRefresh()) {
-            refresh();
+            refresh(false);
         }
         RSAPublicKey key = cache.get(kid);
         if (key == null) {
-            // 可能刚轮换，再拉一次
-            refresh();
+            // ⚠️ kid 未知必须**强制**拉取：IAM 侧 kid 随密钥材料派生（本地临时密钥对重启即换），
+            // 缓存 TTL 远未到时走到的这里，若不强制则早退守卫直接短路、永远拿不到新钥，
+            // 表现为「IAM 重启后验证端 500 到 TTL 耗尽」。未知 kid 拉取频率受未知 kid 请求量
+            // 天然约束（正常流量 kid 恒命中缓存，不会走到本分支）。
+            refresh(true);
             key = cache.get(kid);
         }
         if (key == null) {
@@ -61,8 +64,8 @@ public class JwksKeyProvider {
         return key;
     }
 
-    private synchronized void refresh() {
-        if (!needsRefresh() && cache != null) {
+    private synchronized void refresh(boolean force) {
+        if (!force && !needsRefresh() && cache != null) {
             return;
         }
         Map<String, RSAPublicKey> map = new HashMap<>();

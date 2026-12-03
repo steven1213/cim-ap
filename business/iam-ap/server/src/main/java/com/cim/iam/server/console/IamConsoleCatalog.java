@@ -549,6 +549,11 @@ public final class IamConsoleCatalog {
         t.add(new TextDef("iam.shell.language", "语言", "Language"));
         t.add(new TextDef("iam.shell.adminHint", "控制台管理员：持有 iam:console:admin 兜底权限码，可进入全部配置页", "Console admin: holds the iam:console:admin fallback code, can enter all config pages"));
         t.add(new TextDef("iam.shell.adminBadge", "管理员", "ADMIN"));
+        // —— 顶栏通知铃（五 ap 统一结构；IAM 侧无业务推送方，铃恒为空列表）——
+        t.add(new TextDef("iam.bell.title", "通知", "Notifications"));
+        t.add(new TextDef("iam.bell.empty", "暂无新通知", "No new notifications"));
+        t.add(new TextDef("iam.bell.connected", "通知已连接", "Notifications connected"));
+        t.add(new TextDef("iam.bell.disconnected", "通知已断开", "Notifications disconnected"));
         t.add(new TextDef("iam.shell.logout", "退出登录", "Sign out"));
         t.add(new TextDef("iam.shell.navGroupOther", "其他", "Other"));
         t.add(new TextDef("iam.shell.tabs.label", "页签栏", "Tab bar"));

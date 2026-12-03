@@ -34,6 +34,7 @@ public class SettingsAdminController {
     private final IamWebProperties webProperties;
     private final DirectoryApiProperties directoryApiProperties;
     private final AdDirectorySyncProperties adSyncProperties;
+    private final com.cim.iam.server.token.RsaKeyService rsaKeyService;
 
     public record SettingsDto(
             String authSource,
@@ -70,7 +71,7 @@ public class SettingsAdminController {
                 jwtProperties.getAccessTokenTtlMinutes(),
                 tokenProperties.getRefreshTokenTtlMinutes(),
                 jwtProperties.getIssuer(),
-                jwtProperties.getKid(),
+                rsaKeyService.getKid(),
                 jwtProperties.getPrivateKeyPem() != null && !jwtProperties.getPrivateKeyPem().isBlank(),
                 lk.getMaxAttempts(),
                 lk.getLockMinutes(),
