@@ -1,0 +1,122 @@
+/* ============================================================================
+ * MES 自有样式（业务专属）
+ * 设计令牌 / 基础 / 外壳 / 通用组件样式在 @cim/ui 与 @cim/theme（先于本文件引入）。
+ * 此处只保留本 ap 独有的少量布局。
+ * ========================================================================== */
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.filter-bar input {
+  min-width: 130px;
+  flex: 0 1 180px;
+}
+
+.forbidden {
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.forbidden h1 {
+  font-size: 48px;
+  margin: 0 0 8px;
+  color: var(--accent);
+}
+
+.forbidden p {
+  color: var(--muted);
+}
+
+/* ============================================================================
+ * 主从布局（左列表 + 右详情就地编辑）——与 MDS 同名同语义，保证四端动线一致。
+ * ========================================================================== */
+.op-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.op-layout > .cim-datatable > .panel {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.op-detail-body {
+  padding: 4px 2px;
+}
+
+.op-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.op-detail-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.op-detail-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.op-editing-badge {
+  font-size: 12px;
+  color: var(--cim-status-ok, #16a34a);
+  border: 0.5px solid var(--cim-status-ok, #16a34a);
+  border-radius: 9px;
+  padding: 0 8px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.row-selected {
+  background: var(--c-primary-bg, rgba(59, 130, 246, 0.08));
+}
+
+.dim {
+  color: var(--text-dim, #888);
+}
+
+.row-actions {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* 状态标签（订单/工单/待办：同一套语义色） */
+.flow-status {
+  display: inline-block;
+  border-radius: 9px;
+  padding: 0 8px;
+  line-height: 18px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.flow-status-active,
+.flow-status-confirmed,
+.flow-status-released,
+.flow-status-resolved { color: #16a34a; border: 0.5px solid #16a34a; }
+.flow-status-frozen,
+.flow-status-draft,
+.flow-status-created,
+.flow-status-pending { color: #d97706; border: 0.5px solid #d97706; }
+.flow-status-disabled,
+.flow-status-cancelled,
+.flow-status-discarded { color: #9ca3af; border: 0.5px solid #9ca3af; }
+.flow-status-running,
+.flow-status-in_progress { color: #2563eb; border: 0.5px solid #2563eb; }
+.flow-status-completed { color: #0f766e; border: 0.5px solid #0f766e; }
