@@ -91,11 +91,11 @@ public final class MdsPermissions {
     public static final String BANK_UPDATE = "mds:bank:update";
     public static final String BANK_DELETE = "mds:bank:delete";
 
-    // ---------------- 载具（Carrier，设备管理域，SEMI E87 Carrier 口径，V31） ----------------
-    public static final String CARRIER_VIEW = "mds:carrier:view";
-    public static final String CARRIER_CREATE = "mds:carrier:create";
-    public static final String CARRIER_UPDATE = "mds:carrier:update";
-    public static final String CARRIER_DELETE = "mds:carrier:delete";
+    // ---------------- 载具规格（Carrier Spec，设备管理域，V45 规格层归 MDS） ----------------
+    public static final String CARRIER_SPEC_VIEW = "mds:carrier-spec:view";
+    public static final String CARRIER_SPEC_CREATE = "mds:carrier-spec:create";
+    public static final String CARRIER_SPEC_UPDATE = "mds:carrier-spec:update";
+    public static final String CARRIER_SPEC_DELETE = "mds:carrier-spec:delete";
 
     // ---------------- 光罩（Reticle，产品管理域，光刻关键耗材级主数据，V32） ----------------
     public static final String RETICLE_VIEW = "mds:reticle:view";

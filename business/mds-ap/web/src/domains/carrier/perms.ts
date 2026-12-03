@@ -1,10 +1,10 @@
-// 载具域权限码（R4 域自注册；由 lib/permCodes.ts 类型化装配进 MDS_PERMS）。
+// 载具规格域权限码（R4 域自注册；由 lib/permCodes.ts 类型化装配进 MDS_PERMS）。
 export const perms = {
-  // 载具（V31：SEMI E87 Carrier 口径，AMHS 全链物理载体台账）
-  carrier: {
-    view: 'mds:carrier:view',
-    create: 'mds:carrier:create',
-    update: 'mds:carrier:update',
-    delete: 'mds:carrier:delete',
+  // 载具规格（V45 域重写：规格层主数据归 MDS；阈值随 mds.carrier.spec.changed 下发 MES）
+  carrierSpec: {
+    view: 'mds:carrier-spec:view',
+    create: 'mds:carrier-spec:create',
+    update: 'mds:carrier-spec:update',
+    delete: 'mds:carrier-spec:delete',
   },
 } as const;

@@ -13,8 +13,8 @@ import type {
   BayPayload,
   Capability,
   CapabilityPayload,
-  Carrier,
-  CarrierPayload,
+  CarrierSpec,
+  CarrierSpecPayload,
   Consumable,
   ConsumablePayload,
   ConsBom,
@@ -522,25 +522,25 @@ export function deleteBankTransferRule(id: string): Promise<void> {
   return http.del<void>(`${BASE}/bank-transfer-rules/${encodeURIComponent(id)}`);
 }
 
-// ---------- 载具（V31：SEMI E87 Carrier 口径，AMHS 全链物理载体台账） ----------
+// ---------- 载具规格（V45 域重写：规格层主数据归 MDS；实例层归 MES mes_carrier） ----------
 
-export function listCarriers(
-  params?: { status?: string; equipmentId?: string; keyword?: string },
+export function listCarrierSpecs(
+  params?: { carrierType?: string; waferSize?: string; keyword?: string },
   signal?: AbortSignal,
-): Promise<Carrier[]> {
-  return http.get<Carrier[]>(`${BASE}/carriers`, params, { signal });
+): Promise<CarrierSpec[]> {
+  return http.get<CarrierSpec[]>(`${BASE}/carrier-specs`, params, { signal });
 }
 
-export function createCarrier(payload: CarrierPayload): Promise<Carrier> {
-  return http.post<Carrier>(`${BASE}/carriers`, payload);
+export function createCarrierSpec(payload: CarrierSpecPayload & { specCode: string }): Promise<CarrierSpec> {
+  return http.post<CarrierSpec>(`${BASE}/carrier-specs`, payload);
 }
 
-export function updateCarrier(id: string, payload: Partial<CarrierPayload>): Promise<Carrier> {
-  return http.put<Carrier>(`${BASE}/carriers/${encodeURIComponent(id)}`, payload);
+export function updateCarrierSpec(id: string, payload: Partial<CarrierSpecPayload>): Promise<CarrierSpec> {
+  return http.put<CarrierSpec>(`${BASE}/carrier-specs/${encodeURIComponent(id)}`, payload);
 }
 
-export function deleteCarrier(id: string): Promise<void> {
-  return http.del<void>(`${BASE}/carriers/${encodeURIComponent(id)}`);
+export function deleteCarrierSpec(id: string): Promise<void> {
+  return http.del<void>(`${BASE}/carrier-specs/${encodeURIComponent(id)}`);
 }
 
 // ---------- WIP 规则域（V40：优先级等级 / Hold 类型 / 合批对齐规则） ----------
@@ -918,7 +918,7 @@ export type LocationType =
   | 'edcSet'
   | 'edcReportTpl'
   | 'edcPlan'
-  | 'carrier'
+  | 'carrier_spec'
   | 'reticle'
   | 'inspectionStd'
   | 'consumable'

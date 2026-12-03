@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useResource } from '@cim/data';
 import {
   Can,
   CimButton,
@@ -17,77 +16,64 @@ import {
 import * as api from '@/lib/mdsApi';
 import { MDS_PERMS } from '@/lib/permCodes';
 import { useMasterDetail, type DetailMode } from '@/lib/useMasterDetail';
-import type { Carrier, Equipment } from '@/types';
+import type { CarrierSpec } from '@/types';
 import GuideBar from '@/components/GuideBar';
 
 /**
- * 载具台账（CarrierPage）——SEMI E87 Carrier 口径，AMHS 全链物理载体主数据（V31）。
+ * 载具规格（CarrierSpecPage）——规格层主数据（V45 域重写）。
  *
- * <p>布局为「左列表 + 右详情」主从结构（{@link useMasterDetail} 统一动线）。载具号
- * carrierCode 是 MCS/MES 全链追踪的主键口径，建后不可改；类型/状态挂业务字典
- * （mds.carrier_type / mds.carrier_status）；归属库下拉 = MATERIAL 大类存储设备
- * （Stocker/OHB/NTB）；内容物 currentLotId 是 MES 批次号字符串引用（空 = 空载具）。</p>
+ * <p>两层架构：规格层归 MDS（本页维护类型/尺寸/槽数与三大寿命阈值），逐台实例
+ * 归 MES（mes_carrier，批量创建/绑定/清洗在 MES 侧）。阈值随
+ * {@code mds.carrier.spec.changed} 单向下发 MES 投影，MES 绑定守门实时读投影。
+ * 布局为「左列表 + 右详情」主从结构（{@link useMasterDetail} 统一动线）；
+ * specCode 参与 MES 载具号生成（{prefix}{spec_code}-{流水}），建后不可改。</p>
  */
 
-const NO_EQP: Equipment[] = [];
-
-interface CarrierFormState {
-  carrierCode: string;
-  carrierName: string;
+interface SpecFormState {
+  specCode: string;
+  specName: string;
   carrierType: string;
   waferSize: string;
   capacity: string;
-  status: string;
-  homeEquipmentId: string;
-  currentLotId: string;
-  waferQty: string;
+  cleanLimit: string;
+  useCountLimit: string;
+  usageTimeLimitMinutes: string;
   enabled: boolean;
 }
 
-function formFrom(row: Carrier | null): CarrierFormState {
+function formFrom(row: CarrierSpec | null): SpecFormState {
   return {
-    carrierCode: row?.carrierCode ?? '',
-    carrierName: row?.carrierName ?? '',
+    specCode: row?.specCode ?? '',
+    specName: row?.specName ?? '',
     carrierType: row?.carrierType ?? '',
     waferSize: row?.waferSize ?? '',
     capacity: row?.capacity != null ? String(row.capacity) : '',
-    status: row?.status ?? '',
-    homeEquipmentId: row?.homeEquipmentId ?? '',
-    currentLotId: row?.currentLotId ?? '',
-    waferQty: row?.waferQty != null ? String(row.waferQty) : '',
+    cleanLimit: row?.cleanLimit != null ? String(row.cleanLimit) : '',
+    useCountLimit: row?.useCountLimit != null ? String(row.useCountLimit) : '',
+    usageTimeLimitMinutes: row?.usageTimeLimitMinutes != null ? String(row.usageTimeLimitMinutes) : '',
     enabled: row?.enabled ?? true,
   };
 }
 
 const EMPTY_JSON = JSON.stringify(formFrom(null));
 
-export default function CarrierPage() {
+const numOrNull = (v: string) => (v === '' ? null : Number(v));
+
+export default function CarrierSpecPage() {
   const { t } = useTranslation();
   const toast = useToast();
   const typeDict = useDict('mds.carrier_type');
-  const statusDict = useDict('mds.carrier_status');
 
-  // 归属库下拉 = MATERIAL 大类设备（Stocker/OHB/NTB 等存储设备）
-  const eqpRes = useResource(({ signal }) => api.listEquipments({ view: 'amhs' }, signal));
-  const equipmentOptions = useMemo(
-    () =>
-      (eqpRes.data ?? NO_EQP).map((e) => ({
-        value: e.id,
-        label: `${e.equipmentCode} ${e.equipmentName}`,
-      })),
-    [eqpRes.data],
-  );
-
-  const [form, setForm] = useState<CarrierFormState>(() => formFrom(null));
+  const [form, setForm] = useState<SpecFormState>(() => formFrom(null));
   const initialJsonRef = useRef(EMPTY_JSON);
   const modeRef = useRef<DetailMode>('view');
 
-  const md = useMasterDetail<Carrier>({
-    fetchList: (signal) => api.listCarriers(undefined, signal),
-    remove: (id) => api.deleteCarrier(id),
-    lockType: 'carrier',
+  const md = useMasterDetail<CarrierSpec>({
+    fetchList: (signal) => api.listCarrierSpecs(undefined, signal),
+    remove: (id) => api.deleteCarrierSpec(id),
+    lockType: 'carrier_spec',
     filter: (r, kw) =>
-      r.carrierCode.toLowerCase().includes(kw) || r.carrierName.toLowerCase().includes(kw),
+      r.specCode.toLowerCase().includes(kw) || r.specName.toLowerCase().includes(kw),
     isDirty: () => modeRef.current !== 'view' && JSON.stringify(form) !== initialJsonRef.current,
   });
   modeRef.current = md.mode;
@@ -103,34 +89,33 @@ export default function CarrierPage() {
     md.enterCreate();
   };
 
-  const openEdit = async (row: Carrier) => {
+  const openEdit = async (row: CarrierSpec) => {
     if (!(await md.enterEdit(row))) return;
     setForm(formFrom(row));
     initialJsonRef.current = JSON.stringify(formFrom(row));
   };
 
   const save = async () => {
-    if (!form.carrierName.trim()) {
+    if (!form.specName.trim()) {
       toast.error(t('mds.common.errNameRequired'));
       return;
     }
     md.setBusy(true);
     try {
       const payload = {
-        carrierName: form.carrierName.trim(),
+        specName: form.specName.trim(),
         carrierType: form.carrierType || null,
         waferSize: form.waferSize || null,
-        capacity: form.capacity === '' ? null : Number(form.capacity),
-        status: form.status || null,
-        homeEquipmentId: form.homeEquipmentId || null,
-        currentLotId: form.currentLotId.trim() || null,
-        waferQty: form.waferQty === '' ? null : Number(form.waferQty),
+        capacity: numOrNull(form.capacity),
+        cleanLimit: numOrNull(form.cleanLimit),
+        useCountLimit: numOrNull(form.useCountLimit),
+        usageTimeLimitMinutes: numOrNull(form.usageTimeLimitMinutes),
         enabled: form.enabled,
       };
       const ret =
         md.mode === 'create'
-          ? await api.createCarrier({ carrierCode: form.carrierCode.trim(), ...payload })
-          : await api.updateCarrier(md.selected!.id, payload);
+          ? await api.createCarrierSpec({ specCode: form.specCode.trim(), ...payload })
+          : await api.updateCarrierSpec(md.selected!.id, payload);
       toast.success(t('mds.common.saved'));
       md.saved(ret.id);
     } catch (e) {
@@ -140,17 +125,16 @@ export default function CarrierPage() {
     }
   };
 
-  const columns = useMemo<Array<DataTableColumn<Carrier>>>(
+  const columns = useMemo<Array<DataTableColumn<CarrierSpec>>>(
     () => [
-      { key: 'carrierCode', titleKey: 'mds.carrier.code', width: 130, mono: true },
-      { key: 'carrierName', titleKey: 'mds.carrier.name', width: 200, ellipsis: true, render: (r) => <span className="flow-name-main">{r.carrierName}</span> },
+      { key: 'specCode', titleKey: 'mds.carrier.code', width: 120, mono: true },
+      { key: 'specName', titleKey: 'mds.carrier.name', width: 200, ellipsis: true, render: (r) => <span className="flow-name-main">{r.specName}</span> },
       { key: 'carrierType', titleKey: 'mds.carrier.type', width: 110, render: (r) => r.carrierType ?? '—' },
-      { key: 'waferSize', titleKey: 'mds.carrier.waferSize', width: 90, render: (r) => (r.waferSize ? `${r.waferSize}"` : '—') },
+      { key: 'waferSize', titleKey: 'mds.carrier.waferSize', width: 100, render: (r) => (r.waferSize ? `${r.waferSize}"` : '—') },
       { key: 'capacity', titleKey: 'mds.carrier.capacity', width: 90, render: (r) => r.capacity ?? '—' },
-      { key: 'status', titleKey: 'mds.carrier.status', width: 110, render: (r) => r.status ?? '—' },
-      { key: 'homeEquipmentCode', titleKey: 'mds.carrier.homeEqp', width: 140, render: (r) => r.homeEquipmentCode ?? '—' },
-      { key: 'currentLotId', titleKey: 'mds.carrier.lot', width: 140, mono: true, render: (r) => r.currentLotId ?? '—' },
-      { key: 'waferQty', titleKey: 'mds.carrier.qty', width: 90, render: (r) => r.waferQty ?? '—' },
+      { key: 'cleanLimit', titleKey: 'mds.carrier.cleanLimit', width: 100, render: (r) => r.cleanLimit ?? '—' },
+      { key: 'useCountLimit', titleKey: 'mds.carrier.useCountLimit', width: 110, render: (r) => r.useCountLimit ?? '—' },
+      { key: 'usageTimeLimitMinutes', titleKey: 'mds.carrier.timeLimit', width: 130, render: (r) => (r.usageTimeLimitMinutes != null ? `${r.usageTimeLimitMinutes}` : '—') },
       {
         key: 'enabled',
         titleKey: 'mds.topo.status',
@@ -168,12 +152,12 @@ export default function CarrierPage() {
 
   const headerActions = md.mode === 'view' && md.selected ? (
     <>
-      <Can perm={MDS_PERMS.carrier.update}>
+      <Can perm={MDS_PERMS.carrierSpec.update}>
         <CimButton type="primary" size="small" onClick={() => void openEdit(md.selected!)}>
           {t('mds.common.edit')}
         </CimButton>
       </Can>
-      <Can perm={MDS_PERMS.carrier.delete}>
+      <Can perm={MDS_PERMS.carrierSpec.delete}>
         <CimButton size="small" danger onClick={() => void md.doDelete(md.selected!)}>
           {t('mds.common.delete')}
         </CimButton>
@@ -181,10 +165,10 @@ export default function CarrierPage() {
     </>
   ) : null;
 
-  const fields = useMemo<Array<FormField<CarrierFormState>>>(
+  const fields = useMemo<Array<FormField<SpecFormState>>>(
     () => [
-      { kind: 'text', key: 'carrierCode', labelKey: 'mds.carrier.code', mono: true, disabled: md.mode !== 'create', required: md.mode === 'create' },
-      { kind: 'text', key: 'carrierName', labelKey: 'mds.carrier.name', required: true },
+      { kind: 'text', key: 'specCode', labelKey: 'mds.carrier.code', mono: true, disabled: md.mode !== 'create', required: md.mode === 'create', hint: md.mode === 'create' ? t('mds.carrier.specCodeHint') : undefined },
+      { kind: 'text', key: 'specName', labelKey: 'mds.carrier.name', required: true },
       {
         kind: 'select',
         key: 'carrierType',
@@ -194,33 +178,20 @@ export default function CarrierPage() {
       },
       { kind: 'select', key: 'waferSize', labelKey: 'mds.carrier.waferSize', dict: 'mds.wafer_size', allowClear: true },
       { kind: 'number', key: 'capacity', labelKey: 'mds.carrier.capacity', min: 0 },
-      {
-        kind: 'select',
-        key: 'status',
-        labelKey: 'mds.carrier.status',
-        allowClear: true,
-        options: statusDict.items.filter((i) => !i.disabled).map((i) => ({ value: i.value, label: i.label })),
-      },
-      {
-        kind: 'select',
-        key: 'homeEquipmentId',
-        labelKey: 'mds.carrier.homeEqp',
-        allowClear: true,
-        options: equipmentOptions,
-      },
-      { kind: 'text', key: 'currentLotId', labelKey: 'mds.carrier.lot', mono: true },
-      { kind: 'number', key: 'waferQty', labelKey: 'mds.carrier.qty', min: 0 },
+      { kind: 'number', key: 'cleanLimit', labelKey: 'mds.carrier.cleanLimit', min: 0, hint: t('mds.carrier.cleanLimitHint') },
+      { kind: 'number', key: 'useCountLimit', labelKey: 'mds.carrier.useCountLimit', min: 0, hint: t('mds.carrier.useCountLimitHint') },
+      { kind: 'number', key: 'usageTimeLimitMinutes', labelKey: 'mds.carrier.timeLimit', min: 0, hint: t('mds.carrier.timeLimitHint') },
       { kind: 'switch', key: 'enabled', labelKey: 'mds.topo.status' },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [equipmentOptions, typeDict.items, statusDict.items],
+    [md.mode, typeDict.items, t],
   );
 
   return (
     <Page>
       <GuideBar />
       <div className="op-layout">
-        <DataTable<Carrier>
+        <DataTable<CarrierSpec>
           titleKey="mds.carrier.listTitle"
           columns={columns}
           rows={md.rows}
@@ -230,14 +201,14 @@ export default function CarrierPage() {
           onRetry={md.res.refresh}
           search={{ value: md.keyword, onChange: md.setKeyword, placeholderKey: 'mds.carrier.searchPlaceholder' }}
           headActions={
-            <Can perm={MDS_PERMS.carrier.create}>
+            <Can perm={MDS_PERMS.carrierSpec.create}>
               <CimButton type="primary" size="small" onClick={openCreate}>
                 {t('mds.common.create')}
               </CimButton>
             </Can>
           }
           actions={
-            <Can perm={MDS_PERMS.carrier.delete}>
+            <Can perm={MDS_PERMS.carrierSpec.delete}>
               <CimButton
                 size="small"
                 danger
@@ -266,7 +237,7 @@ export default function CarrierPage() {
                   <h3 className="op-detail-title">{t('mds.carrier.createTitle')}</h3>
                 ) : (
                   <>
-                    <h3 className="op-detail-title">{md.selected!.carrierCode}</h3>
+                    <h3 className="op-detail-title">{md.selected!.specCode}</h3>
                     <span className={md.selected!.enabled ? 'flow-status flow-status-active' : 'flow-status flow-status-disabled'}>
                       {md.selected!.enabled ? t('mds.topo.enabled') : t('mds.topo.disabled')}
                     </span>
@@ -292,7 +263,7 @@ export default function CarrierPage() {
                 fields={fields}
                 value={form}
                 disabled={md.mode === 'view'}
-                onChange={(patch: Record<string, unknown>) => setForm((f) => ({ ...f, ...(patch as Partial<CarrierFormState>) }))}
+                onChange={(patch: Record<string, unknown>) => setForm((f) => ({ ...f, ...(patch as Partial<SpecFormState>) }))}
                 columns={2}
               />
             </div>

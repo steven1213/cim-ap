@@ -56,7 +56,7 @@ type Level = Exclude<
   | 'edcSet'
   | 'edcReportTpl'
   | 'edcPlan'
-  | 'carrier'
+  | 'carrier_spec'
   | 'reticle'
   | 'inspectionStd'
   | 'consumable'
