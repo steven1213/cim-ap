@@ -6,11 +6,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.math.BigDecimal;
 import java.util.List;
 
+import com.cim.mes.server.carrier.CarrierStatus;
+import com.cim.mes.server.carrier.MesCarrier;
+import com.cim.mes.server.carrier.MesCarrierRepository;
 import com.cim.mes.server.order.domain.Lot;
 import com.cim.mes.server.order.domain.LotClass;
 import com.cim.mes.server.order.domain.LotRepository;
 import com.cim.mes.server.order.domain.LotStatus;
 import com.cim.mes.server.order.domain.LotType;
+import com.cim.mes.server.order.domain.OrderSource;
+import com.cim.mes.server.order.domain.ProductOrderCommand;
+import com.cim.mes.server.order.domain.ProductOrderService;
 import com.cim.mes.server.order.domain.WorkOrder;
 import com.cim.mes.server.order.domain.WorkOrderRepository;
 import com.cim.mes.server.order.domain.WorkOrderService;
@@ -48,6 +54,8 @@ class MesExecutionServiceTest {
     @Autowired private WorkOrderService workOrderService;
     @Autowired private MesEquipmentRepository equipmentRepository;
     @Autowired private MesEquipmentStateHistRepository equipmentHistRepository;
+    @Autowired private MesCarrierRepository carrierRepository;
+    @Autowired private ProductOrderService productOrderService;
 
     @BeforeEach
     void clean() {
@@ -59,6 +67,7 @@ class MesExecutionServiceTest {
         // （trackIn 成功后不 trackOut，设备留 PRD——不复用）
         equipmentHistRepository.deleteAll();
         equipmentRepository.deleteAll();
+        carrierRepository.deleteAll();
         seedEquipment("EQP-A", "SBY");
         seedEquipment("EQP-B", "SBY");
         seedEquipment("EQP-C", "SBY");
@@ -308,6 +317,115 @@ class MesExecutionServiceTest {
                 .getStatus()).isEqualTo(WorkOrderStatus.RUNNING);
     }
 
+    // ---------------------------------------------------------------- 收口联动
+
+    @Test
+    void reportedStepBlocksReEntryUntilMoveOut() {
+        seedGraph("FLOW-E1");
+        seedLot("LOT-E1", "FLOW-E1", "10");
+        executionService.moveIn("LOT-E1", "u", null);
+        executionService.trackIn("LOT-E1", new MesExecutionService.TrackInReq("EQP-A", null, null, null, null), "u");
+        executionService.trackOut("LOT-E1", new MesExecutionService.TrackOutReq(
+                new BigDecimal("10"), null, null, null, null, null), "u");
+
+        // 报工防重门：trackOut 后未出站，重进站/重上机都会重复报工——拒绝
+        assertThatThrownBy(() -> executionService.moveIn("LOT-E1", "u", null))
+                .isInstanceOf(BizException.class)
+                .extracting(e -> ((BizException) e).getI18nKey())
+                .isEqualTo("mes.biz.execution.stepReported");
+        assertThatThrownBy(() -> executionService.trackIn("LOT-E1",
+                new MesExecutionService.TrackInReq("EQP-B", null, null, null, null), "u"))
+                .isInstanceOf(BizException.class)
+                .extracting(e -> ((BizException) e).getI18nKey())
+                .isEqualTo("mes.biz.execution.stepReported");
+
+        // 出站推进指针后恢复正常流转
+        executionService.moveOut("LOT-E1", "u");
+        executionService.moveIn("LOT-E1", "u", null);
+        assertThat(lotRepository.findByLotNoAndDeletedFalse("LOT-E1").orElseThrow()
+                .getCurrentOperationCode()).isEqualTo("OP-200");
+    }
+
+    @Test
+    void completingLastLotClosesWorkOrderAndRollsUpToOrder() {
+        // 收口联动（§A1）：完工量是批次账的投影——全部批次终态即工单自动收口并回写订单
+        ProductOrderCommand poCmd = new ProductOrderCommand(
+                OrderSource.LOCAL, null, null, null, null, "收口联动测试单", "PRODUCT-WO", "V1", null,
+                new BigDecimal("10"), "EA", 5, null, null, null, "UPSERT", null);
+        var po = productOrderService.createLocal(poCmd);
+        productOrderService.confirm(po.getOrderNo());
+
+        seedGraph("FLOW-W1");
+        WorkOrder wo = new WorkOrder();
+        wo.setId("wo-close-1");
+        wo.setWorkOrderNo("WO-CLOSE-1");
+        wo.setProductOrderId(po.getId());
+        wo.setFlowCode("FLOW-W1");
+        wo.setFlowVersion(1L);
+        wo.setQtyPlanned(new BigDecimal("10"));
+        wo.setQtyReleased(new BigDecimal("10"));
+        wo.setStatus(WorkOrderStatus.RUNNING);
+        workOrderRepository.save(wo);
+
+        Lot lot = seedLot("LOT-W1", "FLOW-W1", "10");
+        lot.setWorkOrderId("wo-close-1");
+        lot.setWorkOrderNo("WO-CLOSE-1");
+        lotRepository.save(lot);
+
+        executionService.moveIn("LOT-W1", "u", null);
+        executionService.trackIn("LOT-W1", new MesExecutionService.TrackInReq("EQP-A", null, null, null, null), "u");
+        executionService.trackOut("LOT-W1", new MesExecutionService.TrackOutReq(
+                new BigDecimal("10"), new BigDecimal("1"), "破片", null, null, null), "u");
+        executionService.moveOut("LOT-W1", "u");
+        executionService.moveIn("LOT-W1", "u", null);
+        executionService.trackIn("LOT-W1", new MesExecutionService.TrackInReq("EQP-B", null, null, null, null), "u");
+        executionService.trackOut("LOT-W1", new MesExecutionService.TrackOutReq(
+                new BigDecimal("9"), null, null, null, null, null), "u");
+        executionService.complete("LOT-W1", "u");
+
+        WorkOrder closed = workOrderRepository.findByWorkOrderNoAndDeletedFalse("WO-CLOSE-1").orElseThrow();
+        assertThat(closed.getStatus()).isEqualTo(WorkOrderStatus.COMPLETED);
+        assertThat(closed.getQtyCompleted()).isEqualByComparingTo("9");
+        assertThat(closed.getQtyScrapped()).isEqualByComparingTo("1");
+        // 订单汇总同事务回写：完工 9 + 报废 1 = 订单量 10 → 订单自动 COMPLETED
+        assertThat(productOrderService.require(po.getOrderNo()).getStatus().name()).isEqualTo("COMPLETED");
+    }
+
+    @Test
+    void completingLotAutoUnbindsCarrier() {
+        // 收口联动（§A3）：批次完工后载具自动回 DIRTY 进清洗闭环，双侧账同步解指
+        seedGraph("FLOW-U1");
+        Lot uLot = seedLot("LOT-U1", "FLOW-U1", "10");
+        uLot.setCarrierId("CAR-U1"); // seedLot 缺省指向 CAR-TEST-01（不存在），这里对齐真实绑定
+        lotRepository.save(uLot);
+        MesCarrier carrier = new MesCarrier();
+        carrier.setId("car-u1");
+        carrier.setCarrierNo("CAR-U1");
+        carrier.setSpecCode("SPEC-U");
+        carrier.setStatus(CarrierStatus.IN_USE);
+        carrier.setCleanCount(0);
+        carrier.setUseCount(1);
+        carrier.setUsageMinutes(0);
+        carrier.setBoundAt(java.time.LocalDateTime.now());
+        carrier.setCurrentLotNo("LOT-U1");
+        carrierRepository.save(carrier);
+
+        executionService.moveIn("LOT-U1", "u", null);
+        executionService.trackIn("LOT-U1", new MesExecutionService.TrackInReq("EQP-A", null, null, null, null), "u");
+        executionService.trackOut("LOT-U1", new MesExecutionService.TrackOutReq(
+                new BigDecimal("10"), null, null, null, null, null), "u");
+        executionService.moveOut("LOT-U1", "u");
+        executionService.moveIn("LOT-U1", "u", null);
+        executionService.trackIn("LOT-U1", new MesExecutionService.TrackInReq("EQP-B", null, null, null, null), "u");
+        executionService.trackOut("LOT-U1", new MesExecutionService.TrackOutReq(
+                new BigDecimal("10"), null, null, null, null, null), "u");
+        executionService.complete("LOT-U1", "u");
+
+        MesCarrier after = carrierRepository.findByCarrierNoAndDeletedFalse("CAR-U1").orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(CarrierStatus.DIRTY);
+        assertThat(after.getCurrentLotNo()).isNull();
+        assertThat(lotRepository.findByLotNoAndDeletedFalse("LOT-U1").orElseThrow().getCarrierId()).isNull();
+    }
 
     // ---------------------------------------------------------------- 造数
 

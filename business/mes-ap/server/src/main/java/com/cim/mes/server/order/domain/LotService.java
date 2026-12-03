@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.cim.core.port.IdGenerator;
+import com.cim.mes.server.carrier.MesCarrierService;
+import com.cim.mes.server.execution.StepState;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -27,6 +29,7 @@ public class LotService {
     private final WorkOrderRepository workOrderRepository;
     private final WorkOrderService workOrderService;
     private final ProductOrderService productOrderService;
+    private final MesCarrierService carrierService;
     private final LotEventRecorder eventRecorder;
     private final IdGenerator idGenerator;
 
@@ -98,20 +101,32 @@ public class LotService {
     /**
      * 作废批次：状态置 CANCELLED，占用数量同事务退回工单，并追加不可篡改履历。
      * 已发放批次不允许"回到未发放"——发生过的事实不能因一次点击被抹掉。
+     *
+     * <p>锁纪律与执行域统一（写锁读）：作废与过站/报工并发时基于最新账面守门。
+     * 在机批次（TRACKED_IN）是设备互斥占用账，作废会让设备悬挂 PRD——必须先下机报工。</p>
      */
     @Transactional
     public Lot cancel(String lotNo, String reason) {
-        Lot lot = require(lotNo);
+        Lot lot = repository.findForUpdateByLotNo(lotNo)
+                .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND, "mes.biz.lot.notFound", lotNo));
         if (lot.getStatus() == LotStatus.COMPLETED || lot.getStatus() == LotStatus.CANCELLED
                 || lot.getQtyCompleted().signum() > 0 || lot.getQtyScrapped().signum() > 0) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mes.biz.lot.cancelInvalid", lotNo);
+        }
+        if (lot.getStepState() != null && StepState.TRACKED_IN.name().equals(lot.getStepState())) {
+            throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mes.biz.lot.cancelTrackedIn", lotNo);
         }
         LotStatus from = lot.getStatus();
         lot.setStatus(LotStatus.CANCELLED);
         lot.setCancelReason(reason);
         lot.setCancelledAt(LocalDateTime.now());
+        lot.setTrackInEqpId(null);
+        lot.setTrackInChamberId(null);
+        lot.setTrackInAt(null);
         repository.save(lot);
 
+        // 载具终态自动解绑（收口联动）：作废批次释放载具回清洗闭环（Lot→Carrier 锁序）
+        carrierService.unbindForLot(lotNo);
         workOrderService.recordLot(lot.getWorkOrderNo(), lot.getQty().negate());
         append(lot, LotEvent.CANCEL, from, LotStatus.CANCELLED,
                 lot.getQty().negate(), reason, null);

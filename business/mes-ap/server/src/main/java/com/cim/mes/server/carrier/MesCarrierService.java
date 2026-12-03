@@ -170,7 +170,13 @@ public class MesCarrierService {
     @Transactional
     public BindResult bind(String carrierNo, BindReq req) {
         String lotNo = req.lotNo() == null ? "" : req.lotNo().trim();
-        // 写锁：载具计数账唯一入口
+        // 全局锁序 Lot → Carrier（与执行域 Lot→Equipment 同构）：先锁批次账，
+        // 并发双绑同一批次在这里串行化——后到者必然看到 carrierId 已被占用；
+        // 载具侧计数账随后在同一事务内加锁，无反向环。
+        Lot lot = lotRepository.findForUpdateByLotNo(lotNo)
+                .filter(l -> l.getStatus() != LotStatus.CANCELLED)
+                .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
+                        "mes.biz.carrier.lotNotFound", lotNo));
         MesCarrier carrier = carrierRepository.findForUpdateByCarrierNo(carrierNo)
                 .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
                         "mes.biz.carrier.notFound", carrierNo));
@@ -183,10 +189,6 @@ public class MesCarrierService {
         if (!MesCarrierSpecProjectionService.STATE_ACTIVE.equals(spec.getState())) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mes.biz.carrier.specDisabled", spec.getSpecCode());
         }
-        Lot lot = lotRepository.findByLotNoAndDeletedFalse(lotNo)
-                .filter(l -> l.getStatus() != LotStatus.CANCELLED)
-                .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
-                        "mes.biz.carrier.lotNotFound", lotNo));
         if (lot.getCarrierId() != null && !lot.getCarrierId().isBlank()
                 && !lot.getCarrierId().equals(carrierNo)) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mes.biz.carrier.lotBound",
@@ -233,14 +235,55 @@ public class MesCarrierService {
 
     @Transactional
     public CarrierView unbind(String carrierNo) {
+        // 预读定位批次号（不加锁），随后按 Lot→Carrier 全局锁序加锁——
+        // 与批次终态自动解绑（unbindForLot，Lot→Carrier）成对互斥，无交叉死锁。
+        MesCarrier peek = carrierRepository.findByCarrierNoAndDeletedFalse(carrierNo)
+                .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
+                        "mes.biz.carrier.notFound", carrierNo));
+        if (peek.getStatus() != CarrierStatus.IN_USE || peek.getCurrentLotNo() == null) {
+            throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mes.biz.carrier.unbindNotAllowed", carrierNo);
+        }
+        String lotNo = peek.getCurrentLotNo();
+        Lot lot = lotRepository.findForUpdateByLotNo(lotNo)
+                .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
+                        "mes.biz.carrier.lotNotFound", lotNo));
         MesCarrier carrier = carrierRepository.findForUpdateByCarrierNo(carrierNo)
                 .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
                         "mes.biz.carrier.notFound", carrierNo));
-        if (carrier.getStatus() != CarrierStatus.IN_USE || carrier.getCurrentLotNo() == null) {
+        // 预读与加锁之间被并发改动（如自动解绑已跑过）：按最新账面重新守门
+        if (carrier.getStatus() != CarrierStatus.IN_USE || !lotNo.equals(carrier.getCurrentLotNo())) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mes.biz.carrier.unbindNotAllowed", carrierNo);
         }
-        String lotNo = carrier.getCurrentLotNo();
-        // 用过必脏：解绑即 DIRTY；使用时长按绑定/解绑差值累加（清洗后复位）
+        unbindLocked(carrier, lot);
+        return toView(carrier, specRepository.findBySpecCodeAndDeletedFalse(carrier.getSpecCode()).orElse(null));
+    }
+
+    /**
+     * 批次终态自动解绑（A3 收口联动）：批次完工/作废时由订单域同事务调用，载具回 DIRTY
+     * 进入清洗闭环，不再依赖人工解绑。调用方已持批次写锁，此处重入无害。
+     * 载具投影缺失或双侧账不一致时只清批次侧孤儿引用——终态流转不被载具脏账阻塞。
+     */
+    @Transactional
+    public void unbindForLot(String lotNo) {
+        Lot lot = lotRepository.findForUpdateByLotNo(lotNo).orElse(null);
+        if (lot == null || lot.getCarrierId() == null || lot.getCarrierId().isBlank()) {
+            return;
+        }
+        MesCarrier carrier = carrierRepository.findForUpdateByCarrierNo(lot.getCarrierId()).orElse(null);
+        if (carrier == null || carrier.getStatus() != CarrierStatus.IN_USE
+                || !lotNo.equals(carrier.getCurrentLotNo())) {
+            String orphan = lot.getCarrierId();
+            lot.setCarrierId(null);
+            lotRepository.save(lot);
+            log.warn("[mes-carrier] 自动解绑：载具账不一致，仅清批次孤儿引用 lot={} carrierId={}", lotNo, orphan);
+            return;
+        }
+        unbindLocked(carrier, lot);
+    }
+
+    /** 解绑核心（Lot/Carrier 双写锁已在手）：用过必脏 + 使用时长按绑定差值累计 + 双侧解指。 */
+    private void unbindLocked(MesCarrier carrier, Lot lot) {
+        String lotNo = lot.getLotNo();
         CarrierStatus before = carrier.getStatus();
         if (carrier.getBoundAt() != null) {
             long minutes = Math.max(0, Duration.between(carrier.getBoundAt(), LocalDateTime.now()).toMinutes());
@@ -250,13 +293,10 @@ public class MesCarrierService {
         carrier.setBoundAt(null);
         carrier.setStatus(CarrierStatus.DIRTY);
         carrierRepository.save(carrier);
-        lotRepository.findByLotNoAndDeletedFalse(lotNo).ifPresent(lot -> {
-            lot.setCarrierId(null);
-            lotRepository.save(lot);
-        });
-        eventRecorder.append(carrierNo, CarrierEventType.UNBIND, before, CarrierStatus.DIRTY,
+        lot.setCarrierId(null);
+        lotRepository.save(lot);
+        eventRecorder.append(carrier.getCarrierNo(), CarrierEventType.UNBIND, before, CarrierStatus.DIRTY,
                 lotNo, null);
-        return toView(carrier, null);
     }
 
     // ------------------------------------------------------------------ 清洗闭环（设计 §4）

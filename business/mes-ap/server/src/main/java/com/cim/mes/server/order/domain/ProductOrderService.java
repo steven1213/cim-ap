@@ -197,8 +197,10 @@ public class ProductOrderService {
                 && nextAssigned.signum() == 0) {
             order.setStatus(ProductOrderStatus.CONFIRMED);
         }
+        // 完工量/报废量任一有增量才判完工（全报废场景 deltaCompleted=0 也算交账；
+        // 拆单/撤销走的是 deltaAssigned，不会误触）
         if (order.getQtyCompleted().add(order.getQtyScrapped()).compareTo(order.getQtyOrdered()) >= 0
-                && deltaCompleted.signum() > 0) {
+                && (deltaCompleted.signum() > 0 || deltaScrapped.signum() > 0)) {
             order.setStatus(ProductOrderStatus.COMPLETED);
             order.setClosedAt(LocalDateTime.now());
             eventPort.productOrderStatus(order, "COMPLETED");

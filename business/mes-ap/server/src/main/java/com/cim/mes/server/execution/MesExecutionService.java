@@ -9,6 +9,7 @@ import com.cim.mes.server.order.domain.Lot;
 import com.cim.mes.server.order.domain.LotRepository;
 import com.cim.mes.server.order.domain.LotStatus;
 import com.cim.mes.server.order.domain.WorkOrderService;
+import com.cim.mes.server.carrier.MesCarrierService;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -48,6 +49,7 @@ public class MesExecutionService {
 
     private final LotRepository lotRepository;
     private final WorkOrderService workOrderService;
+    private final MesCarrierService carrierService;
     private final MesFlowStepRepository stepRepository;
     private final MesLotStepHistRepository histRepository;
     private final MesLotStepHistRecorder histRecorder;
@@ -88,11 +90,13 @@ public class MesExecutionService {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED,
                     "mes.biz.execution.stepMismatch", lotNo, operationCode);
         }
-        requireReleasedNotHold(lot);
         requireCarrierBound(lot);
         if (StepState.TRACKED_IN.name().equals(lot.getStepState())) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mes.biz.execution.alreadyTrackedIn", lotNo);
         }
+        // 报工防重门（C6）：本步已 TRACK_OUT 说明已交过证据，重进站会重复报工——
+        // 必须先出站流转（moveOut）推进指针或完工
+        requireNotReported(lot, step);
         histRecorder.append(lot, step, StepEventType.MOVE_IN, userId,
                 null, null, null, null, null, null, null, null);
         log.info("[mes-exec] MOVE_IN lot={} step={} op={}",
@@ -111,6 +115,8 @@ public class MesExecutionService {
             throw BizException.of(BizCode.PARAM_INVALID, "mes.biz.execution.eqpRequired");
         }
         requireMoveInDone(lot, step);
+        // 报工防重门（C6）：trackIn 同样受本步 TRACK_OUT 履历拦截（防 trackOut 后重入上机）
+        requireNotReported(lot, step);
         // —— 设备校验链（锁序 Lot → Equipment，无反向环）——
         MesEquipment eqp = equipmentRepository.findForUpdateByEquipmentCode(req.eqpId())
                 .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
@@ -242,6 +248,9 @@ public class MesExecutionService {
                     "mes.biz.execution.completeInstead", lotNo);
         }
         lot.setCurrentOperationCode(advance.next().getOperationCode());
+        // 出站即离开本步：清在机痕迹（track_in_* 只描述「当前在机」状态，设备/载具
+        // 互斥账靠 step_state 守门，这里清字段防跨步残留脏数据）
+        clearTrackInResidue(lot);
         lotRepository.save(lot);
         histRecorder.append(lot, step, StepEventType.MOVE_OUT, userId,
                 null, null, null, null, null, null, null, null);
@@ -266,9 +275,14 @@ public class MesExecutionService {
         lot.setQtyCompleted(lot.getQty().subtract(lot.getQtyScrapped()));
         lot.setCompletedAt(LocalDateTime.now());
         lot.setStepState(StepState.IDLE.name());
+        clearTrackInResidue(lot);
         lotRepository.save(lot);
         histRecorder.append(lot, step, StepEventType.COMPLETE, userId,
                 null, null, null, null, null, null, null, null);
+        // 载具终态自动解绑（收口联动 §A3）：载具回 DIRTY 进清洗闭环，不再依赖人工解绑
+        carrierService.unbindForLot(lotNo);
+        // 工单完工投影（收口联动 §A1）：本工单全部批次终态即自动收口并回写生产订单
+        workOrderService.closeIfAllLotsTerminal(lot.getWorkOrderNo());
         log.info("[mes-exec] COMPLETE lot={} from={}", lotNo, from);
         return lot;
     }
@@ -349,6 +363,22 @@ public class MesExecutionService {
                 lot.getLotNo(), step.getOperationCode(), StepEventType.TRACK_OUT)) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mes.biz.execution.trackOutMissing", lot.getLotNo());
         }
+    }
+
+    /** 报工防重门：本步已有 TRACK_OUT 履历 = 证据已交，重进站/重上机都会重复报工。 */
+    private void requireNotReported(Lot lot, MesFlowStep step) {
+        if (histRepository.existsByLotNoAndOperationCodeAndEventTypeAndDeletedFalse(
+                lot.getLotNo(), step.getOperationCode(), StepEventType.TRACK_OUT)) {
+            throw BizException.of(BizCode.OPERATION_NOT_ALLOWED,
+                    "mes.biz.execution.stepReported", lot.getLotNo());
+        }
+    }
+
+    /** 清在机痕迹（track_in_* 只描述「当前在机」；出站/完工/作废后即为残留脏数据）。 */
+    private static void clearTrackInResidue(Lot lot) {
+        lot.setTrackInEqpId(null);
+        lot.setTrackInChamberId(null);
+        lot.setTrackInAt(null);
     }
 
     /** 版本图（按 Lot 引用的 flowCode+flowVersion 精确取——旧批旧路线）。 */

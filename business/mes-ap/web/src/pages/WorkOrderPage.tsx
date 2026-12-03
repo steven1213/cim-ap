@@ -21,9 +21,9 @@ import type { WorkOrderView } from '@/types';
 /**
  * 工单（WorkOrderPage）——与 MDS 同一套「左列表 + 右详情」动线。
  *
- * <p>人工建单引用 ACTIVE 的 MDS Flow 投影；发工/完工/撤销是对象级状态动作贴详情头。
- * 数量守恒（累计不得超订单总量、完工不得超已发工数）、排程窗口（须落在订单计划起止内）、
- * 撤销回退占用数量均由后端守门，本页只做交互。</p>
+ * <p>人工建单引用 ACTIVE 的 MDS Flow 投影；发工/撤销是对象级状态动作贴详情头。
+ * 完工量是批次账的投影：全部批次终态后工单自动收口并回写订单（收口联动），
+ * 本页不再提供人工完工登记。数量守恒、排程窗口、撤销回退均由后端守门，本页只做交互。</p>
  */
 
 interface WorkOrderFormState {
@@ -62,8 +62,6 @@ export default function WorkOrderPage() {
   const initialJsonRef = useRef(JSON.stringify(formFrom(null, '')));
   const modeRef = useRef<DetailMode>('view');
   const [actionBusy, setActionBusy] = useState(false);
-  const [doneQty, setDoneQty] = useState('');
-  const [scrapQty, setScrapQty] = useState('');
 
   // 建单表单的生产订单下拉数据源（后端只暴露列表，前端按 CONFIRMED/IN_PROGRESS 过滤）。
   const ordersRes = useResource(({ signal }) => api.listProductOrders({ signal }));
@@ -85,8 +83,6 @@ export default function WorkOrderPage() {
   useEffect(() => {
     if (md.mode === 'view') {
       setForm(formFrom(md.selected, ''));
-      setDoneQty('');
-      setScrapQty('');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [md.mode, md.selected]);
@@ -189,15 +185,6 @@ export default function WorkOrderPage() {
           {t('wo.action.release')}
         </CimButton>
       </Can>
-      <Can perm={MES_PERMS.workOrder.complete}>
-        <CimButton size="small" disabled={!['RELEASED', 'RUNNING'].includes(md.selected.status) || actionBusy}
-          onClick={() => void act(
-            () => api.completeWorkOrder(md.selected!.workOrderNo,
-              doneQty === '' ? 0 : Number(doneQty), scrapQty === '' ? 0 : Number(scrapQty)),
-            'wo.action.completed')}>
-          {t('wo.action.complete')}
-        </CimButton>
-      </Can>
       <Can perm={MES_PERMS.workOrder.cancel}>
         <CimButton size="small" danger
           disabled={['COMPLETED', 'CANCELLED'].includes(md.selected.status) || actionBusy}
@@ -270,19 +257,6 @@ export default function WorkOrderPage() {
                 }
                 columns={2}
               />
-
-              {md.mode === 'view' && md.selected && ['RELEASED', 'RUNNING'].includes(md.selected.status) && (
-                <div className="pf-bind-section">
-                  <h4 className="ov-section">{t('wo.section.complete')}</h4>
-                  <div className="filter-bar">
-                    <input aria-label={t('wo.action.done')} placeholder={t('wo.action.done')} type="number" min="0" step="any"
-                      value={doneQty} onChange={(e) => setDoneQty(e.target.value)} />
-                    <input aria-label={t('wo.action.scrap')} placeholder={t('wo.action.scrap')} type="number" min="0" step="any"
-                      value={scrapQty} onChange={(e) => setScrapQty(e.target.value)} />
-                    <span className="dim">{t('wo.completeHint', { released: md.selected.qtyReleased })}</span>
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </Panel>

@@ -18,7 +18,6 @@ export const MES_PERMS = {
     view: 'mes:work-order:view',
     create: 'mes:work-order:create',
     release: 'mes:work-order:release',
-    complete: 'mes:work-order:complete',
     cancel: 'mes:work-order:cancel',
   },
   lot: {

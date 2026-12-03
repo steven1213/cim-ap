@@ -1,6 +1,5 @@
 package com.cim.mes.server.order.application;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 import com.cim.mes.server.console.MesPermissions;
@@ -48,23 +47,10 @@ public class WorkOrderController {
         return Result.ok(service.release(workOrderNo));
     }
 
-    @PostMapping("/{workOrderNo}/complete")
-    @PreAuthorize("hasAuthority('" + MesPermissions.WORK_ORDER_COMPLETE + "')")
-    public Result<WorkOrder> complete(@PathVariable String workOrderNo,
-                                      @RequestBody(required = false) CompleteRequest req) {
-        BigDecimal done = req == null ? null : req.qtyCompleted();
-        BigDecimal scrap = req == null ? null : req.qtyScrapped();
-        return Result.ok(service.complete(workOrderNo, done, scrap));
-    }
-
     /** 撤销工单：占用数量同事务退回生产订单。 */
     @PostMapping("/{workOrderNo}/cancel")
     @PreAuthorize("hasAuthority('" + MesPermissions.WORK_ORDER_CANCEL + "')")
     public Result<WorkOrder> cancel(@PathVariable String workOrderNo) {
         return Result.ok(service.cancel(workOrderNo));
-    }
-
-    /** 完工数量（缺省按计划全数合格）。 */
-    public record CompleteRequest(BigDecimal qtyCompleted, BigDecimal qtyScrapped) {
     }
 }

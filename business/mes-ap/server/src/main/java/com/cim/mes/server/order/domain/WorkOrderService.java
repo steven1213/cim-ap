@@ -12,6 +12,8 @@ import com.cim.mes.server.projection.MesMdProjectionRepository;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
+import java.util.Objects;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,7 @@ public class WorkOrderService {
     private static final String FLOW_ACTIVE = "ACTIVE";
 
     private final WorkOrderRepository repository;
+    private final LotRepository lotRepository;
     private final ProductOrderService productOrderService;
     private final MesMdProjectionRepository projectionRepository;
     /** Flow 图投影（版本锚点取图版本；execution 域只读依赖，无循环）。 */
@@ -138,28 +141,49 @@ public class WorkOrderService {
         }
     }
 
-    /** 完工：按合格/报废数量收口，并同事务回写订单汇总。写锁读防并发快照覆盖丢账。 */
+    /**
+     * 工单完工投影（收口联动）：批次完工后由执行域调用——当本工单全部批次到达终态
+     * （COMPLETED / CANCELLED）时，按 Σ批次完工/报废数量自动收口工单，并同事务回写生产订单。
+     *
+     * <p><b>WO 完工量是批次账的投影，不是人工输入</b>（与 RUNNING 同一投影纪律，原人工
+     * 手填完工端点已删除）：作废批次贡献 0（其数量已退回占用账）；有批次仍在制时不动作，
+     * 幂等可重入。锁序延续全域唯一：Lot（调用方已持）→ WO → PO。</p>
+     */
     @Transactional
-    public WorkOrder complete(String workOrderNo, BigDecimal qtyCompleted, BigDecimal qtyScrapped) {
+    public void closeIfAllLotsTerminal(String workOrderNo) {
+        if (workOrderNo == null || workOrderNo.isBlank()) {
+            return;
+        }
         WorkOrder wo = requireForUpdate(workOrderNo);
         if (wo.getStatus() != WorkOrderStatus.RELEASED && wo.getStatus() != WorkOrderStatus.RUNNING) {
-            throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mes.biz.workOrder.statusInvalid", workOrderNo);
+            return;
         }
-        BigDecimal done = qtyCompleted == null ? BigDecimal.ZERO : qtyCompleted;
-        BigDecimal scrap = qtyScrapped == null ? BigDecimal.ZERO : qtyScrapped;
-        if (done.signum() < 0 || scrap.signum() < 0 || done.add(scrap).compareTo(wo.getQtyReleased()) > 0) {
-            throw BizException.of(BizCode.DATA_CONFLICT, "mes.biz.workOrder.qtyExceeded", workOrderNo);
+        List<Lot> lots = lotRepository.findByWorkOrderIdAndDeletedFalse(wo.getId());
+        if (lots.isEmpty()) {
+            return;
         }
-        wo.setStatus(WorkOrderStatus.COMPLETED);
+        boolean allTerminal = lots.stream().allMatch(l ->
+                l.getStatus() == LotStatus.COMPLETED || l.getStatus() == LotStatus.CANCELLED);
+        if (!allTerminal) {
+            return;
+        }
+        BigDecimal done = lots.stream()
+                .filter(l -> l.getStatus() == LotStatus.COMPLETED)
+                .map(Lot::getQtyCompleted).filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal scrap = lots.stream()
+                .filter(l -> l.getStatus() == LotStatus.COMPLETED)
+                .map(Lot::getQtyScrapped).filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
         wo.setQtyCompleted(done);
         wo.setQtyScrapped(scrap);
+        wo.setStatus(WorkOrderStatus.COMPLETED);
         wo.setCompletedAt(LocalDateTime.now());
         repository.save(wo);
 
         // 工单持有的是订单聚合 id，不是 orderNo；按 id 取，避免误用 require(orderNo)
         ProductOrder order = productOrderService.requireById(wo.getProductOrderId());
         productOrderService.recordWorkOrder(order.getOrderNo(), BigDecimal.ZERO, done, scrap);
-        return wo;
     }
 
     /**

@@ -24,7 +24,6 @@ public final class MesBizMessages {
             Map.entry("mes.biz.order.flowNotActive", "工艺路线 {0} 未激活或不存在，不能发工"),
             Map.entry("mes.biz.workOrder.notFound", "工单 {0} 不存在"),
             Map.entry("mes.biz.workOrder.statusInvalid", "工单 {0} 当前状态不允许该操作"),
-            Map.entry("mes.biz.workOrder.qtyExceeded", "工单 {0} 完工数量超出已发工数量"),
             Map.entry("mes.biz.workOrder.cancelInvalid", "工单 {0} 已完工/已报废或已撤销，不能撤销"),
             Map.entry("mes.biz.workOrder.windowInvalid", "工单排程开始时间必须早于结束时间"),
             Map.entry("mes.biz.workOrder.windowMissing", "生产订单 {0} 未维护计划窗口，不能排程工单"),
@@ -35,6 +34,7 @@ public final class MesBizMessages {
             Map.entry("mes.biz.lot.qtyExceeded", "批次数量超出工单 {0} 的待占用数量"),
             Map.entry("mes.biz.lot.statusInvalid", "批次 {0} 当前状态不允许该操作"),
             Map.entry("mes.biz.lot.cancelInvalid", "批次 {0} 已完工/已报废或已作废，不能撤销"),
+            Map.entry("mes.biz.lot.cancelTrackedIn", "批次 {0} 在机（TRACKED_IN），不允许作废：请先下机报工"),
             Map.entry("mes.biz.lot.windowInvalid", "批次排程开始时间必须早于结束时间"),
             Map.entry("mes.biz.lot.windowMissing", "工单 {0} 未维护排程窗口，批次不能排程"),
             Map.entry("mes.biz.lot.windowOutOfRange", "批次排程时间必须落在工单 {0} 的排程窗口内"),
@@ -88,7 +88,8 @@ public final class MesBizMessages {
             Map.entry("mes.biz.execution.pointerInvalid", "批次 {0} 指针工序 {1} 在路线投影中不存在"),
             Map.entry("mes.biz.execution.pointerMissing", "批次 {0} 执行指针未定位"),
             Map.entry("mes.biz.execution.flowNotLinear", "路线 {0} 含分支/返工等节点，超出当前线性执行支持范围"),
-            Map.entry("mes.biz.execution.trackOutMissing", "批次 {0} 当前工序尚未报工，不能出站"));
+            Map.entry("mes.biz.execution.trackOutMissing", "批次 {0} 当前工序尚未报工，不能出站"),
+            Map.entry("mes.biz.execution.stepReported", "批次 {0} 当前工序已报工，不能重复进站/上机；请先出站流转或完工"));
 
     /** 英文（避开 MessageFormat 单引号转义陷阱，不用撇号缩写）。 */
     public static final Map<String, String> EN = Map.ofEntries(
@@ -101,7 +102,6 @@ public final class MesBizMessages {
             Map.entry("mes.biz.order.flowNotActive", "Flow {0} is not active or not found"),
             Map.entry("mes.biz.workOrder.notFound", "Work order {0} not found"),
             Map.entry("mes.biz.workOrder.statusInvalid", "Work order {0} is in a state that forbids this action"),
-            Map.entry("mes.biz.workOrder.qtyExceeded", "Completed quantity exceeds released quantity of work order {0}"),
             Map.entry("mes.biz.workOrder.cancelInvalid", "Work order {0} is completed, scrapped or already cancelled"),
             Map.entry("mes.biz.workOrder.windowInvalid", "Work order scheduled start must be before scheduled end"),
             Map.entry("mes.biz.workOrder.windowMissing", "Product order {0} has no planned window for work order scheduling"),
@@ -112,6 +112,7 @@ public final class MesBizMessages {
             Map.entry("mes.biz.lot.qtyExceeded", "Lot quantity exceeds the pending quantity of work order {0}"),
             Map.entry("mes.biz.lot.statusInvalid", "Lot {0} is in a state that forbids this action"),
             Map.entry("mes.biz.lot.cancelInvalid", "Lot {0} is completed, scrapped or already cancelled"),
+            Map.entry("mes.biz.lot.cancelTrackedIn", "Lot {0} is tracked in on equipment; track out before cancelling"),
             Map.entry("mes.biz.lot.windowInvalid", "Lot scheduled start must be before scheduled end"),
             Map.entry("mes.biz.lot.windowMissing", "Work order {0} has no schedule window for lot scheduling"),
             Map.entry("mes.biz.lot.windowOutOfRange", "Lot schedule must fall within the schedule window of work order {0}"),
@@ -165,5 +166,6 @@ public final class MesBizMessages {
             Map.entry("mes.biz.execution.pointerInvalid", "Lot {0} pointer operation {1} is missing in route projection"),
             Map.entry("mes.biz.execution.pointerMissing", "Lot {0} execution pointer is not positioned"),
             Map.entry("mes.biz.execution.flowNotLinear", "Route {0} contains branch or rework nodes beyond linear execution support"),
-            Map.entry("mes.biz.execution.trackOutMissing", "Lot {0} has no track-out record at the current operation"));
+            Map.entry("mes.biz.execution.trackOutMissing", "Lot {0} has no track-out record at the current operation"),
+            Map.entry("mes.biz.execution.stepReported", "Lot {0} was already reported at this step; move out or complete first"));
 }

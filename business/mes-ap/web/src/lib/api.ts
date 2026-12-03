@@ -114,11 +114,6 @@ export function releaseWorkOrder(workOrderNo: string): Promise<WorkOrderView> {
   return httpClient.post<WorkOrderView>(`/mes/work-orders/${encodeURIComponent(workOrderNo)}/release`);
 }
 
-export function completeWorkOrder(workOrderNo: string, qtyCompleted: number, qtyScrapped: number): Promise<WorkOrderView> {
-  return httpClient.post<WorkOrderView>(`/mes/work-orders/${encodeURIComponent(workOrderNo)}/complete`,
-    { qtyCompleted, qtyScrapped });
-}
-
 /** 撤销工单：后端同事务把占用数量退回生产订单。 */
 export function cancelWorkOrder(workOrderNo: string): Promise<WorkOrderView> {
   return httpClient.post<WorkOrderView>(`/mes/work-orders/${encodeURIComponent(workOrderNo)}/cancel`);

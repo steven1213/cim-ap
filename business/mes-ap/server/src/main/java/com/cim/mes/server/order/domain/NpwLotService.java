@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.cim.core.port.IdGenerator;
+import com.cim.mes.server.carrier.MesCarrierService;
 import com.cim.spring.support.web.BizCode;
 import com.cim.spring.support.web.BizException;
 
@@ -27,6 +28,7 @@ public class NpwLotService {
 
     private final LotRepository lotRepository;
     private final NpwSourceLotRepository sourceRepository;
+    private final MesCarrierService carrierService;
     private final LotEventRecorder eventRecorder;
     private final IdGenerator idGenerator;
 
@@ -81,7 +83,8 @@ public class NpwLotService {
     /** 发放到机台：CREATED → RELEASED，标记 IN_USE；占用数量在建批时已记，不重复计账。 */
     @Transactional
     public Lot release(String lotNo) {
-        Lot lot = requireNpw(lotNo);
+        // 写锁读：发放与作废并发时基于最新账面守门（锁纪律与产品批次一致）
+        Lot lot = requireNpwForUpdate(lotNo);
         if (lot.getStatus() != LotStatus.CREATED) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mes.biz.lot.statusInvalid", lotNo);
         }
@@ -102,7 +105,8 @@ public class NpwLotService {
      */
     @Transactional
     public Lot cancel(String lotNo, String reason) {
-        Lot lot = requireNpw(lotNo);
+        // 写锁读：与发放/建批并发时基于最新账面守门
+        Lot lot = requireNpwForUpdate(lotNo);
         if (lot.getStatus() != LotStatus.CREATED
                 || lot.getNpwStage() == NpwStage.IN_USE
                 || lot.getQtyCompleted().signum() > 0 || lot.getQtyScrapped().signum() > 0) {
@@ -116,6 +120,8 @@ public class NpwLotService {
         lot.setQtyAvailable(BigDecimal.ZERO);
         lotRepository.save(lot);
 
+        // 载具终态自动解绑（收口联动；Lot→Carrier→Source 锁序，无反向环）
+        carrierService.unbindForLot(lotNo);
         NpwSourceLot source = sourceRepository.findForUpdateBySourceLotNo(lot.getSourceLotNo())
                 .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
                         "mes.biz.npw.sourceNotFound", lot.getSourceLotNo()));
@@ -147,6 +153,17 @@ public class NpwLotService {
     @Transactional(readOnly = true)
     public Lot requireNpw(String lotNo) {
         Lot lot = lotRepository.findByLotNoAndDeletedFalse(lotNo)
+                .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND, "mes.biz.lot.notFound", lotNo));
+        if (lot.getLotClass() != LotClass.NPW) {
+            throw BizException.of(BizCode.DATA_NOT_FOUND, "mes.biz.npw.notFound", lotNo);
+        }
+        return lot;
+    }
+
+    /** 写锁读 + NPW 类别守门（发放/作废等写事务的统一入口）。 */
+    @Transactional
+    public Lot requireNpwForUpdate(String lotNo) {
+        Lot lot = lotRepository.findForUpdateByLotNo(lotNo)
                 .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND, "mes.biz.lot.notFound", lotNo));
         if (lot.getLotClass() != LotClass.NPW) {
             throw BizException.of(BizCode.DATA_NOT_FOUND, "mes.biz.npw.notFound", lotNo);

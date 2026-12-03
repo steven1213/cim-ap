@@ -141,6 +141,20 @@ class LotServiceTest {
     }
 
     @Test
+    void trackedInLotCannotBeCancelled() {
+        // 在机批次是设备互斥占用账：作废会让设备悬挂 PRD——必须先下机报工（收口联动裁决）
+        WorkOrder wo = releasedWorkOrder("6");
+        Lot lot = lotService.create(cmd(wo, "4", null, null));
+        Lot released = lotService.release(lot.getLotNo()); // 发放返回的是最新托管实例（版本已随事务推进）
+        released.setStepState("TRACKED_IN");
+        released.setTrackInEqpId("EQP-X");
+        lotRepository.save(released);
+        assertKey(() -> lotService.cancel(lot.getLotNo(), "TEST"), "mes.biz.lot.cancelTrackedIn");
+        assertThat(lotRepository.findByLotNoAndDeletedFalse(lot.getLotNo()).orElseThrow().getStatus())
+                .isEqualTo(LotStatus.RELEASED);
+    }
+
+    @Test
     void onlyReleasedWorkOrderAcceptsLots() {
         ProductOrder order = confirmedOrder(PO_START, PO_END);
         seedActiveFlow();

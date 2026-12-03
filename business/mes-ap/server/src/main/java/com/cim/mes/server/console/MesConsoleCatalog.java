@@ -181,7 +181,6 @@ public final class MesConsoleCatalog {
                 new PermDef(MesPermissions.WORK_ORDER_VIEW, "工单查看"),
                 new PermDef(MesPermissions.WORK_ORDER_CREATE, "工单创建"),
                 new PermDef(MesPermissions.WORK_ORDER_RELEASE, "工单发工"),
-                new PermDef(MesPermissions.WORK_ORDER_COMPLETE, "工单完工"),
                 new PermDef(MesPermissions.WORK_ORDER_CANCEL, "工单撤销"),
                 new PermDef(MesPermissions.LOT_VIEW, "批次查看"),
                 new PermDef(MesPermissions.LOT_CREATE, "批次创建"),

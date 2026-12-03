@@ -58,11 +58,10 @@ public final class MesPermissions {
     public static final String PRODUCT_ORDER_CONFIRM = "mes:product-order:confirm";
     public static final String PRODUCT_ORDER_CANCEL = "mes:product-order:cancel";
 
-    /** 工单。 */
+    /** 工单（完工不再设权限：完工量是批次账的投影，随批次完工自动收口）。 */
     public static final String WORK_ORDER_VIEW = "mes:work-order:view";
     public static final String WORK_ORDER_CREATE = "mes:work-order:create";
     public static final String WORK_ORDER_RELEASE = "mes:work-order:release";
-    public static final String WORK_ORDER_COMPLETE = "mes:work-order:complete";
     public static final String WORK_ORDER_CANCEL = "mes:work-order:cancel";
 
     /** 批次（Lot，WIP 最小追溯单元）。 */

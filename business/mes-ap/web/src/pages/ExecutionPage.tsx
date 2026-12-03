@@ -95,6 +95,12 @@ export default function ExecutionPage() {
     }
   }, [selectedLotNo, refreshDetail]);
 
+  // 切换批次即清空表单（D8）：上机/报工表单带着上一批的设备与数量极易误报工
+  useEffect(() => {
+    setTrackInForm({ eqpId: '', chamberId: '', recipeId: '', paramJson: '' });
+    setTrackOutForm({ qtyGood: '', qtyScrap: '', scrapReason: '', paramJson: '' });
+    setHoldReason('');
+  }, [selectedLotNo]);
 
   const executableLots = (lotsRes.data ?? []).filter(
     (l: LotView) => l.lotClass !== 'NPW' && (l.status === 'RELEASED' || l.status === 'HOLD'));
@@ -144,7 +150,9 @@ export default function ExecutionPage() {
     { key: 'op', titleKey: 'mes.execution.col.currentOp',
       render: (l) => (l as LotView & { currentOperationCode?: string | null }).currentOperationCode ?? '—' },
     { key: 'qty', titleKey: 'mes.execution.col.qty',
-      render: (l) => `${l.qtyCompleted ?? 0}/${l.qty ?? 0}` },
+      // 数量口径（D9）：完工量只在 complete 收口才有值，在制批次显示「完工量/总量」恒为 0/N
+      // 有误导——改为展示批次总量，已发生报废时追加扣减提示
+      render: (l) => `${l.qty ?? 0}${(l.qtyScrapped ?? 0) > 0 ? ` (-${l.qtyScrapped})` : ''}` },
   ];
 
   const histColumns: Array<DataTableColumn<ExecutionHistView>> = [
@@ -304,6 +312,12 @@ export default function ExecutionPage() {
                         toast.error(t('mes.execution.scrapReasonRequired'));
                         return;
                       }
+                      // 报废上限预检（D10）：累计报废不得超出批次总量（后端权威守门，这里是即时反馈）
+                      const scrapRemain = Number(lot.qty ?? 0) - Number(lot.qtyScrapped ?? 0);
+                      if (scrap > scrapRemain) {
+                        toast.error(t('mes.execution.scrapExceeded', { remain: scrapRemain }));
+                        return;
+                      }
                       void run(() => api.trackOutLot(lot.lotNo, {
                         qtyGood: good > 0 ? good : undefined,
                         qtyScrap: scrap > 0 ? scrap : undefined,
@@ -390,7 +404,8 @@ export default function ExecutionPage() {
             {hist.length === 0 ? (
               <EmptyState titleKey="mes.execution.noHist" />
             ) : (
-              <DataTable rows={hist} columns={histColumns} rowKey={(h) => `${h.lotNo}-${h.eventType}-${h.occurredAt}`} />
+              <DataTable rows={hist} columns={histColumns}
+                rowKey={(h) => `${h.occurredAt}-${h.eventType}-${h.stepNo ?? ''}-${h.operationCode ?? ''}-${h.eqpId ?? ''}-${h.qtyGood ?? ''}-${h.qtyScrap ?? ''}-${h.userId ?? ''}`} />
             )}
           </div>
         )}

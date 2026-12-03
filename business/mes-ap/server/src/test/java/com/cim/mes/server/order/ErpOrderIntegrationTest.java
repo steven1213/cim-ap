@@ -6,6 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import com.cim.mes.server.order.domain.Lot;
+import com.cim.mes.server.order.domain.LotClass;
+import com.cim.mes.server.order.domain.LotRepository;
+import com.cim.mes.server.order.domain.LotStatus;
 import com.cim.mes.server.order.domain.OrderSource;
 import com.cim.mes.server.order.domain.ProductOrder;
 import com.cim.mes.server.order.domain.ProductOrderCommand;
@@ -56,6 +60,7 @@ class ErpOrderIntegrationTest {
     @Autowired private ProductOrderRepository productOrderRepository;
     @Autowired private WorkOrderService workOrderService;
     @Autowired private WorkOrderRepository workOrderRepository;
+    @Autowired private LotRepository lotRepository;
     @Autowired private ErpOrderIngestService ingestService;
     @Autowired private ErpOrderInboxRepository inboxRepository;
     @Autowired private MesMdProjectionRepository projectionRepository;
@@ -215,8 +220,22 @@ class ErpOrderIntegrationTest {
                 new BigDecimal("10"), "SITE-CD", null, null, null, null, null);
         assertThat(workOrderService.release(wo.getWorkOrderNo()).getStatus().name()).isEqualTo("RELEASED");
 
-        WorkOrder done = workOrderService.complete(wo.getWorkOrderNo(), new BigDecimal("8"), new BigDecimal("2"));
-        assertThat(done.getStatus().name()).isEqualTo("COMPLETED");
+        // 收口联动：完工量是批次账的投影——全部批次终态后工单自动收口并回写订单
+        Lot lot = new Lot();
+        lot.setLotNo("LOT-ROLL-1");
+        lot.setLotClass(LotClass.PRODUCT);
+        lot.setLotType(com.cim.mes.server.order.domain.LotType.PRODUCTION);
+        lot.setWorkOrderId(wo.getId());
+        lot.setWorkOrderNo(wo.getWorkOrderNo());
+        lot.setQty(new BigDecimal("10"));
+        lot.setUom("EA");
+        lot.setStatus(LotStatus.COMPLETED);
+        lot.setQtyCompleted(new BigDecimal("8"));
+        lot.setQtyScrapped(new BigDecimal("2"));
+        lotRepository.save(lot);
+        workOrderService.closeIfAllLotsTerminal(wo.getWorkOrderNo());
+        assertThat(workOrderRepository.findByWorkOrderNoAndDeletedFalse(wo.getWorkOrderNo()).orElseThrow()
+                .getStatus().name()).isEqualTo("COMPLETED");
 
         ProductOrder rolled = productOrderService.require(order.getOrderNo());
         assertThat(rolled.getQtyAssigned()).isEqualByComparingTo("10");
