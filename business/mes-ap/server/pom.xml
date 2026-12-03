@@ -49,9 +49,26 @@
             <artifactId>cim-i18n-starter</artifactId>
             <version>${cim.version}</version>
         </dependency>
+        <!--
+            域模块 cim-system（sys_menu / sys_permission / RBAC + 平台迁移 V1000）。
+            MES 控制台的菜单驱动路由与权限门依赖它；与 mds/rms/approval 同款做法。
+            漏加会让 SysMenuRepository / SysRbacService 无 Bean → 启动失败。
+        -->
+        <dependency>
+            <groupId>com.cim</groupId>
+            <artifactId>cim-system</artifactId>
+            <version>${cim.version}</version>
+        </dependency>
         <dependency>
             <groupId>com.cim</groupId>
             <artifactId>cim-obs-starter</artifactId>
+            <version>${cim.version}</version>
+        </dependency>
+        <!-- 实时推送（cim-notify-starter）：顶栏通知铃的平台底座（/sys/notify/stream SSE 端点）。
+             顶栏结构五 ap 统一后通知铃为必备元素；本地 Redis 起在 6379（见 application.yml cim.notify）。 -->
+        <dependency>
+            <groupId>com.cim</groupId>
+            <artifactId>cim-notify-starter</artifactId>
             <version>${cim.version}</version>
         </dependency>
         <dependency>

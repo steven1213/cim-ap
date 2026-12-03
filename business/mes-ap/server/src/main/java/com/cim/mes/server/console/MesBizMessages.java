@@ -1,0 +1,123 @@
+package com.cim.mes.server.console;
+
+import java.util.Map;
+
+/**
+ * MES 业务错误文案种子——配合 {@code BizException.of(code, key, args)} 的业务级 i18n 键。
+ *
+ * <p>由 {@link MesConsoleSeedService} 幂等写入 {@code sys_i18n}（scope=SYSTEM，模块=mes），
+ * 管理端可在线维护；键缺失时兜底 {@link com.cim.spring.support.web.BizCode} 默认文案。
+ * 模板占位符用 {@code {0}}/{@code {1}}（MessageFormat 口径）。</p>
+ */
+public final class MesBizMessages {
+
+    private MesBizMessages() {}
+
+    /** 简体中文。 */
+    public static final Map<String, String> ZH = Map.ofEntries(
+            Map.entry("mes.biz.order.notFound", "生产订单 {0} 不存在"),
+            Map.entry("mes.biz.order.erpReadonly", "生产订单 {0} 由 ERP 下发，不可在 MES 修改"),
+            Map.entry("mes.biz.order.statusInvalid", "生产订单 {0} 当前状态不允许该操作"),
+            Map.entry("mes.biz.order.activeWorkOrders", "生产订单 {0} 存在未收口工单，不能取消"),
+            Map.entry("mes.biz.order.qtyBelowAssigned", "生产订单 {0} 新数量小于已拆工单数量"),
+            Map.entry("mes.biz.order.qtyExceeded", "工单数量超出生产订单 {0} 的待拆数量"),
+            Map.entry("mes.biz.order.flowNotActive", "工艺路线 {0} 未激活或不存在，不能发工"),
+            Map.entry("mes.biz.workOrder.notFound", "工单 {0} 不存在"),
+            Map.entry("mes.biz.workOrder.statusInvalid", "工单 {0} 当前状态不允许该操作"),
+            Map.entry("mes.biz.workOrder.qtyExceeded", "工单 {0} 完工数量超出已发工数量"),
+            Map.entry("mes.biz.workOrder.cancelInvalid", "工单 {0} 已完工/已报废或已撤销，不能撤销"),
+            Map.entry("mes.biz.workOrder.windowInvalid", "工单排程开始时间必须早于结束时间"),
+            Map.entry("mes.biz.workOrder.windowMissing", "生产订单 {0} 未维护计划窗口，不能排程工单"),
+            Map.entry("mes.biz.workOrder.windowOutOfRange", "工单排程时间必须落在生产订单 {0} 的计划窗口内"),
+            Map.entry("mes.biz.workOrder.activeLots", "工单 {0} 存在未作废批次，请先撤销批次"),
+            Map.entry("mes.biz.lot.notFound", "批次 {0} 不存在"),
+            Map.entry("mes.biz.lot.workOrderNotReleased", "工单 {0} 尚未发工，不能建批"),
+            Map.entry("mes.biz.lot.qtyExceeded", "批次数量超出工单 {0} 的待占用数量"),
+            Map.entry("mes.biz.lot.statusInvalid", "批次 {0} 当前状态不允许该操作"),
+            Map.entry("mes.biz.lot.cancelInvalid", "批次 {0} 已完工/已报废或已作废，不能撤销"),
+            Map.entry("mes.biz.lot.windowInvalid", "批次排程开始时间必须早于结束时间"),
+            Map.entry("mes.biz.lot.windowMissing", "工单 {0} 未维护排程窗口，批次不能排程"),
+            Map.entry("mes.biz.lot.windowOutOfRange", "批次排程时间必须落在工单 {0} 的排程窗口内"),
+            Map.entry("mes.biz.npw.notFound", "NPW 批次 {0} 不存在"),
+            Map.entry("mes.biz.npw.sourceNotFound", "NPW 片源批次 {0} 不存在"),
+            Map.entry("mes.biz.npw.sourceUnavailable", "NPW 片源批次 {0} 当前不可用"),
+            Map.entry("mes.biz.npw.qtyExceeded", "NPW 批次数量超出片源批次 {0} 的可用片数"),
+            Map.entry("mes.biz.npw.cancelInvalid", "NPW 批次 {0} 已发放/已完工或已作废，不能撤销"),
+            Map.entry("mes.biz.carrier.notFound", "载具 {0} 不存在"),
+            Map.entry("mes.biz.carrier.noDuplicate", "载具编号 {0} 已存在"),
+            Map.entry("mes.biz.carrier.specNotFound", "载具规格投影 {0} 不存在（等待 MDS 下发或用演示种子兜底）"),
+            Map.entry("mes.biz.carrier.specDisabled", "载具规格 {0} 已停用，不能批量创建选型"),
+            Map.entry("mes.biz.carrier.batchInvalid", "批量创建数量必须为正整数"),
+            Map.entry("mes.biz.carrier.batchTooMany", "单次批量创建不能超过 {0} 台"),
+            Map.entry("mes.biz.carrier.prefixInvalid", "实例号前缀 {0} 非法（仅限字母/数字/短横线，≤16 位）"),
+            Map.entry("mes.biz.carrier.bindNotAllowed", "载具 {0} 当前状态不允许绑定（须为 AVAILABLE）"),
+            Map.entry("mes.biz.carrier.lotNotFound", "批次 {0} 不存在或已作废"),
+            Map.entry("mes.biz.carrier.lotBound", "批次 {0} 已绑定载具 {1}"),
+            Map.entry("mes.biz.carrier.qtyExceeded", "批次 {0} 数量超出载具规格槽数 {1}"),
+            Map.entry("mes.biz.carrier.thresholdReached", "载具 {0} 已达寿命阈值（{1}），绑定被拒并置脏待清洗"),
+            Map.entry("mes.biz.carrier.unbindNotAllowed", "载具 {0} 当前不在使用中，不能解绑"),
+            Map.entry("mes.biz.carrier.cleanNotAllowed", "载具 {0} 当前状态不允许该清洗动作"),
+            Map.entry("mes.biz.carrier.holdNotAllowed", "载具 {0} 当前状态不允许停用（使用中请先解绑）"),
+            Map.entry("mes.biz.carrier.releaseNotAllowed", "载具 {0} 不在停用状态，不能恢复"),
+            Map.entry("mes.biz.carrier.scrapNotAllowed", "载具 {0} 使用中，请先解绑再报废"),
+            Map.entry("mes.biz.carrier.alreadyScrapped", "载具 {0} 已报废（终态）"),
+            Map.entry("mes.biz.carrier.scrapReasonRequired", "报废必须填写原因"),
+            Map.entry("mes.biz.acl.mappingMissing", "ERP 编码映射缺失: {0}"),
+            Map.entry("mes.biz.acl.mappingNotFound", "ERP 编码映射 {0} 不存在"),
+            Map.entry("mes.biz.acl.invalidPayload", "ERP 订单报文字段非法: {0}"),
+            Map.entry("mes.biz.acl.translationFailed", "ERP 订单翻译失败: {0}"));
+
+    /** 英文（避开 MessageFormat 单引号转义陷阱，不用撇号缩写）。 */
+    public static final Map<String, String> EN = Map.ofEntries(
+            Map.entry("mes.biz.order.notFound", "Product order {0} not found"),
+            Map.entry("mes.biz.order.erpReadonly", "Product order {0} came from ERP and cannot be modified in MES"),
+            Map.entry("mes.biz.order.statusInvalid", "Product order {0} is in a state that forbids this action"),
+            Map.entry("mes.biz.order.activeWorkOrders", "Product order {0} has open work orders and cannot be cancelled"),
+            Map.entry("mes.biz.order.qtyBelowAssigned", "New quantity is below the assigned quantity of order {0}"),
+            Map.entry("mes.biz.order.qtyExceeded", "Work order quantity exceeds the pending quantity of order {0}"),
+            Map.entry("mes.biz.order.flowNotActive", "Flow {0} is not active or not found"),
+            Map.entry("mes.biz.workOrder.notFound", "Work order {0} not found"),
+            Map.entry("mes.biz.workOrder.statusInvalid", "Work order {0} is in a state that forbids this action"),
+            Map.entry("mes.biz.workOrder.qtyExceeded", "Completed quantity exceeds released quantity of work order {0}"),
+            Map.entry("mes.biz.workOrder.cancelInvalid", "Work order {0} is completed, scrapped or already cancelled"),
+            Map.entry("mes.biz.workOrder.windowInvalid", "Work order scheduled start must be before scheduled end"),
+            Map.entry("mes.biz.workOrder.windowMissing", "Product order {0} has no planned window for work order scheduling"),
+            Map.entry("mes.biz.workOrder.windowOutOfRange", "Work order schedule must fall within the planned window of order {0}"),
+            Map.entry("mes.biz.workOrder.activeLots", "Work order {0} has open lots; cancel them first"),
+            Map.entry("mes.biz.lot.notFound", "Lot {0} not found"),
+            Map.entry("mes.biz.lot.workOrderNotReleased", "Work order {0} is not released and cannot accept lots"),
+            Map.entry("mes.biz.lot.qtyExceeded", "Lot quantity exceeds the pending quantity of work order {0}"),
+            Map.entry("mes.biz.lot.statusInvalid", "Lot {0} is in a state that forbids this action"),
+            Map.entry("mes.biz.lot.cancelInvalid", "Lot {0} is completed, scrapped or already cancelled"),
+            Map.entry("mes.biz.lot.windowInvalid", "Lot scheduled start must be before scheduled end"),
+            Map.entry("mes.biz.lot.windowMissing", "Work order {0} has no schedule window for lot scheduling"),
+            Map.entry("mes.biz.lot.windowOutOfRange", "Lot schedule must fall within the schedule window of work order {0}"),
+            Map.entry("mes.biz.npw.notFound", "NPW lot {0} not found"),
+            Map.entry("mes.biz.npw.sourceNotFound", "NPW source lot {0} not found"),
+            Map.entry("mes.biz.npw.sourceUnavailable", "NPW source lot {0} is not available"),
+            Map.entry("mes.biz.npw.qtyExceeded", "NPW lot quantity exceeds available wafers of source lot {0}"),
+            Map.entry("mes.biz.npw.cancelInvalid", "NPW lot {0} is released, completed or already cancelled"),
+            Map.entry("mes.biz.carrier.notFound", "Carrier {0} not found"),
+            Map.entry("mes.biz.carrier.noDuplicate", "Carrier number {0} already exists"),
+            Map.entry("mes.biz.carrier.specNotFound", "Carrier spec projection {0} not found (waiting for MDS event or demo seed)"),
+            Map.entry("mes.biz.carrier.specDisabled", "Carrier spec {0} is disabled and cannot be selected for batch creation"),
+            Map.entry("mes.biz.carrier.batchInvalid", "Batch creation quantity must be a positive integer"),
+            Map.entry("mes.biz.carrier.batchTooMany", "Batch creation is limited to {0} carriers per call"),
+            Map.entry("mes.biz.carrier.prefixInvalid", "Carrier number prefix {0} is invalid (alphanumeric/dash only, max 16 chars)"),
+            Map.entry("mes.biz.carrier.bindNotAllowed", "Carrier {0} cannot be bound in its current state (AVAILABLE required)"),
+            Map.entry("mes.biz.carrier.lotNotFound", "Lot {0} not found or already cancelled"),
+            Map.entry("mes.biz.carrier.lotBound", "Lot {0} is already bound to carrier {1}"),
+            Map.entry("mes.biz.carrier.qtyExceeded", "Lot {0} quantity exceeds carrier spec slots {1}"),
+            Map.entry("mes.biz.carrier.thresholdReached", "Carrier {0} reached its life threshold ({1}); bind rejected and carrier set dirty for cleaning"),
+            Map.entry("mes.biz.carrier.unbindNotAllowed", "Carrier {0} is not in use"),
+            Map.entry("mes.biz.carrier.cleanNotAllowed", "Carrier {0} is in a state that forbids this cleaning action"),
+            Map.entry("mes.biz.carrier.holdNotAllowed", "Carrier {0} cannot be held in its current state (unbind first while in use)"),
+            Map.entry("mes.biz.carrier.releaseNotAllowed", "Carrier {0} is not on hold"),
+            Map.entry("mes.biz.carrier.scrapNotAllowed", "Carrier {0} is in use; unbind before scrapping"),
+            Map.entry("mes.biz.carrier.alreadyScrapped", "Carrier {0} is already scrapped (terminal)"),
+            Map.entry("mes.biz.carrier.scrapReasonRequired", "A scrap reason is required"),
+            Map.entry("mes.biz.acl.mappingMissing", "Missing ERP code mapping: {0}"),
+            Map.entry("mes.biz.acl.mappingNotFound", "ERP code mapping {0} not found"),
+            Map.entry("mes.biz.acl.invalidPayload", "Invalid ERP order payload: {0}"),
+            Map.entry("mes.biz.acl.translationFailed", "ERP order translation failed: {0}"));
+}
