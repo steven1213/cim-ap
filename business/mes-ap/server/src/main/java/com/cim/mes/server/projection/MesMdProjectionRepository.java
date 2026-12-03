@@ -12,6 +12,10 @@ public interface MesMdProjectionRepository extends JpaRepository<MesMdProjection
 
     Optional<MesMdProjection> findByDomainAndEntityIdAndDeletedFalse(String domain, String entityId);
 
+    /** 工单发工前校验：指定 Flow 编码必须是 ACTIVE 投影（不跨库查 MDS）。 */
+    Optional<MesMdProjection> findFirstByDomainAndEntityCodeAndStateAndDeletedFalse(
+            String domain, String entityCode, String state);
+
     /** 派工热路径：按域 + 站点取生效投影（本库查询，不跨 AP）。 */
     @Query("""
             select p from MesMdProjection p

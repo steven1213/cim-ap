@@ -35,6 +35,10 @@ public class MdProjectionService {
     /** 消费组：同组内负载均衡；MES 只需一个消费实例。 */
     public static final String GROUP_MES_PROJECTION = "mes-projection";
 
+    /** 域编码（与 MDS 发布侧契约对齐；本 AP 自持常量，禁跨 AP 直引发布方类）。 */
+    public static final String DOMAIN_PRODUCT = "PRODUCT";
+    public static final String STATE_ACTIVE = "ACTIVE";
+
     private final MesMdProjectionRepository repository;
     private final IdGenerator idGenerator;
     private final ObjectMapper objectMapper;

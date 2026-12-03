@@ -30,4 +30,22 @@ public class ProjectionController {
             @RequestParam(required = false) String state) {
         return Result.ok(repository.lookup(domain, siteCode, state));
     }
+
+    /**
+     * 建单可选产品：MDS 的 PRODUCT 域投影中「启用」的产品（state=ACTIVE）。
+     *
+     * <p>只读本库投影，不跨 AP 直调 MDS；返回轻量 DTO 而非整行投影。
+     * 产品描述取投影 name（MDS 的 productName）——下单时点快照带入订单。</p>
+     */
+    @GetMapping("/available-products")
+    public Result<List<AvailableProduct>> availableProducts() {
+        return Result.ok(repository.lookup(MdProjectionService.DOMAIN_PRODUCT, null,
+                MdProjectionService.STATE_ACTIVE).stream()
+                .map(p -> new AvailableProduct(p.getEntityCode(), p.getName()))
+                .toList());
+    }
+
+    /** 产品下拉项（编码 + 名称/描述）。 */
+    public record AvailableProduct(String productCode, String productName) {
+    }
 }

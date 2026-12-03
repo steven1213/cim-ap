@@ -42,6 +42,8 @@ public class ProductAdminService {
     private final CimTechnologyRepository technologyRepository;
     private final SysDictService dictService;
     private final NamingRuleAdminService namingRuleService;
+    /** MDS → MES 主数据分发：产品启停/变更同事务发事件（MQ 未装配时 no-op）。 */
+    private final com.cim.mds.server.distribution.MdReleasePublisher mdReleasePublisher;
 
     // ------------------------------------------------------------------ 视图 / 请求
 
@@ -84,7 +86,9 @@ public class ProductAdminService {
         CimProduct entity = new CimProduct();
         entity.setProductCode(code);
         apply(entity, req);
-        return toView(productRepository.save(entity));
+        CimProduct saved = productRepository.save(entity);
+        publish(saved);
+        return toView(saved);
     }
 
     @Transactional
@@ -99,7 +103,9 @@ public class ProductAdminService {
         entity.setEnabled(req.enabled() == null || req.enabled());
         applyOptional(entity, req);
         clearLock(entity);
-        return toView(productRepository.save(entity));
+        CimProduct saved = productRepository.save(entity);
+        publish(saved);
+        return toView(saved);
     }
 
     @Transactional
@@ -107,10 +113,25 @@ public class ProductAdminService {
         CimProduct entity = requireProduct(id);
         assertNotLockedByOther(entity.getOccupied(), entity.getOccupiedBy());
         entity.setDeleted(Boolean.TRUE);
-        productRepository.save(entity);
+        CimProduct saved = productRepository.save(entity);
+        // 删除 = 下游不再可选，按禁用发布（幂等：state=DISABLED）
+        mdReleasePublisher.publishProduct(
+                new com.cim.mds.server.distribution.MdReleasePublisher.ProductState(
+                        saved.getId(), saved.getProductCode(), saved.getProductName(),
+                        saved.getVersion(), saved.getTenantId()),
+                false);
     }
 
     // ------------------------------------------------------------------ 内部
+
+    /** 产品变更经 outbox 发 MES（值对象，不直引本域实体到 distribution 包）。 */
+    private void publish(CimProduct p) {
+        mdReleasePublisher.publishProduct(
+                new com.cim.mds.server.distribution.MdReleasePublisher.ProductState(
+                        p.getId(), p.getProductCode(), p.getProductName(),
+                        p.getVersion(), p.getTenantId()),
+                !Boolean.FALSE.equals(p.getEnabled()));
+    }
 
     private CimProduct requireProduct(String id) {
         return productRepository.findById(id)
