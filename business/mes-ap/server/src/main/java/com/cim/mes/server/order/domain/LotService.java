@@ -79,7 +79,9 @@ public class LotService {
     /** 发放批次：CREATED → RELEASED，占用数量在建批时已记，不重复计账。 */
     @Transactional
     public Lot release(String lotNo) {
-        Lot lot = require(lotNo);
+        // 写锁读：发工即写指针上下文与 WO 投影，延续数量账写锁纪律（路线执行设计 §4.1）
+        Lot lot = repository.findForUpdateByLotNo(lotNo)
+                .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND, "mes.biz.lot.notFound", lotNo));
         if (lot.getStatus() != LotStatus.CREATED) {
             throw BizException.of(BizCode.OPERATION_NOT_ALLOWED, "mes.biz.lot.statusInvalid", lotNo);
         }
@@ -88,6 +90,8 @@ public class LotService {
         repository.save(lot);
         append(lot, LotEvent.RELEASE, LotStatus.CREATED, LotStatus.RELEASED,
                 BigDecimal.ZERO, null, null);
+        // WO 状态投影：首个批次发工 → WO 自动 RUNNING（WO 状态是 Lot 数据的投影，非人工输入）
+        workOrderService.markRunningIfReleased(lot.getWorkOrderNo());
         return lot;
     }
 

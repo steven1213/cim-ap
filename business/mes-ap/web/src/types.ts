@@ -243,3 +243,70 @@ export interface CarrierSpecView {
   mdsVersion: number;
   syncedAt: string | null;
 }
+
+// ---------------------------------------------------------------- 路线执行（V8）
+
+/** 批次执行视图（执行上下文内嵌的 Lot 摘要）。 */
+export interface ExecutionLotView {
+  lotNo: string;
+  status: string | null;
+  stepState: string | null;
+  flowCode: string | null;
+  flowVersion: number | null;
+  currentOperationCode: string | null;
+  carrierId: string | null;
+  qty: number | null;
+  qtyCompleted: number | null;
+  qtyScrapped: number | null;
+  holdReason: string | null;
+  trackInEqpId: string | null;
+  trackInChamberId: string | null;
+  trackInAt: string | null;
+}
+
+/** Flow 图节点投影（执行视角）。 */
+export interface ExecutionStepView {
+  stepNo: number | null;
+  stepId: string;
+  stepType: string;
+  stepCode: string | null;
+  stepName: string | null;
+  operationCode: string | null;
+  recipeRef: string | null;
+  equipType: string | null;
+  holdPoint: boolean | null;
+}
+
+/** 执行上下文（当前步 + 下一站预览 PFI）。 */
+export interface ExecutionContextView {
+  lot: ExecutionLotView;
+  current: ExecutionStepView | null;
+  next: ExecutionStepView | null;
+  atEnd: boolean;
+}
+
+/** Move 事务链履历行（五要素）。 */
+export interface ExecutionHistView {
+  lotNo: string;
+  stepNo: number | null;
+  operationCode: string | null;
+  stepName: string | null;
+  eventType: string;
+  eqpId: string | null;
+  chamberId: string | null;
+  recipeId: string | null;
+  userId: string | null;
+  paramJson: string | null;
+  qtyGood: number | null;
+  qtyScrap: number | null;
+  scrapReason: string | null;
+  occurredAt: string | null;
+}
+
+/** Flow 图投影（整图）。 */
+export interface FlowGraphView {
+  flowCode: string | null;
+  flowVersion: number | null;
+  steps: Array<ExecutionStepView & { flowState: string | null }>;
+  edges: Array<{ fromStepId: string; toStepId: string; edgeType: string; conditionExpr: string | null }>;
+}

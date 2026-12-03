@@ -44,6 +44,11 @@ export const MES_PERMS = {
   carrierSpec: {
     view: 'mes:carrier-spec:view',
   },
+  execution: {
+    view: 'mes:execution:view',
+    operate: 'mes:execution:operate',
+    release: 'mes:execution:release',
+  },
   erpMapping: { manage: 'mes:erp-mapping:manage' },
   // 平台管理组（端点在本 ap 暴露的 cim-system 控制器上，码源平台 sys:*）
   dict: {

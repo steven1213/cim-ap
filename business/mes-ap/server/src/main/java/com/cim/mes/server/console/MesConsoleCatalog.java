@@ -62,6 +62,13 @@ public final class MesConsoleCatalog {
         m.add(dir("grp.execution", "nav.group.execution", 20));
         m.add(menu("projections", "grp.execution", "/projections", "ProjectionPage",
                 "nav.projections", "database", MesPermissions.PROJECTION_VIEW, 10));
+        // —— 路线执行工作台（V8，路线执行设计 §7）——
+        m.add(menu("execution", "grp.execution", "/execution", "ExecutionPage",
+                "nav.execution", "play-circle", MesPermissions.EXECUTION_VIEW, 20));
+        m.add(button("btn.execution.operate", "execution", "nav.execution.action.operate",
+                MesPermissions.EXECUTION_OPERATE, 10));
+        m.add(button("btn.execution.release", "execution", "nav.execution.action.release",
+                MesPermissions.EXECUTION_RELEASE, 20));
 
         // —— 系统配置（对齐 MDS：字典/菜单/权限/角色/多语言走本 ap 暴露的平台端点；
         //    组织/人员只读——主数据在 IAM，经目录代理取数）——
@@ -160,6 +167,9 @@ public final class MesConsoleCatalog {
                 new PermDef(MesPermissions.USER_VIEW, "人员目录查看（只读，主数据在 IAM）"),
                 // —— MES 业务域 ——
                 new PermDef(MesPermissions.PROJECTION_VIEW, "执行态投影查看"),
+                new PermDef(MesPermissions.EXECUTION_VIEW, "路线执行查看"),
+                new PermDef(MesPermissions.EXECUTION_OPERATE, "路线执行操作（过站/报工/暂停）"),
+                new PermDef(MesPermissions.EXECUTION_RELEASE, "路线执行放行（暂停批次恢复）"),
                 new PermDef(MesPermissions.PRODUCT_ORDER_VIEW, "生产订单查看"),
                 new PermDef(MesPermissions.PRODUCT_ORDER_CREATE, "生产订单创建"),
                 new PermDef(MesPermissions.PRODUCT_ORDER_UPDATE, "生产订单草稿编辑"),
@@ -214,6 +224,9 @@ public final class MesConsoleCatalog {
                 new TextDef("nav.dashboard", "工作台", "Dashboard"),
                 new TextDef("nav.group.execution", "执行态", "Execution"),
                 new TextDef("nav.projections", "主数据投影", "Master Data Projections"),
+                new TextDef("nav.execution", "批次执行", "Lot Execution"),
+                new TextDef("nav.execution.action.operate", "执行·过站报工", "Execution · track & move"),
+                new TextDef("nav.execution.action.release", "执行·放行", "Execution · release hold"),
                 new TextDef("nav.group.orders", "订单执行", "Order execution"),
                 new TextDef("nav.productOrders", "生产订单", "Product orders"),
                 new TextDef("nav.workOrders", "工单", "Work orders"),

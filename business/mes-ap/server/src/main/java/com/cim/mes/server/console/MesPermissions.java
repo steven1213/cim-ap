@@ -84,6 +84,13 @@ public final class MesPermissions {
     /** 载具规格投影（MDS 下发的只读视图；V7）。 */
     public static final String CARRIER_SPEC_VIEW = "mes:carrier-spec:view";
 
+    /** 路线执行（V8）：上下文/图/履历只读。 */
+    public static final String EXECUTION_VIEW = "mes:execution:view";
+    /** 路线执行：四段事务 + HOLD（任意执行权限者）。 */
+    public static final String EXECUTION_OPERATE = "mes:execution:operate";
+    /** 路线执行：放行（独立权限——谁都能 Hold、指定职能 Release，Lot-Step 分权）。 */
+    public static final String EXECUTION_RELEASE = "mes:execution:release";
+
     /** ERP 集成待办箱。 */
     public static final String ORDER_INBOX_VIEW = "mes:order-inbox:view";
     public static final String ORDER_INBOX_RESOLVE = "mes:order-inbox:resolve";

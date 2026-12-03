@@ -65,7 +65,26 @@ public final class MesBizMessages {
             Map.entry("mes.biz.acl.mappingMissing", "ERP 编码映射缺失: {0}"),
             Map.entry("mes.biz.acl.mappingNotFound", "ERP 编码映射 {0} 不存在"),
             Map.entry("mes.biz.acl.invalidPayload", "ERP 订单报文字段非法: {0}"),
-            Map.entry("mes.biz.acl.translationFailed", "ERP 订单翻译失败: {0}"));
+            Map.entry("mes.biz.acl.translationFailed", "ERP 订单翻译失败: {0}"),
+            Map.entry("mes.biz.execution.stepMismatch", "批次 {0} 不在工序 {1}，不能按该工序过站"),
+            Map.entry("mes.biz.execution.alreadyTrackedIn", "批次 {0} 已上机，不能重复进站"),
+            Map.entry("mes.biz.execution.eqpRequired", "上机必须填写设备"),
+            Map.entry("mes.biz.execution.moveInFirst", "批次 {0} 当前工序尚未进站"),
+            Map.entry("mes.biz.execution.notTrackedIn", "批次 {0} 未上机，不能下机报工"),
+            Map.entry("mes.biz.execution.qtyRequired", "报工必须提供良品或报废数量（至少一项大于 0）"),
+            Map.entry("mes.biz.execution.scrapReasonRequired", "报废数量大于 0 时必须填写报废原因"),
+            Map.entry("mes.biz.execution.qtyExceeded", "批次 {0} 报废数量超出批次剩余可报废量 {1}"),
+            Map.entry("mes.biz.execution.trackOutFirst", "批次 {0} 已上机，须先下机报工再出站"),
+            Map.entry("mes.biz.execution.completeInstead", "批次 {0} 已到最后一步，请执行完工操作"),
+            Map.entry("mes.biz.execution.notLastStep", "批次 {0} 尚未到最后一步，不能完工"),
+            Map.entry("mes.biz.execution.holdNotAllowed", "批次 {0} 已完工/已作废，不能暂停"),
+            Map.entry("mes.biz.execution.notHold", "批次 {0} 不处于暂停状态"),
+            Map.entry("mes.biz.execution.carrierRequired", "批次 {0} 未绑定载具，不能执行过站"),
+            Map.entry("mes.biz.execution.flowMissing", "批次 {0} 缺少路线锚点，不能执行"),
+            Map.entry("mes.biz.execution.pointerInvalid", "批次 {0} 指针工序 {1} 在路线投影中不存在"),
+            Map.entry("mes.biz.execution.pointerMissing", "批次 {0} 执行指针未定位"),
+            Map.entry("mes.biz.execution.flowNotLinear", "路线 {0} 含分支/返工等节点，超出当前线性执行支持范围"),
+            Map.entry("mes.biz.execution.trackOutMissing", "批次 {0} 当前工序尚未报工，不能出站"));
 
     /** 英文（避开 MessageFormat 单引号转义陷阱，不用撇号缩写）。 */
     public static final Map<String, String> EN = Map.ofEntries(
@@ -119,5 +138,24 @@ public final class MesBizMessages {
             Map.entry("mes.biz.acl.mappingMissing", "Missing ERP code mapping: {0}"),
             Map.entry("mes.biz.acl.mappingNotFound", "ERP code mapping {0} not found"),
             Map.entry("mes.biz.acl.invalidPayload", "Invalid ERP order payload: {0}"),
-            Map.entry("mes.biz.acl.translationFailed", "ERP order translation failed: {0}"));
+            Map.entry("mes.biz.acl.translationFailed", "ERP order translation failed: {0}"),
+            Map.entry("mes.biz.execution.stepMismatch", "Lot {0} is not at operation {1}"),
+            Map.entry("mes.biz.execution.alreadyTrackedIn", "Lot {0} is already tracked in"),
+            Map.entry("mes.biz.execution.eqpRequired", "Equipment is required for track-in"),
+            Map.entry("mes.biz.execution.moveInFirst", "Lot {0} has not moved in at the current operation"),
+            Map.entry("mes.biz.execution.notTrackedIn", "Lot {0} is not tracked in; track-out is not allowed"),
+            Map.entry("mes.biz.execution.qtyRequired", "Track-out requires a good or scrap quantity greater than zero"),
+            Map.entry("mes.biz.execution.scrapReasonRequired", "A scrap reason is required when scrap quantity is positive"),
+            Map.entry("mes.biz.execution.qtyExceeded", "Lot {0} scrap quantity exceeds scrappable remainder {1}"),
+            Map.entry("mes.biz.execution.trackOutFirst", "Lot {0} is tracked in; track out before moving out"),
+            Map.entry("mes.biz.execution.completeInstead", "Lot {0} is at the last step; run complete instead"),
+            Map.entry("mes.biz.execution.notLastStep", "Lot {0} has not reached the last step"),
+            Map.entry("mes.biz.execution.holdNotAllowed", "Lot {0} is completed or cancelled and cannot be held"),
+            Map.entry("mes.biz.execution.notHold", "Lot {0} is not on hold"),
+            Map.entry("mes.biz.execution.carrierRequired", "Lot {0} has no carrier bound; tracking is not allowed"),
+            Map.entry("mes.biz.execution.flowMissing", "Lot {0} has no route anchor"),
+            Map.entry("mes.biz.execution.pointerInvalid", "Lot {0} pointer operation {1} is missing in route projection"),
+            Map.entry("mes.biz.execution.pointerMissing", "Lot {0} execution pointer is not positioned"),
+            Map.entry("mes.biz.execution.flowNotLinear", "Route {0} contains branch or rework nodes beyond linear execution support"),
+            Map.entry("mes.biz.execution.trackOutMissing", "Lot {0} has no track-out record at the current operation"));
 }

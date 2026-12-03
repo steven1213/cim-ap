@@ -89,6 +89,8 @@ public class FlowAdminService {
     private final CimOperationRepository operationRepository;
     private final com.cim.mds.server.reticle.ReticleAccess reticleAccess;
     private final NamingRuleAdminService namingRuleService;
+    /** Flow 结构化图发布（MES 执行投影，路线执行设计 §3.1）。 */
+    private final FlowGraphEventPublisher flowGraphEventPublisher;
     // ICM（V22）：约束校验 / 指派 / KV / 绑定 / 校验明细
     private final FlowValidateService flowValidateService;
     private final CimFlowValidateResultRepository validateResultRepository;
@@ -1093,6 +1095,7 @@ public class FlowAdminService {
         mdReleasePublisher.publishFlow(new com.cim.mds.server.distribution.MdReleasePublisher.FlowState(
                 flow.getId(), flow.getFlowCode(), flow.getFlowName(), flow.getVersion(), flow.getTenantId()),
                 CimFlow.STATUS_ACTIVE);
+        flowGraphEventPublisher.publish(flow, FlowGraphEventPublisher.STATE_ACTIVE);
         return view;
     }
 
@@ -1118,6 +1121,7 @@ public class FlowAdminService {
         mdReleasePublisher.publishFlow(new com.cim.mds.server.distribution.MdReleasePublisher.FlowState(
                 flow.getId(), flow.getFlowCode(), flow.getFlowName(), flow.getVersion(), flow.getTenantId()),
                 CimFlow.STATUS_DISABLED);
+        flowGraphEventPublisher.publish(flow, FlowGraphEventPublisher.STATE_DISABLED);
         return view;
     }
 

@@ -4,7 +4,7 @@
 import { createHttpClient, type RequestOptions } from '@cim/data';
 import { useAuthStore } from '@/store/authStore';
 import type { RawMenuNode } from '@cim/shell';
-import type { CarrierEventView, CarrierSpecView, CarrierView, LotEventView, LotView, MeDto, NpwSourceView, OrderInboxView, ProductOrderView, ProjectionView, WorkOrderView } from '@/types';
+import type { CarrierEventView, CarrierSpecView, CarrierView, ExecutionContextView, ExecutionHistView, ExecutionLotView, FlowGraphView, LotEventView, LotView, MeDto, NpwSourceView, OrderInboxView, ProductOrderView, ProjectionView, WorkOrderView } from '@/types';
 
 export type { ApiError, RequestOptions } from '@cim/data';
 
@@ -284,4 +284,74 @@ export function listCarrierSpecs(
   opts?: RequestOptions,
 ): Promise<CarrierSpecView[]> {
   return httpClient.get<CarrierSpecView[]>('/mes/carrier-specs', params, opts);
+}
+
+// ---------------------------------------------------------------- 路线执行（V8，路线执行设计 §6）
+
+export function getExecutionContext(lotNo: string, opts?: RequestOptions): Promise<ExecutionContextView> {
+  return httpClient.get<ExecutionContextView>(
+    `/mes/execution/lots/${encodeURIComponent(lotNo)}/context`, undefined, opts);
+}
+
+export function listExecutionHist(lotNo: string, opts?: RequestOptions): Promise<ExecutionHistView[]> {
+  return httpClient.get<ExecutionHistView[]>(
+    `/mes/execution/lots/${encodeURIComponent(lotNo)}/hist`, undefined, opts);
+}
+
+export function getFlowGraph(flowCode: string, version: number, opts?: RequestOptions): Promise<FlowGraphView> {
+  return httpClient.get<FlowGraphView>('/mes/execution/flows', { flowCode, version }, opts);
+}
+
+export interface ExecutionTrackInInput {
+  eqpId: string;
+  chamberId?: string;
+  recipeId?: string;
+  recipeVersion?: string;
+  paramJson?: string;
+}
+
+export interface ExecutionTrackOutInput {
+  qtyGood?: number;
+  qtyScrap?: number;
+  scrapReason?: string;
+  recipeId?: string;
+  recipeVersion?: string;
+  paramJson?: string;
+}
+
+export function moveInLot(lotNo: string, operationCode?: string, opts?: RequestOptions): Promise<ExecutionLotView> {
+  return httpClient.post<ExecutionLotView>(
+    `/mes/execution/lots/${encodeURIComponent(lotNo)}/move-in`,
+    operationCode ? { operationCode } : undefined, opts);
+}
+
+export function trackInLot(lotNo: string, input: ExecutionTrackInInput, opts?: RequestOptions): Promise<ExecutionLotView> {
+  return httpClient.post<ExecutionLotView>(
+    `/mes/execution/lots/${encodeURIComponent(lotNo)}/track-in`, input, opts);
+}
+
+export function trackOutLot(lotNo: string, input: ExecutionTrackOutInput, opts?: RequestOptions): Promise<ExecutionLotView> {
+  return httpClient.post<ExecutionLotView>(
+    `/mes/execution/lots/${encodeURIComponent(lotNo)}/track-out`, input, opts);
+}
+
+export function moveOutLot(lotNo: string, opts?: RequestOptions): Promise<ExecutionLotView> {
+  return httpClient.post<ExecutionLotView>(
+    `/mes/execution/lots/${encodeURIComponent(lotNo)}/move-out`, undefined, opts);
+}
+
+export function completeLot(lotNo: string, opts?: RequestOptions): Promise<ExecutionLotView> {
+  return httpClient.post<ExecutionLotView>(
+    `/mes/execution/lots/${encodeURIComponent(lotNo)}/complete`, undefined, opts);
+}
+
+export function holdExecutionLot(lotNo: string, reason?: string, opts?: RequestOptions): Promise<ExecutionLotView> {
+  return httpClient.post<ExecutionLotView>(
+    `/mes/execution/lots/${encodeURIComponent(lotNo)}/hold`,
+    reason ? { reason } : undefined, opts);
+}
+
+export function releaseExecutionLot(lotNo: string, opts?: RequestOptions): Promise<ExecutionLotView> {
+  return httpClient.post<ExecutionLotView>(
+    `/mes/execution/lots/${encodeURIComponent(lotNo)}/release`, undefined, opts);
 }

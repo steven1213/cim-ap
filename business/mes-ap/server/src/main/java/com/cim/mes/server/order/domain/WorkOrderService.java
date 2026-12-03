@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.cim.core.port.IdGenerator;
+import com.cim.mes.server.execution.MesFlowStep;
+import com.cim.mes.server.execution.MesFlowStepRepository;
 import com.cim.mes.server.projection.MesMdProjection;
 import com.cim.mes.server.projection.MesMdProjectionRepository;
 import com.cim.spring.support.web.BizCode;
@@ -31,6 +33,8 @@ public class WorkOrderService {
     private final WorkOrderRepository repository;
     private final ProductOrderService productOrderService;
     private final MesMdProjectionRepository projectionRepository;
+    /** Flow 图投影（版本锚点取图版本；execution 域只读依赖，无循环）。 */
+    private final MesFlowStepRepository flowStepRepository;
     private final IdGenerator idGenerator;
 
     /** 创建工单：必须引用 ACTIVE 的 MDS Flow 投影，数量不得越界。 */
@@ -54,13 +58,21 @@ public class WorkOrderService {
                 .orElseThrow(() -> BizException.of(BizCode.PARAM_INVALID,
                         "mes.biz.order.flowNotActive", flowCode));
 
+        // 路线版本锚点口径统一（路线执行设计 §2.1）：执行取图按 (flowCode, flowVersion)
+        // 对齐结构化图投影的 MDS versionNo（业务版本，同 flowCode 只 activate 一次故唯一）；
+        // 图投影缺失（MQ 未开/种子未落）时降级用 MD 投影 mdsVersion。
+        Long flowVersion = flowStepRepository
+                .findTopByFlowCodeAndDeletedFalseOrderByFlowVersionDesc(flowCode)
+                .map(MesFlowStep::getFlowVersion)
+                .orElse(flow.getMdsVersion());
+
         String id = idGenerator.nextId();
         WorkOrder wo = new WorkOrder();
         wo.setId(id);
         wo.setWorkOrderNo("WO-" + id);
         wo.setProductOrderId(order.getId());
         wo.setFlowCode(flowCode);
-        wo.setFlowVersion(flow.getMdsVersion());
+        wo.setFlowVersion(flowVersion);
         wo.setFlowProjectionId(flow.getId());
         // 订单已不持有 Site；工单站点由执行层显式传入，不回退到订单。
         wo.setSiteCode(siteCode);
@@ -110,6 +122,20 @@ public class WorkOrderService {
         wo.setReleasedAt(LocalDateTime.now());
         repository.save(wo);
         return wo;
+    }
+
+    /**
+     * WO 状态投影：首个批次发工时 RELEASED → RUNNING（路线执行设计 §5）。
+     * <b>WO 状态是 Lot 数据的投影，不是输入</b>——本方法是唯一 RUNNING 写入点，
+     * 不提供人工置 RUNNING 入口。幂等：非 RELEASED 状态不动。
+     */
+    @Transactional
+    public void markRunningIfReleased(String workOrderNo) {
+        WorkOrder wo = requireForUpdate(workOrderNo);
+        if (wo.getStatus() == WorkOrderStatus.RELEASED) {
+            wo.setStatus(WorkOrderStatus.RUNNING);
+            repository.save(wo);
+        }
     }
 
     /** 完工：按合格/报废数量收口，并同事务回写订单汇总。写锁读防并发快照覆盖丢账。 */

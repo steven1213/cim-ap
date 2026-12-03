@@ -97,6 +97,24 @@ public class Lot extends BaseDefData {
     @Column(name = "quality_result", length = 32)
     private String qualityResult;
 
+    // ---------------------------------------------------------------- 执行上下文（路线执行设计 §2.1）
+
+    /** 步内子状态：IDLE 待进站 / TRACKED_IN 已上机（执行域写，订单域不解读）。 */
+    @Column(name = "step_state", length = 16, nullable = false)
+    private String stepState = "IDLE";
+
+    /** TrackIn 设备（TrackOut 一致性校验 + 履历缺省值）。 */
+    @Column(name = "track_in_eqp_id", length = 64)
+    private String trackInEqpId;
+
+    /** TrackIn 腔体。 */
+    @Column(name = "track_in_chamber_id", length = 64)
+    private String trackInChamberId;
+
+    /** TrackIn 时间。 */
+    @Column(name = "track_in_at")
+    private LocalDateTime trackInAt;
+
     /** Split/Merge 谱系锚点：P0 只留列不写，P2 拆合批启用。 */
     @Column(name = "parent_lot_id", length = 64)
     private String parentLotId;
