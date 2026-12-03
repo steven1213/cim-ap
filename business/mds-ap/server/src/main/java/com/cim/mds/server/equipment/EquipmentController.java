@@ -80,6 +80,14 @@ public class EquipmentController {
         return Result.ok(null);
     }
 
+    /** 专用改状态（设备执行域设计 §2.1）：车间高频操作，独立于全量编辑权限。 */
+    @PreAuthorize("hasAuthority('mds:equipment:state')")
+    @PostMapping("/equipments/{id}/state")
+    public Result<EquipmentAdminService.EquipmentView> changeState(
+            @PathVariable String id, @RequestBody EquipmentAdminService.ChangeStateReq req) {
+        return Result.ok(service.changeState(id, req));
+    }
+
     @PreAuthorize("hasAuthority('mds:equipment:view')")
     @GetMapping("/equipments/{id}/capabilities")
     public Result<List<EquipmentAdminService.EqpCapItem>> capabilities(@PathVariable String id) {

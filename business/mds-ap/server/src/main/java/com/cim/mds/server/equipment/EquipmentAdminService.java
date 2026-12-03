@@ -72,6 +72,9 @@ public class EquipmentAdminService {
     private final NamingRuleAdminService namingRuleService;
     private final com.cim.mds.server.flow.FlowAccess flowAccess;
     private final com.cim.mds.server.edc.EdcAdminService edcAdminService;
+    private final EquipmentEventPublisher equipmentEventPublisher;
+    /** 原因码守门走 reason 域门面（包边界棘轮：禁直引跨域 Repository）。 */
+    private final com.cim.mds.server.reason.ReasonCodeAdminService reasonCodeService;
 
     // ------------------------------------------------------------------ 视图 / 请求
 
@@ -172,6 +175,7 @@ public class EquipmentAdminService {
         entity.setProductionMode(requireProductionMode(req.productionMode()));
         entity.setStateCode(requireDictItem(DICT_EQUIP_STATE, req.stateCode(), "stateCode"));
         entity.setOwningDept(directoryClient.requireDeptCode(req.owningDept()));
+        equipmentEventPublisher.publish(entity, EquipmentEventPublisher.STATE_ACTIVE);
         return toView(equipmentRepository.save(entity), cls);
     }
 
@@ -210,7 +214,45 @@ public class EquipmentAdminService {
         entity.setDescription(req.description());
         entity.setEnabled(req.enabled() == null || req.enabled());
         clearLock(entity);
+        equipmentEventPublisher.publish(entity, EquipmentEventPublisher.STATE_ACTIVE);
         return toView(equipmentRepository.save(entity), cls);
+    }
+
+    /**
+     * 专用改状态事务端点（设备执行域设计 §2.1）——车间高频操作，不走全量编辑。
+     * 守门链：存在 → E30 迁移 → UDT/SDT 原因必填（原因码走 reason 域治理）→
+     * 同态幂等；写回同事务发事件（MES 投影覆盖 + 履历 source=PROJECTION）。
+     */
+    public record ChangeStateReq(String stateCode, String reasonCode, String remark) {
+    }
+
+    @Transactional
+    public EquipmentView changeState(String id, ChangeStateReq req) {
+        CimEquipment entity = requireEquipment(id);
+        assertNotLockedByOther(entity);
+        Guards.requireText(req.stateCode(), "stateCode");
+        String newState = requireDictItem(DICT_EQUIP_STATE, req.stateCode(), "stateCode");
+        if (newState.equals(entity.getStateCode())) {
+            return toView(entity, requireClassByCode(entity.getClassCode())); // 同态幂等
+        }
+        // E30 迁移守门（不在 allowlist → OPERATION_NOT_ALLOWED）
+        stateModelService.validateTransition(StateModelAdminService.MODEL_EQUIPMENT,
+                entity.getStateCode(), newState);
+        // UDT/SDT 必须带原因：原因码须 reason 域存活（治理纪律），或备注兜底
+        boolean downtime = "UDT".equals(newState) || "SDT".equals(newState);
+        if (downtime && (req.reasonCode() == null || req.reasonCode().isBlank())
+                && (req.remark() == null || req.remark().isBlank())) {
+            throw BizException.of(BizCode.PARAM_INVALID,
+                    "mds.biz.equipment.stateReasonRequired", newState);
+        }
+        if (req.reasonCode() != null && !req.reasonCode().isBlank()) {
+            reasonCodeService.requireEnabledReason(req.reasonCode().trim());
+        }
+        entity.setStateCode(newState);
+        entity.setRemark(Guards.blankToNull(req.remark()));
+        clearLock(entity);
+        equipmentEventPublisher.publish(entity, EquipmentEventPublisher.STATE_ACTIVE);
+        return toView(equipmentRepository.save(entity), requireClassByCode(entity.getClassCode()));
     }
 
     @Transactional
@@ -229,6 +271,7 @@ public class EquipmentAdminService {
         toolGroupMemberRepository.deleteByEquipmentId(id);
         attrRepository.findByEquipmentIdAndDeletedFalse(id).forEach(attrRepository::delete);
         entity.setDeleted(Boolean.TRUE);
+        equipmentEventPublisher.publish(entity, EquipmentEventPublisher.STATE_DISABLED);
         equipmentRepository.save(entity);
     }
 

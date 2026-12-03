@@ -390,6 +390,14 @@ export function deleteEquipment(id: string): Promise<void> {
   return http.del<void>(`${BASE}/equipments/${encodeURIComponent(id)}`);
 }
 
+/** 专用改状态（设备执行域设计 §2.1）：车间高频操作，独立于全量编辑。 */
+export function changeEquipmentState(
+  id: string,
+  payload: { stateCode: string; reasonCode?: string; remark?: string },
+): Promise<Equipment> {
+  return http.post<Equipment>(`${BASE}/equipments/${encodeURIComponent(id)}/state`, payload);
+}
+
 /** 机台组（ISA-95 Work Center）。 */
 export function listToolGroups(
   params?: { keyword?: string; classCode?: string },

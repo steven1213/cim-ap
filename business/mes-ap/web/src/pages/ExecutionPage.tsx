@@ -95,8 +95,18 @@ export default function ExecutionPage() {
     }
   }, [selectedLotNo, refreshDetail]);
 
+
   const executableLots = (lotsRes.data ?? []).filter(
     (l: LotView) => l.lotClass !== 'NPW' && (l.status === 'RELEASED' || l.status === 'HOLD'));
+
+  // 设备投影（TrackIn 下拉数据源；SBY 且 ACTIVE 可选，其余置灰——后端硬门兜底）
+  const eqpRes = useResource(({ signal }) => api.listExecutionEquipments({ signal }));
+  const eqpOptions = (eqpRes.data ?? []).map((e) => ({
+    value: e.equipmentCode,
+    label: `${e.equipmentCode} · ${e.equipmentName}`,
+    hint: e.stateCode,
+    disabled: e.stateCode !== 'SBY' || e.state === 'DISABLED',
+  }));
 
   const run = async (fn: () => Promise<unknown>, okMsg?: string) => {
     if (!selectedLotNo) return;
@@ -106,6 +116,7 @@ export default function ExecutionPage() {
       if (okMsg) toast.success(okMsg);
       await refreshDetail(selectedLotNo);
       await lotsRes.refresh();
+      await eqpRes.refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -338,8 +349,9 @@ export default function ExecutionPage() {
             {isReleased && isIdle && (
               <FormGrid<TrackInFormState>
                 fields={[
-                  { key: 'eqpId', labelKey: 'mes.execution.form.eqpId', kind: 'text',
-                    required: true, placeholder: ctx.current?.equipType ?? undefined },
+                  { key: 'eqpId', labelKey: 'mes.execution.form.eqpId', kind: 'select',
+                    required: true, options: eqpOptions, showSearch: true,
+                    placeholderKey: 'mes.execution.form.eqpPlaceholder' },
                   { key: 'chamberId', labelKey: 'mes.execution.form.chamberId', kind: 'text' },
                   { key: 'recipeId', labelKey: 'mes.execution.form.recipeId', kind: 'text',
                     placeholder: ctx.current?.recipeRef ?? undefined },

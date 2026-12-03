@@ -19,6 +19,8 @@ export const perms = {
     create: 'mds:equipment:create',
     update: 'mds:equipment:update',
     delete: 'mds:equipment:delete',
+    // 专用改状态（设备执行域设计 §3.4）：车间高频操作，独立于全量编辑
+    state: 'mds:equipment:state',
   },
   capability: {
     view: 'mds:capability:view',

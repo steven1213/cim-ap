@@ -43,6 +43,7 @@ public class EquipmentModule implements MdsDomainModule {
                 new PermDef(MdsPermissions.EQUIPMENT_CREATE, "设备新建"),
                 new PermDef(MdsPermissions.EQUIPMENT_UPDATE, "设备编辑"),
                 new PermDef(MdsPermissions.EQUIPMENT_DELETE, "设备删除"),
+                new PermDef(MdsPermissions.EQUIPMENT_STATE, "设备改状态"),
                 new PermDef(MdsPermissions.CAPABILITY_VIEW, "设备能力查看"),
                 new PermDef(MdsPermissions.CAPABILITY_CREATE, "设备能力新建"),
                 new PermDef(MdsPermissions.CAPABILITY_UPDATE, "设备能力编辑"),
@@ -60,6 +61,7 @@ public class EquipmentModule implements MdsDomainModule {
                         MdsPermissions.EQC_VIEW, MdsPermissions.EQC_CREATE, MdsPermissions.EQC_UPDATE,
                         MdsPermissions.TOOL_GROUP_VIEW, MdsPermissions.TOOL_GROUP_CREATE, MdsPermissions.TOOL_GROUP_UPDATE,
                         MdsPermissions.EQUIPMENT_VIEW, MdsPermissions.EQUIPMENT_CREATE, MdsPermissions.EQUIPMENT_UPDATE,
+                        MdsPermissions.EQUIPMENT_STATE,
                         MdsPermissions.CAPABILITY_VIEW, MdsPermissions.CAPABILITY_CREATE, MdsPermissions.CAPABILITY_UPDATE,
                         MdsPermissions.BANK_VIEW, MdsPermissions.BANK_CREATE, MdsPermissions.BANK_UPDATE),
                 MdsRoles.VIEWER, List.of(
@@ -91,6 +93,8 @@ public class EquipmentModule implements MdsDomainModule {
                 "mds.nav.equipments.action.update", null, MdsPermissions.EQUIPMENT_UPDATE, 20));
         m.add(new MenuDef("btn.equipment.delete", "equipments", MenuType.BUTTON, null, null,
                 "mds.nav.equipments.action.delete", null, MdsPermissions.EQUIPMENT_DELETE, 30));
+        m.add(new MenuDef("btn.equipment.state", "equipments", MenuType.BUTTON, null, null,
+                "mds.nav.equipments.action.state", null, MdsPermissions.EQUIPMENT_STATE, 40));
         m.add(new MenuDef("btn.equipmentClass.create", "equipmentClasses", MenuType.BUTTON, null, null,
                 "mds.nav.equipmentClasses.action.create", null, MdsPermissions.EQC_CREATE, 10));
         m.add(new MenuDef("btn.equipmentClass.update", "equipmentClasses", MenuType.BUTTON, null, null,
@@ -147,21 +151,34 @@ public class EquipmentModule implements MdsDomainModule {
                 new TextDef("mds.nav.banks", "存储区 Bank", "Stocker banks"),
                 new TextDef("mds.nav.banks.action.create", "存储区·新建", "Stocker bank · create"),
                 new TextDef("mds.nav.banks.action.update", "存储区·编辑", "Stocker bank · update"),
-                new TextDef("mds.nav.banks.action.delete", "存储区·删除", "Stocker bank · delete"));
+                new TextDef("mds.nav.banks.action.delete", "存储区·删除", "Stocker bank · delete"),
+                new TextDef("mds.nav.equipments.action.state", "设备·改状态", "Equipment · change state"));
     }
 
     @Override
     public Map<String, String> bizMessagesZh() {
         return Map.of(
                 "mds.biz.equipment.referencedNoDelete",
-                "机台 {0} 已被候选池指派或 EDC 设备映射引用，禁止删除");
+                "机台 {0} 已被候选池指派或 EDC 设备映射引用，禁止删除",
+                "mds.biz.equipment.stateReasonRequired",
+                "状态 {0} 为停机类（UDT/SDT），必须填写原因码或备注",
+                "mds.biz.equipment.reasonNotFound",
+                "原因码 {0} 不存在（须先在原因码页维护）",
+                "mds.biz.equipment.reasonDisabled",
+                "原因码 {0} 已停用");
     }
 
     @Override
     public Map<String, String> bizMessagesEn() {
         return Map.of(
                 "mds.biz.equipment.referencedNoDelete",
-                "Equipment {0} is referenced by assign pools or EDC equip maps, delete forbidden");
+                "Equipment {0} is referenced by assign pools or EDC equip maps, delete forbidden",
+                "mds.biz.equipment.stateReasonRequired",
+                "State {0} is downtime (UDT/SDT): reason code or remark is required",
+                "mds.biz.equipment.reasonNotFound",
+                "Reason code {0} not found (maintain it on the reason-code page first)",
+                "mds.biz.equipment.reasonDisabled",
+                "Reason code {0} is disabled");
     }
 
     @Override

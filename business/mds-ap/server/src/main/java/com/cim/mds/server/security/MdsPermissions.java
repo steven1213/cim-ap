@@ -78,6 +78,8 @@ public final class MdsPermissions {
     public static final String EQUIPMENT_CREATE = "mds:equipment:create";
     public static final String EQUIPMENT_UPDATE = "mds:equipment:update";
     public static final String EQUIPMENT_DELETE = "mds:equipment:delete";
+    /** 设备改状态（专用事务端点；车间高频操作，独立于全量编辑——设备执行域设计 §3.4）。 */
+    public static final String EQUIPMENT_STATE = "mds:equipment:state";
 
     // ---------------- 设备能力（Capability，设备管理域） ----------------
     public static final String CAPABILITY_VIEW = "mds:capability:view";

@@ -46,6 +46,8 @@ class MesExecutionServiceTest {
     @Autowired private LotRepository lotRepository;
     @Autowired private WorkOrderRepository workOrderRepository;
     @Autowired private WorkOrderService workOrderService;
+    @Autowired private MesEquipmentRepository equipmentRepository;
+    @Autowired private MesEquipmentStateHistRepository equipmentHistRepository;
 
     @BeforeEach
     void clean() {
@@ -53,6 +55,25 @@ class MesExecutionServiceTest {
         stepRepository.deleteAll();
         lotRepository.deleteAll();
         workOrderRepository.deleteAll();
+        // 设备执行域（V9）：TrackIn 校验链需要 SBY 设备投影；G1 用例独占 EQP-C
+        // （trackIn 成功后不 trackOut，设备留 PRD——不复用）
+        equipmentHistRepository.deleteAll();
+        equipmentRepository.deleteAll();
+        seedEquipment("EQP-A", "SBY");
+        seedEquipment("EQP-B", "SBY");
+        seedEquipment("EQP-C", "SBY");
+    }
+
+    private void seedEquipment(String code, String stateCode) {
+        MesEquipment e = new MesEquipment();
+        e.setId("eqp-" + code);
+        e.setEquipmentCode(code);
+        e.setEquipmentName(code + "（测试）");
+        e.setStateCode(stateCode);
+        e.setState("ACTIVE");
+        e.setMdsVersion(1L);
+        e.setSyncedAt(java.time.LocalDateTime.now());
+        equipmentRepository.save(e);
     }
 
     // ---------------------------------------------------------------- 图投影
@@ -148,7 +169,7 @@ class MesExecutionServiceTest {
                 .extracting(e -> ((BizException) e).getI18nKey())
                 .isEqualTo("mes.biz.execution.eqpRequired");
 
-        executionService.trackIn("LOT-G1", new MesExecutionService.TrackInReq("EQP-A", null, null, null, null), "u");
+        executionService.trackIn("LOT-G1", new MesExecutionService.TrackInReq("EQP-C", null, null, null, null), "u");
 
         // 报废超量（累计报废 11 > 总量 10）→ 守门
         assertThatThrownBy(() -> executionService.trackOut("LOT-G1", new MesExecutionService.TrackOutReq(
@@ -286,6 +307,7 @@ class MesExecutionServiceTest {
         assertThat(workOrderRepository.findByWorkOrderNoAndDeletedFalse("WO-PROJ-1").orElseThrow()
                 .getStatus()).isEqualTo(WorkOrderStatus.RUNNING);
     }
+
 
     // ---------------------------------------------------------------- 造数
 

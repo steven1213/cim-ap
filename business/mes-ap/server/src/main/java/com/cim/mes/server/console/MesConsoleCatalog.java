@@ -65,6 +65,9 @@ public final class MesConsoleCatalog {
         // —— 路线执行工作台（V8，路线执行设计 §7）——
         m.add(menu("execution", "grp.execution", "/execution", "ExecutionPage",
                 "nav.execution", "play-circle", MesPermissions.EXECUTION_VIEW, 20));
+        // —— 设备执行页（V9，设备执行域设计 §4.1）——
+        m.add(menu("equipExec", "grp.execution", "/equipment-execution", "EquipmentExecutionPage",
+                "nav.equipExec", "tool", MesPermissions.EXECUTION_VIEW, 15));
         m.add(button("btn.execution.operate", "execution", "nav.execution.action.operate",
                 MesPermissions.EXECUTION_OPERATE, 10));
         m.add(button("btn.execution.release", "execution", "nav.execution.action.release",
@@ -225,6 +228,7 @@ public final class MesConsoleCatalog {
                 new TextDef("nav.group.execution", "执行态", "Execution"),
                 new TextDef("nav.projections", "主数据投影", "Master Data Projections"),
                 new TextDef("nav.execution", "批次执行", "Lot Execution"),
+                new TextDef("nav.equipExec", "设备执行", "Equipment Execution"),
                 new TextDef("nav.execution.action.operate", "执行·过站报工", "Execution · track & move"),
                 new TextDef("nav.execution.action.release", "执行·放行", "Execution · release hold"),
                 new TextDef("nav.group.orders", "订单执行", "Order execution"),

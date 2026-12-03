@@ -212,6 +212,21 @@ public class ReasonCodeAdminService {
         codeRepository.save(reason);
     }
 
+    /**
+     * 跨域门面：原因码存在且启用校验（设备改状态 UDT/SDT 原因必填用——
+     * 设备执行域设计 §2.1）。不存在 → 404，停用 → 400；跨域只给判定不给实体
+     * （防腐：调用方拿不到 CimReasonCode 引用）。
+     */
+    public void requireEnabledReason(String reasonCode) {
+        CimReasonCode reason = codeRepository.findByReasonCodeAndDeletedFalse(reasonCode.trim())
+                .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
+                        "mds.biz.equipment.reasonNotFound", reasonCode));
+        if (!Boolean.TRUE.equals(reason.getEnabled())) {
+            throw BizException.of(BizCode.PARAM_INVALID,
+                    "mds.biz.equipment.reasonDisabled", reasonCode);
+        }
+    }
+
     // ---------------------------------------------------------------- 内部
 
     /** 挂父守门：父存在、同类型、非自身、非自身后代（防环）。 */

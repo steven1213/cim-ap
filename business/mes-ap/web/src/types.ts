@@ -310,3 +310,27 @@ export interface FlowGraphView {
   steps: Array<ExecutionStepView & { flowState: string | null }>;
   edges: Array<{ fromStepId: string; toStepId: string; edgeType: string; conditionExpr: string | null }>;
 }
+
+/** 设备投影（执行视角；设备执行域设计 §4.1）。 */
+export interface EquipmentProjectionView {
+  equipmentCode: string;
+  equipmentName: string;
+  classCode: string | null;
+  waferSizes: string | null;
+  batchMin: number | null;
+  batchMax: number | null;
+  stateCode: string;
+  state: string | null;
+  mdsVersion: number | null;
+}
+
+/** 设备状态履历行。 */
+export interface EquipmentHistView {
+  equipmentCode: string;
+  fromState: string;
+  toState: string;
+  reasonCode: string | null;
+  remark: string | null;
+  source: string;
+  occurredAt: string | null;
+}

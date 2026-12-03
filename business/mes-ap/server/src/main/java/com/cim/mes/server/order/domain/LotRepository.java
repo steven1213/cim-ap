@@ -33,4 +33,8 @@ public interface LotRepository extends JpaRepository<Lot, String> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select l from Lot l where l.lotNo = :lotNo and l.deleted = false")
     Optional<Lot> findForUpdateByLotNo(@Param("lotNo") String lotNo);
+
+    /** 设备互斥占用检查（设备执行域设计 §3.1④）：该设备上仍在机（TRACKED_IN）的其他批次。 */
+    List<Lot> findByTrackInEqpIdAndStepStateAndIdNotAndDeletedFalse(
+            String trackInEqpId, String stepState, String idNot);
 }

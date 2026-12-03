@@ -108,6 +108,7 @@ export default function EquipmentPage({ initialKind }: { initialKind?: string } 
   const [editing, setEditing] = useState<Equipment | null>(null);
   const [capping, setCapping] = useState<Equipment | null>(null);
   const [uniting, setUniting] = useState<Equipment | null>(null);
+  const [stating, setStating] = useState<Equipment | null>(null);
 
   // 「机型模板 → 派生机台」动线：?derive=<classCode> 自动打开新建弹窗并预选机型
   useEffect(() => {
@@ -324,6 +325,11 @@ export default function EquipmentPage({ initialKind }: { initialKind?: string } 
         width: 245,
         render: (r) => (
           <span className="cell-actions">
+            <Can perm={MDS_PERMS.equipment.state}>
+              <CimButton size="small" onClick={() => setStating(r)}>
+                {t('mds.equipment.changeState')}
+              </CimButton>
+            </Can>
             <Can perm={MDS_PERMS.equipment.update}>
               <CimButton size="small" onClick={() => setUniting(r)}>
                 {t('mds.equipment.units')}
@@ -459,7 +465,99 @@ export default function EquipmentPage({ initialKind }: { initialKind?: string } 
           onClose={() => setUniting(null)}
         />
       )}
+      {stating && (
+        <ChangeStateModal
+          equipment={stating}
+          onClose={() => setStating(null)}
+          onDone={() => {
+            setStating(null);
+            toast.success(t('mds.common.updated'));
+            eqpRes.refresh();
+          }}
+        />
+      )}
     </Page>
+  );
+}
+
+/** 改状态 Modal（设备执行域设计 §4.2）：UDT/SDT 必须带原因码或备注（后端同样守门）。 */
+function ChangeStateModal({
+  equipment,
+  onClose,
+  onDone,
+}: {
+  equipment: Equipment;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const stateDict = useDict('mds.equip_state');
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({
+    stateCode: equipment.stateCode ?? '',
+    reasonCode: '',
+    remark: '',
+  });
+
+  const stateOptions = stateDict.items
+    .filter((i) => !i.disabled)
+    .map((i) => ({ value: i.value, label: i.label }));
+
+  const isDowntime = form.stateCode === 'UDT' || form.stateCode === 'SDT';
+
+  const submit = async () => {
+    if (!form.stateCode) {
+      toast.error(t('mds.equipment.stateRequired'));
+      return;
+    }
+    if (form.stateCode === equipment.stateCode) {
+      toast.error(t('mds.equipment.stateSame'));
+      return;
+    }
+    if (isDowntime && !form.reasonCode.trim() && !form.remark.trim()) {
+      toast.error(t('mds.equipment.stateReasonRequired'));
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.changeEquipmentState(equipment.id, {
+        stateCode: form.stateCode,
+        reasonCode: form.reasonCode.trim() || undefined,
+        remark: form.remark.trim() || undefined,
+      });
+      onDone();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <CimModal
+      title={t('mds.equipment.changeStateTitle', { code: equipment.equipmentCode })}
+      open
+      onClose={onClose}
+      onOk={() => void submit()}
+      okLoading={busy}
+      okDisabled={busy}
+      width={520}
+    >
+      <FormGrid
+        fields={[
+          { key: 'stateCode', labelKey: 'mds.equipment.state', kind: 'select',
+            required: true, options: stateOptions },
+          { key: 'reasonCode', labelKey: 'mds.equipment.reasonCode',
+            kind: 'text',
+            hint: isDowntime ? t('mds.equipment.reasonHint') : undefined },
+          { key: 'remark', labelKey: 'mds.common.remark', kind: 'text' },
+        ]}
+        value={form}
+        onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+        columns={1}
+      />
+    </CimModal>
   );
 }
 

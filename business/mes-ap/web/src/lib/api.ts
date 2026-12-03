@@ -4,7 +4,7 @@
 import { createHttpClient, type RequestOptions } from '@cim/data';
 import { useAuthStore } from '@/store/authStore';
 import type { RawMenuNode } from '@cim/shell';
-import type { CarrierEventView, CarrierSpecView, CarrierView, ExecutionContextView, ExecutionHistView, ExecutionLotView, FlowGraphView, LotEventView, LotView, MeDto, NpwSourceView, OrderInboxView, ProductOrderView, ProjectionView, WorkOrderView } from '@/types';
+import type { CarrierEventView, CarrierSpecView, CarrierView, EquipmentHistView, EquipmentProjectionView, ExecutionContextView, ExecutionHistView, ExecutionLotView, FlowGraphView, LotEventView, LotView, MeDto, NpwSourceView, OrderInboxView, ProductOrderView, ProjectionView, WorkOrderView } from '@/types';
 
 export type { ApiError, RequestOptions } from '@cim/data';
 
@@ -354,4 +354,15 @@ export function holdExecutionLot(lotNo: string, reason?: string, opts?: RequestO
 export function releaseExecutionLot(lotNo: string, opts?: RequestOptions): Promise<ExecutionLotView> {
   return httpClient.post<ExecutionLotView>(
     `/mes/execution/lots/${encodeURIComponent(lotNo)}/release`, undefined, opts);
+}
+
+// ---------------------------------------------------------------- 设备执行域（V9，设备执行域设计 §2.3）
+
+export function listExecutionEquipments(opts?: RequestOptions): Promise<EquipmentProjectionView[]> {
+  return httpClient.get<EquipmentProjectionView[]>('/mes/execution/equipments', undefined, opts);
+}
+
+export function listExecutionEquipmentHist(code: string, opts?: RequestOptions): Promise<EquipmentHistView[]> {
+  return httpClient.get<EquipmentHistView[]>(
+    `/mes/execution/equipments/${encodeURIComponent(code)}/hist`, undefined, opts);
 }

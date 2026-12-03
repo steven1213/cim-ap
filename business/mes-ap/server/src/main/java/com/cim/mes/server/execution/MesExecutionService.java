@@ -42,11 +42,17 @@ public class MesExecutionService {
     private static final List<String> EXECUTABLE_TYPES =
             List.of("PROCESS", "INSPECT");
 
+    /** 设备执行态常量（E10 口径；TrackIn 硬门与自动切换用，设备执行域设计 §3.1/§3.2）。 */
+    private static final String STATE_STANDBY = "SBY";
+    private static final String STATE_PRODUCTIVE = "PRD";
+
     private final LotRepository lotRepository;
     private final WorkOrderService workOrderService;
     private final MesFlowStepRepository stepRepository;
     private final MesLotStepHistRepository histRepository;
     private final MesLotStepHistRecorder histRecorder;
+    private final MesEquipmentRepository equipmentRepository;
+    private final MesEquipmentHistRecorder equipmentHistRecorder;
 
     // ---------------------------------------------------------------- 查询
 
@@ -94,7 +100,7 @@ public class MesExecutionService {
         return lot;
     }
 
-    /** 上机：设备必填（存在性/Qual 校验留设备域 P2），Recipe 取投影缺省可覆盖。 */
+    /** 上机：设备校验链收口（设备执行域设计 §3.1）+ Recipe 取投影缺省可覆盖。 */
     @Transactional
     public Lot trackIn(String lotNo, TrackInReq req, String userId) {
         Lot lot = lockedLot(lotNo);
@@ -105,6 +111,26 @@ public class MesExecutionService {
             throw BizException.of(BizCode.PARAM_INVALID, "mes.biz.execution.eqpRequired");
         }
         requireMoveInDone(lot, step);
+        // —— 设备校验链（锁序 Lot → Equipment，无反向环）——
+        MesEquipment eqp = equipmentRepository.findForUpdateByEquipmentCode(req.eqpId())
+                .orElseThrow(() -> BizException.of(BizCode.DATA_NOT_FOUND,
+                        "mes.biz.execution.eqpNotFound", req.eqpId()));
+        if (!MesEquipmentProjectionService.STATE_ACTIVE.equals(eqp.getState())) {
+            throw BizException.of(BizCode.OPERATION_NOT_ALLOWED,
+                    "mes.biz.execution.eqpDisabled", req.eqpId());
+        }
+        if (!STATE_STANDBY.equals(eqp.getStateCode())) {
+            // 行业硬门：仅 SBY 可上机（报当前态帮助定位）
+            throw BizException.of(BizCode.OPERATION_NOT_ALLOWED,
+                    "mes.biz.execution.eqpNotStandby", req.eqpId(), eqp.getStateCode());
+        }
+        lotRepository.findByTrackInEqpIdAndStepStateAndIdNotAndDeletedFalse(
+                        req.eqpId(), StepState.TRACKED_IN.name(), lot.getId())
+                .stream().findFirst()
+                .ifPresent(occupied -> {
+                    throw BizException.of(BizCode.OPERATION_NOT_ALLOWED,
+                            "mes.biz.execution.eqpOccupied", req.eqpId(), occupied.getLotNo());
+                });
         String recipe = req.recipeId() != null && !req.recipeId().isBlank()
                 ? req.recipeId() : step.getRecipeRef();
         lot.setStepState(StepState.TRACKED_IN.name());
@@ -117,6 +143,12 @@ public class MesExecutionService {
             lot.setRecipeId(recipe);
         }
         lotRepository.save(lot);
+        // 设备随事务自动 SBY→PRD + 履历（异常整体回滚，副作用同事务）
+        String fromState = eqp.getStateCode();
+        eqp.setStateCode(STATE_PRODUCTIVE);
+        equipmentRepository.save(eqp);
+        equipmentHistRecorder.append(eqp.getEquipmentCode(), fromState, STATE_PRODUCTIVE,
+                null, "lot:" + lotNo, MesEquipmentHistRecorder.SOURCE_TRACK_IN);
         histRecorder.append(lot, step, StepEventType.TRACK_IN, userId,
                 req.eqpId(), req.chamberId(), recipe, req.recipeVersion(),
                 req.paramJson(), null, null, null);
@@ -167,6 +199,17 @@ public class MesExecutionService {
         histRecorder.append(lot, step, StepEventType.TRACK_OUT, userId,
                 lot.getTrackInEqpId(), lot.getTrackInChamberId(), recipe, req.recipeVersion(),
                 req.paramJson(), good, scrap, req.scrapReason());
+
+        // 设备随事务自动 PRD→SBY + 履历（行业口径；设备已非 PRD（如 MDS 人工改走）则不动不记）
+        equipmentRepository.findByEquipmentCodeAndDeletedFalse(lot.getTrackInEqpId())
+                .filter(e -> STATE_PRODUCTIVE.equals(e.getStateCode()))
+                .ifPresent(e -> {
+                    e.setStateCode(STATE_STANDBY);
+                    equipmentRepository.save(e);
+                    equipmentHistRecorder.append(e.getEquipmentCode(), STATE_PRODUCTIVE,
+                            STATE_STANDBY, null, "lot:" + lotNo,
+                            MesEquipmentHistRecorder.SOURCE_TRACK_OUT);
+                });
 
         // 步末自动 Hold：随同一事务落库（不抛异常——抛了会把上面全部回滚）
         if (Boolean.TRUE.equals(step.getHoldPoint())) {
